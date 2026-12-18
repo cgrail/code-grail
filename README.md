@@ -68,10 +68,21 @@ Install the Claude Code extension one time from the Extensions view of any edito
 | Root file system | Read-only when this setting is on. |
 | Resources | CPUs and memory from the settings. |
 | Editor port | Only on `127.0.0.1`, with a random token for each start. |
-| Git push | Not possible from the container: it has no SSH keys and no git tokens. Push from the Mac. |
+| Git push | Not possible from the container: it has no SSH keys and no git tokens. Push from the Mac with the Push button. |
 
 Shared between all containers: the VS Code server download, the extensions and the Claude Code settings and sign-in.
 A container can change the Claude Code settings of the other containers.
+
+## Push a branch
+
+The containers cannot push. The app pushes from the Mac, with your SSH keys and git sign-in.
+
+1. Select a project or a worktree.
+2. Click **Push** in the toolbar. You can also use **Push** in the context menu of the sidebar.
+
+If the branch has no upstream, the app pushes it to a branch with the same name on `origin`.
+Then that branch becomes the upstream.
+If the project has no `origin`, the app uses its first remote.
 
 ## Settings
 
@@ -80,9 +91,10 @@ Open **Worktree Workspace > Settings**.
 - **Firewall**: turn it off only if the container runtime cannot run `iptables`. The editor does not start when the firewall setup fails.
 - **Read-only root file system**: turn it off when a tool must write outside the worktree and the home folder.
 - **More allowed hosts**: for example `registry.npmjs.org`.
+- **Stop editors not in use after**: the app stops an editor that you did not select for this time. The default is 30 minutes. If you select the editor again, it starts again with its open files.
 - **Rebuild Image**: builds the image again, for example for a new Claude Code version.
 
-Settings apply when an editor starts again.
+The container settings apply when an editor starts again.
 
 ## Development
 
