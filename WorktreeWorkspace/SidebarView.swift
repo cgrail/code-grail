@@ -55,7 +55,14 @@ struct SidebarView: View {
                 Text(target.kind == .mainCheckout ? "\(target.name) (main checkout)" : target.name)
                     .lineLimit(1)
                 if let branch = target.branch {
-                    Text(branch).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    HStack(spacing: 4) {
+                        Text(branch).lineLimit(1)
+                        if let sync = model.branchSyncs[target.path], !sync.label.isEmpty {
+                            Text(sync.label).monospacedDigit()
+                                .help("\(sync.behind) commits behind and \(sync.ahead) commits ahead of the upstream branch")
+                        }
+                    }
+                    .font(.caption).foregroundStyle(.secondary)
                 }
             }
             Spacer()
@@ -66,6 +73,10 @@ struct SidebarView: View {
             if model.sessions[target.path] != nil {
                 Button("Restart Editor") { model.restartEditor(for: target) }
                 Button("Stop Editor") { Task { await model.stopEditor(for: target) } }
+            }
+            if target.branch != nil {
+                Button("Update Branch") { Task { await model.update(target) } }
+                    .disabled((model.branchSyncs[target.path]?.behind ?? 0) == 0)
             }
             Button("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: target.path)])
