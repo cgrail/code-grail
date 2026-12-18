@@ -44,6 +44,20 @@ The app clones GitHub repositories with the GitHub CLI on the Mac. It uses the s
 The app clones the repository to `<workspace>/<repository name>` and selects it.
 The owner list shows your GitHub account and its organizations.
 
+## Fetch and update branches
+
+The app fetches each project when it starts, when it becomes active, when you click **Refresh** and every 5 minutes.
+The fetch uses the sign-in of the GitHub CLI, so run `gh auth login` one time.
+
+The sidebar shows the distance of each branch to its upstream branch:
+
+- `↓3`: the branch is 3 commits behind.
+- `↑1`: the branch has 1 commit that is not pushed.
+
+To update a branch, right-click it and select **Update Branch**.
+The app fetches, then moves the branch forward to its upstream branch.
+If the branch has its own commits or changes that are in the way, git refuses and the app shows the error.
+
 ## Build and run
 
 1. Open `WorktreeWorkspace.xcodeproj` in Xcode.
@@ -93,7 +107,7 @@ Install the Claude Code extension one time from the Extensions view of any edito
 Shared between all containers: the VS Code server download, the extensions and the Claude Code settings and sign-in.
 A container can change the Claude Code settings of the other containers.
 
-The app runs git on the Mac only to list, add and remove worktrees.
+The app runs git on the Mac only to list, add and remove worktrees, and to fetch and update branches.
 For these commands, the app turns off git hooks, because a container can change the hooks in the `.git` folder.
 
 ## Push from the containers

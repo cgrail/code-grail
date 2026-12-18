@@ -2,6 +2,9 @@
 
 ## 0.2.0
 
+- The app fetches each project when it starts, when it becomes active, when you click **Refresh** and every 5 minutes. It uses the sign-in of the GitHub CLI.
+- The sidebar shows how many commits a branch is behind (`↓`) and ahead (`↑`) of its upstream branch.
+- **Update Branch** in the context menu of a project or worktree moves the branch forward to its upstream branch.
 - While an editor starts, the editor area shows the step, the time since the start and, on request, a live log of the commands and the container. A failed start shows the log.
 - If the container stops during the start, the app shows the failure at once and does not wait 5 minutes.
 - If the container stops during the start, the log shows its output and its boot log. Before, the container was removed when it stopped, so the log had no container output. The app now removes editor containers when it stops them.

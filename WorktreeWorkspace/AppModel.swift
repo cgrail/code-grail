@@ -28,6 +28,8 @@ final class AppModel {
     }
     private(set) var snapshot: WorkspaceSnapshot?
     private(set) var sessions: [String: EditorSession] = [:]
+    /// Commits ahead of and behind the upstream branch, by target path, from the last fetch.
+    private(set) var branchSyncs: [String: BranchSync] = [:]
     var selectedPath: String? {
         didSet {
             idle.markUsed(oldValue, at: .now)
@@ -44,6 +46,7 @@ final class AppModel {
     private let settingsStore = SettingsStore.standard()
     private let containers: ContainerManager
     @ObservationIgnored private var idle = IdleTracker()
+    @ObservationIgnored private var isFetching = false
 
     init() {
         settings = settingsStore.load()
@@ -56,12 +59,20 @@ final class AppModel {
                 await self.stopIdleEditors()
             }
         }
+        Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .seconds(300))
+                guard let self else { return }
+                await self.fetchAll()
+            }
+        }
     }
 
     /// The workspace folder as the last scan found it, else as the settings hold it.
     var workspaceRootPath: String? { snapshot?.rootPath ?? settings.workspaceRootPath }
 
     var gitHub: GitHubProjects { GitHubProjects(runner: runner) }
+    private var gitSync: GitSync { GitSync(runner: runner) }
 
     var selectedTarget: EditorTarget? {
         selectedPath.flatMap { snapshot?.target(withPath: $0) }
@@ -87,9 +98,35 @@ final class AppModel {
             snapshot = scanned
             // The scanner uses the parent folder when the user selected a project folder.
             if scanned.rootPath != root { settings.workspaceRootPath = scanned.rootPath }
+            Task { await fetchAll() }
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// Fetches each project, then counts the commits of each branch against its upstream branch.
+    func fetchAll() async {
+        guard let snapshot, !isFetching else { return }
+        isFetching = true
+        defer { isFetching = false }
+        for project in snapshot.projects {
+            // Offline or without access the fetch fails. The counts then come from the last fetch.
+            try? await gitSync.fetch(projectPath: project.path)
+            for target in [project.mainCheckout] + project.worktrees {
+                branchSyncs[target.path] = await gitSync.status(of: target)
+            }
+        }
+    }
+
+    /// Fetches, then moves the branch of `target` forward to its upstream branch.
+    func update(_ target: EditorTarget) async {
+        do {
+            try await gitSync.fetch(projectPath: target.projectPath)
+            try await gitSync.update(target)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        branchSyncs[target.path] = await gitSync.status(of: target)
     }
 
     func createWorktree(project: Project, branch: String, createBranch: Bool, baseRef: String?) async throws {
