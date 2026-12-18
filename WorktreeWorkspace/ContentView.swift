@@ -25,16 +25,6 @@ struct ContentView: View {
                 .help("Create a worktree in the worktrees folder")
 
                 Button {
-                    if let target = model.selectedTarget {
-                        Task { await model.push(target) }
-                    }
-                } label: {
-                    Label("Push", systemImage: "arrow.up.circle")
-                }
-                .disabled(model.selectedTarget?.branch == nil || model.pushingPath != nil)
-                .help("Push the branch of the selected folder from the Mac")
-
-                Button {
                     Task { await model.refresh() }
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
@@ -50,12 +40,6 @@ struct ContentView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")
-        }
-        .alert("Push Finished", isPresented: Binding(get: { model.pushReport != nil },
-                                                     set: { if !$0 { model.pushReport = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.pushReport ?? "")
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await model.refresh() }

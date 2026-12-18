@@ -32,13 +32,17 @@ public struct ContainerSpec: Equatable, Sendable {
     public let hostPort: Int
     public let token: String
     public let gitIdentity: GitIdentity?
+    /// Token for pushes from the container. The agent in the container can read it.
+    public let gitToken: String?
 
-    public init(target: EditorTarget, settings: AppSettings, hostPort: Int, token: String, gitIdentity: GitIdentity?) {
+    public init(target: EditorTarget, settings: AppSettings, hostPort: Int, token: String,
+                gitIdentity: GitIdentity?, gitToken: String? = nil) {
         self.target = target
         self.settings = settings
         self.hostPort = hostPort
         self.token = token
         self.gitIdentity = gitIdentity
+        self.gitToken = gitToken
     }
 
     /// A stable container name for the target, for example `ww-project1-main-3f9a01`.
@@ -91,7 +95,7 @@ public struct ContainerSpec: Equatable, Sendable {
 
         args += ["--env", "WW_TOKEN=\(token)",
                  "--env", "WW_FIREWALL=\(settings.firewallEnabled ? "on" : "off")",
-                 "--env", "WW_EXTRA_HOSTS=\(settings.extraAllowedHosts.joined(separator: ","))"]
+                 "--env", "WW_EXTRA_HOSTS=\(extraAllowedHosts.joined(separator: ","))"]
         if let gitIdentity {
             for key in ["GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"] {
                 args += ["--env", "\(key)=\(gitIdentity.name)"]
@@ -100,9 +104,35 @@ public struct ContainerSpec: Equatable, Sendable {
                 args += ["--env", "\(key)=\(gitIdentity.email)"]
             }
         }
+        for variable in pushEnvironment {
+            args += ["--env", variable]
+        }
 
         args += ["--workdir", target.path, ImageFiles.imageTag]
         return args
+    }
+
+    /// The git host for pushes, or `nil` when there is no token or no host.
+    public var pushHost: String? {
+        let host = settings.gitHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let gitToken, !gitToken.isEmpty, !host.isEmpty else { return nil }
+        return host
+    }
+
+    /// The hosts from the settings, and the push host, which the firewall must allow.
+    public var extraAllowedHosts: [String] {
+        guard let pushHost, !settings.extraAllowedHosts.contains(pushHost) else { return settings.extraAllowedHosts }
+        return settings.extraAllowedHosts + [pushHost]
+    }
+
+    /// Variables for pushes: the token for the credential helper of the image, and a rewrite of
+    /// SSH addresses to HTTPS, because the container has no SSH keys.
+    var pushEnvironment: [String] {
+        guard let pushHost, let gitToken else { return [] }
+        let rewrite = "url.https://\(pushHost)/.insteadOf"
+        return ["WW_GIT_HOST=\(pushHost)", "WW_GIT_TOKEN=\(gitToken)", "GIT_CONFIG_COUNT=2",
+                "GIT_CONFIG_KEY_0=\(rewrite)", "GIT_CONFIG_VALUE_0=git@\(pushHost):",
+                "GIT_CONFIG_KEY_1=\(rewrite)", "GIT_CONFIG_VALUE_1=ssh://git@\(pushHost)/"]
     }
 
     /// The address that the web view opens.

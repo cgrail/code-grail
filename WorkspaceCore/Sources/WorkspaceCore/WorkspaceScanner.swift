@@ -54,7 +54,7 @@ public struct WorkspaceScanner: Sendable {
             let projectPath = root + "/" + name
             // A worktree has a .git file, a main checkout has a .git folder.
             guard folders.isFolder(projectPath + "/.git") else { continue }
-            let result = try await runner.runChecked("git", ["-C", projectPath, "worktree", "list", "--porcelain"])
+            let result = try await runner.runChecked("git", HostGit.arguments(in: projectPath, ["worktree", "list", "--porcelain"]))
             projects.append(Self.project(name: name, path: projectPath, entries: WorktreeListParser.parse(result.output)))
         }
         return WorkspaceSnapshot(rootPath: root, projects: projects)

@@ -31,7 +31,7 @@ final class WorkspaceScannerTests: XCTestCase {
 
     func testAssignsWorktreesToTheirProject() async throws {
         let runner = FakeRunner()
-        runner.on(["git", "-C", root + "/project1"], output: """
+        runner.on(["git", "-C", root + "/project1"] + HostGit.safeOptions, output: """
         worktree \(root)/project1
         HEAD 1
         branch refs/heads/develop
@@ -57,7 +57,7 @@ final class WorkspaceScannerTests: XCTestCase {
 
     func testFindsTargetByPath() async throws {
         let runner = FakeRunner()
-        runner.on(["git", "-C", root + "/project1"],
+        runner.on(["git", "-C", root + "/project1"] + HostGit.safeOptions,
                   output: "worktree \(root)/project1\n\nworktree \(root)/worktrees/project1-main\nbranch refs/heads/main\n")
         let snapshot = try await WorkspaceScanner(runner: runner, folders: folders()).scan(rootPath: root)
 
