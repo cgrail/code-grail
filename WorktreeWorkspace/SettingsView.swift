@@ -34,6 +34,19 @@ struct SettingsView: View {
             }
 
             Section {
+                Picker("Stop editors not in use after", selection: $model.settings.idleStopMinutes) {
+                    Text("Never").tag(0)
+                    ForEach([15, 30, 60, 120], id: \.self) { minutes in
+                        Text("\(minutes) minutes").tag(minutes)
+                    }
+                }
+            } header: {
+                Text("Editors")
+            } footer: {
+                Text("The app stops an editor that you did not select for this time. If you select it again, it starts again.")
+            }
+
+            Section {
                 Button("Rebuild Image") { model.rebuildImage() }
             } footer: {
                 Text("Stops all editors and builds the container image again, for example to get a new Claude Code version.")

@@ -14,6 +14,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var memoryGB: Int
     /// Hosts that containers can reach in addition to the built-in list.
     public var extraAllowedHosts: [String]
+    /// The app stops an editor that was not selected for this many minutes. 0 means never.
+    public var idleStopMinutes: Int
 
     public static let defaults = AppSettings(
         workspaceRootPath: nil,
@@ -21,17 +23,19 @@ public struct AppSettings: Codable, Equatable, Sendable {
         readOnlyRoot: true,
         cpus: 4,
         memoryGB: 4,
-        extraAllowedHosts: ["registry.npmjs.org"]
+        extraAllowedHosts: ["registry.npmjs.org"],
+        idleStopMinutes: 30
     )
 
     public init(workspaceRootPath: String?, firewallEnabled: Bool, readOnlyRoot: Bool,
-                cpus: Int, memoryGB: Int, extraAllowedHosts: [String]) {
+                cpus: Int, memoryGB: Int, extraAllowedHosts: [String], idleStopMinutes: Int) {
         self.workspaceRootPath = workspaceRootPath
         self.firewallEnabled = firewallEnabled
         self.readOnlyRoot = readOnlyRoot
         self.cpus = cpus
         self.memoryGB = memoryGB
         self.extraAllowedHosts = extraAllowedHosts
+        self.idleStopMinutes = idleStopMinutes
     }
 
     enum CodingKeys: String, CodingKey {
@@ -41,6 +45,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case cpus
         case memoryGB
         case extraAllowedHosts
+        case idleStopMinutes
     }
 
     /// Missing keys get the default value, so settings from older versions still load.
@@ -54,6 +59,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         memoryGB = try container.decodeIfPresent(Int.self, forKey: .memoryGB) ?? fallback.memoryGB
         extraAllowedHosts = try container.decodeIfPresent([String].self, forKey: .extraAllowedHosts)
             ?? fallback.extraAllowedHosts
+        idleStopMinutes = try container.decodeIfPresent(Int.self, forKey: .idleStopMinutes) ?? fallback.idleStopMinutes
     }
 }
 

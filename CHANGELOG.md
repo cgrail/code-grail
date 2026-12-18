@@ -2,6 +2,8 @@
 
 ## 0.2.0
 
+- A Push button pushes the branch of the selected project or worktree from the Mac. A branch with no upstream goes to `origin`.
+- The app stops an editor that you did not select for 30 minutes. You can change the time or turn it off in the settings.
 - The app compiles. Before, the firewall script had an escape sequence that Swift does not accept.
 - The image version is 2, so the app builds the image again.
 

@@ -25,21 +25,34 @@ final class AppModel {
     private(set) var sessions: [String: EditorSession] = [:]
     var selectedPath: String? {
         didSet {
+            idle.markUsed(oldValue, at: .now)
+            idle.markUsed(selectedPath, at: .now)
             if let target = selectedTarget { openEditor(for: target) }
         }
     }
     var errorMessage: String?
+    /// The output of git after a push, shown to the user.
+    var pushReport: String?
+    private(set) var pushingPath: String?
 
     let webViews = WebViewStore()
 
     private let runner = ProcessRunner()
     private let settingsStore = SettingsStore.standard()
     private let containers: ContainerManager
+    @ObservationIgnored private var idle = IdleTracker()
 
     init() {
         settings = settingsStore.load()
         containers = ContainerManager(runner: runner)
         Task { await refresh() }
+        Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .seconds(60))
+                guard let self else { return }
+                await self.stopIdleEditors()
+            }
+        }
     }
 
     var selectedTarget: EditorTarget? {
@@ -90,6 +103,18 @@ final class AppModel {
         await refresh()
     }
 
+    /// Pushes from the Mac, because the containers have no keys to push.
+    func push(_ target: EditorTarget) async {
+        pushingPath = target.path
+        defer { pushingPath = nil }
+        do {
+            let report = try await GitPusher(runner: runner).push(target)
+            pushReport = report.isEmpty ? "Git pushed the branch \(target.branch ?? "")." : report
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     // MARK: Editors
 
     func openEditor(for target: EditorTarget) {
@@ -107,16 +132,30 @@ final class AppModel {
     }
 
     func stopEditor(for target: EditorTarget) async {
-        guard let session = sessions[target.path] else { return }
-        sessions[target.path] = nil
-        webViews.remove(path: target.path)
-        await containers.stop(containerName: session.containerName)
+        await stopEditor(path: target.path)
     }
 
     func stopAllEditors() async {
         for path in sessions.keys { webViews.remove(path: path) }
         sessions.removeAll()
+        idle = IdleTracker()
         await containers.stopAll()
+    }
+
+    /// Stops the editors that were not selected for the time in the settings.
+    func stopIdleEditors() async {
+        let paths = idle.idlePaths(at: .now, minutes: settings.idleStopMinutes, selectedPath: selectedPath)
+        for path in paths {
+            await stopEditor(path: path)
+        }
+    }
+
+    private func stopEditor(path: String) async {
+        idle.forget(path)
+        guard let session = sessions[path] else { return }
+        sessions[path] = nil
+        webViews.remove(path: path)
+        await containers.stop(containerName: session.containerName)
     }
 
     func rebuildImage() {

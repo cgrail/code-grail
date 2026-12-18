@@ -34,6 +34,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(settings.cpus, 8)
         XCTAssertEqual(settings.memoryGB, AppSettings.defaults.memoryGB)
         XCTAssertTrue(settings.firewallEnabled)
+        XCTAssertEqual(settings.idleStopMinutes, 30)
     }
 
     func testBrokenFileGivesDefaults() throws {
@@ -47,7 +48,8 @@ final class AppSettingsTests: XCTestCase {
     func testStoredKeysKeepTheirNames() throws {
         let data = try JSONEncoder().encode(AppSettings.defaults)
         let keys = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any]).keys
-        XCTAssertEqual(Set(keys), ["firewallEnabled", "readOnlyRoot", "cpus", "memoryGB", "extraAllowedHosts"])
+        XCTAssertEqual(Set(keys), ["firewallEnabled", "readOnlyRoot", "cpus", "memoryGB", "extraAllowedHosts",
+                                   "idleStopMinutes"])
     }
 
     func testStandardStoreIsInApplicationSupport() {
