@@ -1,0 +1,114 @@
+import Foundation
+
+/// A repository on GitHub, as `gh repo list --json` gives it.
+public struct GitHubRepository: Decodable, Hashable, Identifiable, Sendable {
+    public var id: String { nameWithOwner }
+    public let name: String
+    /// For example `cgrail/code-grail`.
+    public let nameWithOwner: String
+    public let description: String?
+    public let isPrivate: Bool
+    public let isArchived: Bool
+
+    public init(name: String, nameWithOwner: String, description: String? = nil,
+                isPrivate: Bool = false, isArchived: Bool = false) {
+        self.name = name
+        self.nameWithOwner = nameWithOwner
+        self.description = description
+        self.isPrivate = isPrivate
+        self.isArchived = isArchived
+    }
+}
+
+public enum GitHubProjectsError: Error, Equatable, LocalizedError {
+    case notInstalled
+    case folderExists(String)
+    case reservedName(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .notInstalled:
+            return "The GitHub CLI is not installed. Install it with \"brew install gh\", then run \"gh auth login\" in Terminal."
+        case .folderExists(let path):
+            return "The folder \(path) already exists."
+        case .reservedName(let name):
+            return "The workspace uses the folder name \"\(name)\" for worktrees. Clone this repository by hand."
+        }
+    }
+}
+
+/// Lists and clones GitHub repositories with the GitHub CLI `gh` on the Mac.
+/// It uses the sign-in of `gh`, so the app needs no GitHub token for this.
+public struct GitHubProjects: Sendable {
+    public static let tool = "gh"
+    public static let listLimit = 1000
+
+    private let runner: CommandRunner
+
+    public init(runner: CommandRunner) {
+        self.runner = runner
+    }
+
+    /// The account of the `gh` sign-in first, then its organizations.
+    public func owners() async throws -> [String] {
+        let user = try await run(["api", "user", "--jq", ".login"])
+        let organizations = try await run(["api", "user/orgs", "--paginate", "--jq", ".[].login"])
+        var result: [String] = []
+        for login in Self.lines(user) + Self.lines(organizations) where !result.contains(login) {
+            result.append(login)
+        }
+        return result
+    }
+
+    /// The repositories of `owner`, in the order of `gh`: the most recently changed first.
+    public func repositories(owner: String) async throws -> [GitHubRepository] {
+        let output = try await run(["repo", "list", owner, "--limit", String(Self.listLimit),
+                                    "--json", "name,nameWithOwner,description,isPrivate,isArchived"])
+        return try JSONDecoder().decode([GitHubRepository].self, from: Data(output.utf8))
+    }
+
+    /// Repositories whose name or description contains `query`, case-insensitive. An empty query keeps all.
+    public static func filter(_ repositories: [GitHubRepository], matching query: String) -> [GitHubRepository] {
+        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty else { return repositories }
+        return repositories.filter {
+            $0.nameWithOwner.localizedCaseInsensitiveContains(words)
+                || ($0.description ?? "").localizedCaseInsensitiveContains(words)
+        }
+    }
+
+    /// The folder of a cloned repository: `<root>/<name>`.
+    public static func clonePath(for repository: GitHubRepository, rootPath: String) -> String {
+        rootPath + "/" + repository.name
+    }
+
+    /// Clones `repository` into `<root>/<name>` and returns that path.
+    /// - Parameter folderExists: tells if a path already exists.
+    @discardableResult
+    public func clone(_ repository: GitHubRepository, rootPath: String,
+                      folderExists: (String) -> Bool) async throws -> String {
+        guard repository.name != WorkspaceLayout.worktreesFolderName else {
+            throw GitHubProjectsError.reservedName(repository.name)
+        }
+        let path = Self.clonePath(for: repository, rootPath: rootPath)
+        guard !folderExists(path) else { throw GitHubProjectsError.folderExists(path) }
+        _ = try await run(["repo", "clone", repository.nameWithOwner, path])
+        return path
+    }
+
+    private func run(_ arguments: [String]) async throws -> String {
+        let result = try await runner.run(Self.tool, arguments)
+        // `env` gives 127 when it cannot find the tool.
+        if result.status == 127 { throw GitHubProjectsError.notInstalled }
+        guard result.succeeded else {
+            throw CommandError(command: ([Self.tool] + arguments.prefix(2)).joined(separator: " "), result: result)
+        }
+        return result.output
+    }
+
+    private static func lines(_ text: String) -> [String] {
+        text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+}

@@ -53,6 +53,11 @@ final class AppModel {
         }
     }
 
+    /// The workspace folder as the last scan found it, else as the settings hold it.
+    var workspaceRootPath: String? { snapshot?.rootPath ?? settings.workspaceRootPath }
+
+    var gitHub: GitHubProjects { GitHubProjects(runner: runner) }
+
     var selectedTarget: EditorTarget? {
         selectedPath.flatMap { snapshot?.target(withPath: $0) }
     }
@@ -91,6 +96,15 @@ final class AppModel {
         try await runner.runChecked("git", plan.gitArguments)
         await refresh()
         selectedPath = plan.path
+    }
+
+    /// Clones a GitHub repository into the workspace folder and selects it.
+    func cloneProject(_ repository: GitHubRepository) async throws {
+        guard let root = workspaceRootPath else { return }
+        let path = try await gitHub.clone(repository, rootPath: root,
+                                          folderExists: { FileManager.default.fileExists(atPath: $0) })
+        await refresh()
+        selectedPath = path
     }
 
     func removeWorktree(_ target: EditorTarget) async {

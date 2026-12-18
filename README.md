@@ -11,6 +11,7 @@ Claude Code runs inside the container.
 - Apple's `container` tool, installed from <https://github.com/apple/container/releases>.
 - Xcode 16 or later.
 - Git, with `user.name` and `user.email` set in the global git config.
+- Optional: the GitHub CLI `gh`, to clone projects from GitHub.
 
 ## Workspace layout
 
@@ -30,6 +31,18 @@ workspace/
 - If you select a project folder, the app uses its parent folder as the workspace folder.
 - The app lists the worktrees that git knows for each project.
 - New worktrees go to `worktrees/<project>-<branch>`. A `/` in the branch name becomes `-`.
+
+## Clone projects from GitHub
+
+The app clones GitHub repositories with the GitHub CLI on the Mac. It uses the sign-in of the GitHub CLI.
+
+1. Install the GitHub CLI with `brew install gh`.
+2. Run `gh auth login` in Terminal.
+3. Click **Clone from GitHub** in the toolbar.
+4. Select the owner and the repository, then click **Clone**.
+
+The app clones the repository to `<workspace>/<repository name>` and selects it.
+The owner list shows your GitHub account and its organizations.
 
 ## Build and run
 
