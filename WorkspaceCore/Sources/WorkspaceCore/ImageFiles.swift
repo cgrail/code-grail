@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 3
+    public static let version = 6
     public static let imageTag = "worktree-workspace:\(version)"
 
     public static let all: [String: String] = [
@@ -62,6 +62,17 @@ public enum ImageFiles {
       chown dev:dev "$dir"
     done
 
+    # serve-web has no --extensions-dir: the server keeps extensions in <server-data-dir>/extensions.
+    # As dev, because root has no CAP_DAC_OVERRIDE to write into a folder dev owns.
+    [ -e /data/server/extensions ] || setpriv --reuid=dev --regid=dev --init-groups ln -s /data/extensions /data/server/extensions
+
+    # The container is the sandbox, so the editor trusts the folder without asking.
+    # Only a new settings file: the user's own settings stay untouched.
+    setpriv --reuid=dev --regid=dev --init-groups sh -c '
+      mkdir -p "${0%/*}"
+      [ -e "$0" ] || echo "{ \"security.workspace.trust.enabled\": false }" > "$0"
+    ' /data/server/data/User/settings.json
+
     if [ "${WW_FIREWALL:-on}" = "on" ]; then
       if ! /usr/local/share/worktree-workspace/init-firewall.sh; then
         echo "ERROR: The firewall setup failed. The editor does not start without it." >&2
@@ -83,8 +94,7 @@ public enum ImageFiles {
         --port 8000 \
         --connection-token "$token" \
         --accept-server-license-terms \
-        --server-data-dir /data/server \
-        --extensions-dir /data/extensions
+        --server-data-dir /data/server
     """#
 
     /// Default deny for outgoing traffic. Based on the reference devcontainer of Claude Code.
