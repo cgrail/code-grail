@@ -47,6 +47,10 @@ final class ContainerSpecTests: XCTestCase {
         XCTAssertEqual(values(after: "--workdir", in: args), [worktree.path])
     }
 
+    func testStoppedContainerStaysForItsOutput() {
+        XCTAssertFalse(spec(worktree).runArguments.contains("--rm"))
+    }
+
     func testFirewallAndReadOnlyOff() {
         var settings = AppSettings.defaults
         settings.firewallEnabled = false

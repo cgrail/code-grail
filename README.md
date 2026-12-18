@@ -58,7 +58,7 @@ If the `container` tool is not installed, the editor area shows a link to its do
 While an editor starts, the editor area shows the step and the time since the start.
 Click **Show Log** to see the output of the commands and of the container while they run.
 Click **Copy Log** to copy it, for example for a bug report.
-If a start fails, the log stays open.
+If a start fails, the log stays open. If the container stopped, the log shows its output and its boot log.
 
 ## Sign in to Claude Code with your Claude plan
 
