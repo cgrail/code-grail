@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- The app compiles. Before, the firewall script had an escape sequence that Swift does not accept.
+- The image version is 2, so the app builds the image again.
+
 ## 0.1.0
 
 - The sidebar shows the projects of a workspace folder and the git worktrees of each project.
