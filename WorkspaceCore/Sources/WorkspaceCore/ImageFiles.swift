@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 1
+    public static let version = 2
     public static let imageTag = "worktree-workspace:\(version)"
 
     public static let all: [String: String] = [
@@ -116,7 +116,7 @@ public enum ImageFiles {
     }
 
     while read -r host || [ -n "$host" ]; do
-      case "$host" in ''|\#*) continue ;; esac
+      case "$host" in ''|'#'*) continue ;; esac
       add_host "$host"
     done < /usr/local/share/worktree-workspace/allowed-hosts.txt
 
