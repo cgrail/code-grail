@@ -4,6 +4,8 @@
 
 - While an editor starts, the editor area shows the step, the time since the start and, on request, a live log of the commands and the container. A failed start shows the log.
 - If the container stops during the start, the app shows the failure at once and does not wait 5 minutes.
+- If the container stops during the start, the log shows its output and its boot log. Before, the container was removed when it stopped, so the log had no container output. The app now removes editor containers when it stops them.
+- After the first editor start, the log of a later start does not say that the editor waits for another editor.
 - Two editors that start at the same time build the image only once.
 - If Apple's `container` tool is not installed, the editor area tells you so and links to its download page.
 - The first start installs the default Linux kernel of the `container` tool with no question in a terminal.

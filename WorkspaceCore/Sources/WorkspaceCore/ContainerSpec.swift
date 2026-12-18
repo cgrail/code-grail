@@ -68,7 +68,7 @@ public struct ContainerSpec: Equatable, Sendable {
     }
 
     public var runArguments: [String] {
-        var args = ["run", "--detach", "--rm", "--name", containerName,
+        var args = ["run", "--detach", "--name", containerName,
                     "--cpus", String(settings.cpus), "--memory", "\(settings.memoryGB)G",
                     "--publish", "127.0.0.1:\(hostPort):\(Self.editorPort)",
                     "--label", "worktree-workspace.path=\(target.path)"]

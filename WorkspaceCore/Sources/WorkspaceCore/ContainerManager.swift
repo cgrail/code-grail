@@ -30,6 +30,7 @@ public actor ContainerManager {
     private let buildFolder: URL
     /// The first preparation. Later editors wait for it and do not build the image again.
     private var preparation: Task<Void, Error>?
+    private var isPrepared = false
 
     public init(runner: CommandRunner,
                 buildFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("worktree-workspace-image")) {
@@ -44,7 +45,9 @@ public actor ContainerManager {
     public func prepare(userID: UInt32, report: @escaping StartReport = { _ in }) async throws {
         report(.step(.services))
         if let preparation {
-            report(.output("Another editor prepares the container services and the image. This editor waits for it.\n"))
+            if !isPrepared {
+                report(.output("Another editor prepares the container services and the image. This editor waits for it.\n"))
+            }
             try await preparation.value
             return
         }
@@ -52,6 +55,7 @@ public actor ContainerManager {
         preparation = task
         do {
             try await task.value
+            isPrepared = true
         } catch {
             preparation = nil
             throw error
@@ -74,7 +78,7 @@ public actor ContainerManager {
         try check(result, ["run"])
     }
 
-    /// Waits until the editor answers. Every second try it gives the container output to `report`.
+    /// Waits until the editor answers. Every second try it checks the container and gives its output to `report`.
     /// - Parameters:
     ///   - timeout: the first start downloads the VS Code server, so the default is 5 minutes.
     ///   - isReachable: tells if the editor answers at the address.
@@ -87,9 +91,14 @@ public actor ContainerManager {
         while true {
             if await isReachable(spec.editorURL) { return .reachable }
             if attempt % 2 == 0 {
-                // With `--rm`, a stopped container is gone, so its output cannot be read.
-                guard let output = await output(containerName: spec.containerName) else { return .stopped }
-                report(.containerOutput(output))
+                let state = await state(containerName: spec.containerName)
+                guard state == .running else {
+                    report(.containerOutput(await stopOutput(containerName: spec.containerName, state: state)))
+                    return .stopped
+                }
+                if let output = await lastLines(["logs", spec.containerName]) {
+                    report(.containerOutput(output))
+                }
             }
             attempt += 1
             if Date() >= deadline || Task.isCancelled { return .timedOut }
@@ -97,13 +106,18 @@ public actor ContainerManager {
         }
     }
 
+    /// Stops the container, so that the editor can save its state, then removes it.
+    /// The app does not start containers with `--rm`, because the output of a container
+    /// that stopped by itself must stay readable.
     public func stop(containerName: String) async {
         _ = try? await runner.run(Self.tool, ["stop", containerName])
+        _ = try? await runner.run(Self.tool, ["delete", "--force", containerName])
     }
 
-    /// Stops all editor containers of this app, also those from an earlier app session.
+    /// Stops and removes all editor containers of this app, also those from an earlier app session.
     public func stopAll() async {
-        guard let result = try? await runner.run(Self.tool, ["list", "--format", "json"]), result.succeeded else {
+        guard let result = try? await runner.run(Self.tool, ["list", "--all", "--format", "json"]),
+              result.succeeded else {
             return
         }
         for name in Self.editorContainerNames(inListOutput: result.output) {
@@ -111,16 +125,27 @@ public actor ContainerManager {
         }
     }
 
-    /// The last lines of the container output, to show why a start failed.
-    public func logs(containerName: String) async -> String {
-        await output(containerName: containerName) ?? ""
+    /// The run state of the container. When the tool cannot run, the state counts as running.
+    private func state(containerName: String) async -> ContainerRunState {
+        guard let result = try? await runner.run(Self.tool, ["inspect", containerName]) else { return .running }
+        guard result.succeeded else { return .missing }
+        return ContainerRunState.parse(inspectOutput: result.output)
     }
 
-    /// The last lines of the container output, or `nil` when the container does not exist.
-    private func output(containerName: String) async -> String? {
-        guard let result = try? await runner.run(Self.tool, ["logs", containerName]), result.succeeded else {
-            return nil
+    /// The output and the boot log of a container that stopped, to show why it stopped.
+    private func stopOutput(containerName: String, state: ContainerRunState) async -> String {
+        guard state == .stopped else { return "The container is gone. The app could not read its output." }
+        let output = await lastLines(["logs", containerName]) ?? ""
+        var text = output.isEmpty ? "The container wrote no output." : output
+        if let boot = await lastLines(["logs", "--boot", containerName]), !boot.isEmpty {
+            text += "\n\nBoot log of the container:\n" + boot
         }
+        return text
+    }
+
+    /// The last 30 lines that the command writes, or `nil` when it fails.
+    private func lastLines(_ arguments: [String]) async -> String? {
+        guard let result = try? await runner.run(Self.tool, arguments), result.succeeded else { return nil }
         let lines = (result.output + result.errorOutput).split(separator: "\n").suffix(30)
         return lines.joined(separator: "\n")
     }

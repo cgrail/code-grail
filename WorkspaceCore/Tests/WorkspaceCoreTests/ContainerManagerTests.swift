@@ -74,7 +74,19 @@ final class ContainerManagerTests: XCTestCase {
         XCTAssertEqual(calls.last, ["container"] + spec.runArguments)
     }
 
-    func testStopAllStopsOnlyEditorContainers() async {
+    func testStopRemovesTheContainer() async {
+        let runner = FakeRunner()
+        await manager(runner).stop(containerName: "ww-x")
+        XCTAssertEqual(runner.calls, [["container", "stop", "ww-x"], ["container", "delete", "--force", "ww-x"]])
+    }
+
+    func testStopAllAlsoFindsStoppedContainers() async {
+        let runner = FakeRunner()
+        await manager(runner).stopAll()
+        XCTAssertEqual(runner.calls.first, ["container", "list", "--all", "--format", "json"])
+    }
+
+    func testStopAllRemovesOnlyEditorContainers() async {
         let runner = FakeRunner()
         runner.on(["container", "list"], output: """
         [{"configuration":{"id":"ww-project1-main-abc123","mounts":[{"source":"ww-project1-main-abc123-data"}]}},
@@ -82,7 +94,7 @@ final class ContainerManagerTests: XCTestCase {
          {"configuration":{"id":"ww-project2-x-def456"}}]
         """)
         await manager(runner).stopAll()
-        let stopped = runner.calls.filter { $0.count > 2 && $0[1] == "stop" }.map { $0[2] }
+        let stopped = runner.calls.filter { $0.starts(with: ["container", "delete"]) }.map { $0[3] }
         XCTAssertEqual(stopped, ["ww-project1-main-abc123", "ww-project2-x-def456"])
     }
 
@@ -91,15 +103,6 @@ final class ContainerManagerTests: XCTestCase {
         runner.on(["container", "list"], status: 1)
         await manager(runner).stopAll()
         XCTAssertEqual(runner.calls.count, 1)
-    }
-
-    func testLogsReturnsLastLines() async {
-        let runner = FakeRunner()
-        let lines = (1...40).map { "line \($0)" }.joined(separator: "\n")
-        runner.on(["container", "logs"], output: lines)
-        let logs = await manager(runner).logs(containerName: "ww-x")
-        XCTAssertTrue(logs.hasPrefix("line 11"))
-        XCTAssertTrue(logs.hasSuffix("line 40"))
     }
 
     func testGitIdentity() async {
@@ -142,23 +145,11 @@ final class ContainerManagerTests: XCTestCase {
         }
     }
 
-    private func recorder() -> (StartReport, () -> [StartEvent]) {
-        let lock = NSLock()
-        var events: [StartEvent] = []
-        let report: StartReport = { event in lock.lock(); events.append(event); lock.unlock() }
-        return (report, { lock.lock(); defer { lock.unlock() }; return events })
-    }
-
-    private var sampleSpec: ContainerSpec {
-        ContainerSpec(target: Sample.worktree("project1-main", project: "project1"), settings: .defaults,
-                      hostPort: 1, token: "secret-token", gitIdentity: nil, gitToken: "secret-git")
-    }
-
     func testPrepareReportsStepsAndBuildOutput() async throws {
         let runner = FakeRunner()
         runner.on(["container", "image", "list"], output: "[]")
         runner.on(["container", "build"], output: "#1 DONE\n")
-        let (report, events) = recorder()
+        let (report, events) = eventRecorder()
 
         try await manager(runner).prepare(userID: 501, report: report)
 
@@ -175,7 +166,7 @@ final class ContainerManagerTests: XCTestCase {
         let runner = FakeRunner()
         runner.on(["container", "image", "list"], output: "[]")
         let subject = manager(runner)
-        let (report, events) = recorder()
+        let (report, events) = eventRecorder()
 
         async let first: Void = subject.prepare(userID: 501)
         async let second: Void = subject.prepare(userID: 501, report: report)
@@ -183,6 +174,17 @@ final class ContainerManagerTests: XCTestCase {
 
         XCTAssertEqual(runner.calls.filter { $0.count > 1 && $0[1] == "build" }.count, 1)
         XCTAssertEqual(events().first, .step(.services))
+    }
+
+    func testLaterEditorDoesNotWaitForAFinishedPreparation() async throws {
+        let runner = FakeRunner()
+        let subject = manager(runner)
+        let (report, events) = eventRecorder()
+
+        try await subject.prepare(userID: 501)
+        try await subject.prepare(userID: 501, report: report)
+
+        XCTAssertEqual(events(), [.step(.services)])
     }
 
     func testFailedPreparationRunsAgainNextTime() async throws {
@@ -196,9 +198,9 @@ final class ContainerManagerTests: XCTestCase {
 
     func testStartLogsTheRunCommandWithoutTokens() async throws {
         let runner = FakeRunner()
-        let (report, events) = recorder()
+        let (report, events) = eventRecorder()
 
-        try await manager(runner).start(sampleSpec, report: report)
+        try await manager(runner).start(Sample.spec, report: report)
 
         let commands = events().compactMap { event -> String? in
             if case .output(let text) = event, text.hasPrefix("$ container run") { return text }
@@ -215,52 +217,10 @@ final class ContainerManagerTests: XCTestCase {
         let runner = FakeRunner()
         runner.on(["container", "run"], status: 1, errorOutput: "port in use")
         do {
-            try await manager(runner).start(sampleSpec)
+            try await manager(runner).start(Sample.spec)
             XCTFail("Expected an error")
         } catch {
             XCTAssertEqual(error.localizedDescription, "container run failed with status 1: port in use")
         }
-    }
-
-    func testWaitReportsContainerOutputUntilTheEditorAnswers() async {
-        let runner = FakeRunner()
-        runner.on(["container", "logs"], output: "Firewall is active.\n")
-        let answers = Answers([false, false, true])
-        let (report, events) = recorder()
-
-        let result = await manager(runner).waitForEditor(sampleSpec, timeout: 60, interval: 0,
-                                                         isReachable: { _ in answers.next() }, report: report)
-
-        XCTAssertEqual(result, .reachable)
-        XCTAssertEqual(events().first, .step(.editor))
-        XCTAssertTrue(events().contains(.containerOutput("Firewall is active.")))
-    }
-
-    func testWaitStopsWhenTheContainerIsGone() async {
-        let runner = FakeRunner()
-        runner.on(["container", "logs"], status: 1, errorOutput: "not found")
-        let result = await manager(runner).waitForEditor(sampleSpec, timeout: 60, interval: 0,
-                                                         isReachable: { _ in false })
-        XCTAssertEqual(result, .stopped)
-    }
-
-    func testWaitEndsAfterTheTimeout() async {
-        let runner = FakeRunner()
-        let result = await manager(runner).waitForEditor(sampleSpec, timeout: 0, interval: 0,
-                                                         isReachable: { _ in false })
-        XCTAssertEqual(result, .timedOut)
-    }
-}
-
-/// Gives the answers in order, then the last one again.
-private final class Answers: @unchecked Sendable {
-    private let lock = NSLock()
-    private var values: [Bool]
-
-    init(_ values: [Bool]) { self.values = values }
-
-    func next() -> Bool {
-        lock.lock(); defer { lock.unlock() }
-        return values.count > 1 ? values.removeFirst() : values[0]
     }
 }

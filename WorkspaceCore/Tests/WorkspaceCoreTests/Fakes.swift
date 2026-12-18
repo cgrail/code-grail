@@ -40,8 +40,21 @@ struct FakeFolders: FolderReader {
     func isFolder(_ path: String) -> Bool { folders.contains(path) }
 }
 
+/// A report that records the events, and a function that returns them.
+func eventRecorder() -> (StartReport, () -> [StartEvent]) {
+    let lock = NSLock()
+    var events: [StartEvent] = []
+    let report: StartReport = { event in lock.lock(); events.append(event); lock.unlock() }
+    return (report, { lock.lock(); defer { lock.unlock() }; return events })
+}
+
 enum Sample {
     static let root = "/Users/me/ws"
+
+    static var spec: ContainerSpec {
+        ContainerSpec(target: worktree("project1-main", project: "project1"), settings: .defaults,
+                      hostPort: 1, token: "secret-token", gitIdentity: nil, gitToken: "secret-git")
+    }
 
     static func project(_ name: String, worktrees: [EditorTarget] = []) -> Project {
         let path = root + "/" + name
