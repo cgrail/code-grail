@@ -23,7 +23,7 @@ final class ContainerManagerTests: XCTestCase {
         try await manager(runner).prepare(userID: 501)
 
         let calls = runner.calls
-        XCTAssertEqual(calls.first, ["container", "system", "start"])
+        XCTAssertEqual(calls.first, ["container", "system", "start", "--enable-kernel-install"])
         let build = try XCTUnwrap(calls.first { $0.count > 1 && $0[1] == "build" })
         XCTAssertTrue(build.contains("USER_UID=501"))
         XCTAssertTrue(build.contains(ImageFiles.imageTag))
@@ -42,7 +42,7 @@ final class ContainerManagerTests: XCTestCase {
         try await subject.prepare(userID: 501)
 
         XCTAssertFalse(runner.calls.contains { $0.count > 1 && $0[1] == "build" })
-        XCTAssertEqual(runner.calls.filter { $0 == ["container", "system", "start"] }.count, 1)
+        XCTAssertEqual(runner.calls.filter { $0.starts(with: ["container", "system", "start"]) }.count, 1)
     }
 
     func testPrepareFailsWhenSystemDoesNotStart() async {
@@ -115,5 +115,30 @@ final class ContainerManagerTests: XCTestCase {
         runner.on(["git", "config", "--global", "user.email"], status: 1)
         let identity = await manager(runner).gitIdentity()
         XCTAssertNil(identity)
+    }
+
+    func testMissingToolGivesInstallHelp() async {
+        let runner = FakeRunner()
+        runner.on(["container"], status: 127, errorOutput: "env: container: No such file or directory")
+
+        do {
+            try await manager(runner).prepare(userID: 501)
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error as? ContainerManagerError, .notInstalled)
+            XCTAssertTrue(error.localizedDescription.contains("https://github.com/apple/container/releases"))
+        }
+    }
+
+    func testFailedSystemStartKeepsTheErrorText() async {
+        let runner = FakeRunner()
+        runner.on(["container", "system", "start"], status: 1, errorOutput: "apiserver did not start")
+
+        do {
+            try await manager(runner).rebuildImage(userID: 501)
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "container system start failed with status 1: apiserver did not start")
+        }
     }
 }

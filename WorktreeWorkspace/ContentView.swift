@@ -126,6 +126,16 @@ struct EditorArea: View {
                     Button("Try Again") { model.restartEditor(for: target) }
                 }
                 .background(.background)
+            case .missingContainerTool:
+                ContentUnavailableView {
+                    Label("Install the Container Tool", systemImage: "shippingbox")
+                } description: {
+                    Text("The editors run in Linux containers with Apple's container tool. Install its signed package, then try again.")
+                } actions: {
+                    Link("Download the Container Tool", destination: ContainerManager.downloadURL)
+                    Button("Try Again") { model.restartEditor(for: target) }
+                }
+                .background(.background)
             case .running, .none:
                 EmptyView()
             }

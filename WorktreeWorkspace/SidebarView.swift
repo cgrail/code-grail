@@ -84,7 +84,7 @@ struct SidebarView: View {
             Circle().fill(.green).frame(width: 7, height: 7).help("Editor is running")
         case .starting:
             ProgressView().controlSize(.mini).help("Editor is starting")
-        case .failed:
+        case .failed, .missingContainerTool:
             Circle().fill(.red).frame(width: 7, height: 7).help("Editor did not start")
         case .none:
             EmptyView()

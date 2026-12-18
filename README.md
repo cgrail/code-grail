@@ -52,7 +52,8 @@ The owner list shows your GitHub account and its organizations.
 4. Select a project or a worktree.
 
 The first start takes some minutes.
-The app builds the container image and the container downloads the VS Code server once.
+The app installs the default Linux kernel of the `container` tool, builds the container image, and the container downloads the VS Code server once.
+If the `container` tool is not installed, the editor area shows a link to its download page.
 
 ## Sign in to Claude Code with your Claude plan
 

@@ -1,8 +1,22 @@
 import Foundation
 
+public enum ContainerManagerError: Error, Equatable, LocalizedError {
+    case notInstalled
+
+    public var errorDescription: String? {
+        switch self {
+        case .notInstalled:
+            return "Apple's container tool is not installed. Install the signed package from "
+                + ContainerManager.downloadURL.absoluteString + ", then try again."
+        }
+    }
+}
+
 /// Controls editor containers with the `container` tool of Apple.
 public actor ContainerManager {
     public static let tool = "container"
+    /// The releases page with the signed installer package of the `container` tool.
+    public static let downloadURL = URL(string: "https://github.com/apple/container/releases")!
 
     private let runner: CommandRunner
     private let buildFolder: URL
@@ -18,7 +32,7 @@ public actor ContainerManager {
     /// - Parameter userID: the uid of the Mac user. The `dev` user in the container gets the same uid.
     public func prepare(userID: UInt32) async throws {
         guard !prepared else { return }
-        try await runner.runChecked(Self.tool, ["system", "start"])
+        try await startSystem()
         let hasImage = try await imageExists()
         if !hasImage {
             try await buildImage(userID: userID)
@@ -31,7 +45,7 @@ public actor ContainerManager {
 
     /// Builds the image again, for example after the image files changed.
     public func rebuildImage(userID: UInt32) async throws {
-        try await runner.runChecked(Self.tool, ["system", "start"])
+        try await startSystem()
         try await buildImage(userID: userID)
     }
 
@@ -88,6 +102,18 @@ public actor ContainerManager {
             }
         }
         return names
+    }
+
+    /// Starts the container services. The first start installs the default Linux kernel
+    /// without a question, because the app has no terminal to answer it.
+    private func startSystem() async throws {
+        let arguments = ["system", "start", "--enable-kernel-install"]
+        let result = try await runner.run(Self.tool, arguments)
+        // `env` gives 127 when it cannot find the tool.
+        if result.status == 127 { throw ContainerManagerError.notInstalled }
+        guard result.succeeded else {
+            throw CommandError(command: ([Self.tool] + arguments.prefix(2)).joined(separator: " "), result: result)
+        }
     }
 
     private func imageExists() async throws -> Bool {
