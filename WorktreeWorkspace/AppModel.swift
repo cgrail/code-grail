@@ -241,7 +241,7 @@ final class AppModel {
             let identity = await containers.gitIdentity()
             let spec = ContainerSpec(target: target, settings: settings, hostPort: port,
                                      token: EditorSupport.newToken(), gitIdentity: identity,
-                                     gitToken: GitTokenStore.load())
+                                     gitToken: GitTokenStore.load(), hostClaude: try EditorSupport.hostClaude())
             try await containers.start(spec, report: report)
 
             switch await containers.waitForEditor(spec, isReachable: { await EditorSupport.isReachable($0) },
