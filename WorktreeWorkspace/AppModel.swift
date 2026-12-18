@@ -1,0 +1,169 @@
+import AppKit
+import Observation
+import WorkspaceCore
+
+/// State of the editor for one target.
+enum EditorState: Equatable {
+    case starting(String)
+    case running(URL)
+    case failed(String)
+}
+
+struct EditorSession: Equatable {
+    let containerName: String
+    var state: EditorState
+}
+
+/// Glue between the views and WorkspaceCore. The logic lives in WorkspaceCore.
+@MainActor
+@Observable
+final class AppModel {
+    var settings: AppSettings {
+        didSet { try? settingsStore.save(settings) }
+    }
+    private(set) var snapshot: WorkspaceSnapshot?
+    private(set) var sessions: [String: EditorSession] = [:]
+    var selectedPath: String? {
+        didSet {
+            if let target = selectedTarget { openEditor(for: target) }
+        }
+    }
+    var errorMessage: String?
+
+    let webViews = WebViewStore()
+
+    private let runner = ProcessRunner()
+    private let settingsStore = SettingsStore.standard()
+    private let containers: ContainerManager
+
+    init() {
+        settings = settingsStore.load()
+        containers = ContainerManager(runner: runner)
+        Task { await refresh() }
+    }
+
+    var selectedTarget: EditorTarget? {
+        selectedPath.flatMap { snapshot?.target(withPath: $0) }
+    }
+
+    // MARK: Workspace
+
+    func chooseWorkspaceRoot() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.prompt = "Use as Workspace"
+        panel.message = "Select the folder that holds your projects and the worktrees folder."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        settings.workspaceRootPath = url.path
+        Task { await refresh() }
+    }
+
+    func refresh() async {
+        guard let root = settings.workspaceRootPath else { return }
+        do {
+            snapshot = try await WorkspaceScanner(runner: runner).scan(rootPath: root)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func createWorktree(project: Project, branch: String, createBranch: Bool, baseRef: String?) async throws {
+        guard let snapshot else { return }
+        let plan = try WorktreePlanner.plan(project: project, rootPath: snapshot.rootPath, branch: branch,
+                                            createBranch: createBranch, baseRef: baseRef,
+                                            folderExists: { FileManager.default.fileExists(atPath: $0) })
+        try FileManager.default.createDirectory(atPath: snapshot.worktreesPath, withIntermediateDirectories: true)
+        try await runner.runChecked("git", plan.gitArguments)
+        await refresh()
+        selectedPath = plan.path
+    }
+
+    func removeWorktree(_ target: EditorTarget) async {
+        await stopEditor(for: target)
+        do {
+            try await runner.runChecked("git", WorktreePlanner.removeArguments(for: target))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        if selectedPath == target.path { selectedPath = nil }
+        await refresh()
+    }
+
+    // MARK: Editors
+
+    func openEditor(for target: EditorTarget) {
+        if let session = sessions[target.path], !isFailed(session.state) { return }
+        let name = ContainerSpec.containerName(for: target)
+        sessions[target.path] = EditorSession(containerName: name, state: .starting("Preparing the container system…"))
+        Task { await start(target) }
+    }
+
+    func restartEditor(for target: EditorTarget) {
+        Task {
+            await stopEditor(for: target)
+            openEditor(for: target)
+        }
+    }
+
+    func stopEditor(for target: EditorTarget) async {
+        guard let session = sessions[target.path] else { return }
+        sessions[target.path] = nil
+        webViews.remove(path: target.path)
+        await containers.stop(containerName: session.containerName)
+    }
+
+    func stopAllEditors() async {
+        for path in sessions.keys { webViews.remove(path: path) }
+        sessions.removeAll()
+        await containers.stopAll()
+    }
+
+    func rebuildImage() {
+        Task {
+            await stopAllEditors()
+            do {
+                try await containers.rebuildImage(userID: getuid())
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func start(_ target: EditorTarget) async {
+        do {
+            setState(.starting("Preparing the container system and image. The first build takes a few minutes."), for: target)
+            try await containers.prepare(userID: getuid())
+
+            guard let port = EditorSupport.freePort() else {
+                throw CocoaError(.featureUnsupported, userInfo: [NSLocalizedDescriptionKey: "No free port found."])
+            }
+            let identity = await containers.gitIdentity()
+            let spec = ContainerSpec(target: target, settings: settings, hostPort: port,
+                                     token: EditorSupport.newToken(), gitIdentity: identity)
+            setState(.starting("Starting the container…"), for: target)
+            try await containers.start(spec)
+
+            setState(.starting("Waiting for the editor. The first start downloads the VS Code server."), for: target)
+            if await EditorSupport.waitUntilReachable(spec.editorURL) {
+                setState(.running(spec.editorURL), for: target)
+            } else {
+                let logs = await containers.logs(containerName: spec.containerName)
+                setState(.failed("The editor did not answer.\n\n" + logs), for: target)
+            }
+        } catch {
+            setState(.failed(error.localizedDescription), for: target)
+        }
+    }
+
+    private func setState(_ state: EditorState, for target: EditorTarget) {
+        // The session is gone when the user stopped the editor while it started.
+        guard sessions[target.path] != nil else { return }
+        sessions[target.path]?.state = state
+    }
+
+    private func isFailed(_ state: EditorState) -> Bool {
+        if case .failed = state { return true }
+        return false
+    }
+}

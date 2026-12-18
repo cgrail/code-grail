@@ -1,0 +1,164 @@
+import Foundation
+
+/// The files that build the editor image. The app writes them to a temporary folder
+/// and runs `container build` there.
+public enum ImageFiles {
+    /// Increase this number when a file below changes. The app then builds a new image.
+    public static let version = 1
+    public static let imageTag = "worktree-workspace:\(version)"
+
+    public static let all: [String: String] = [
+        "Containerfile": containerfile,
+        "entrypoint.sh": entrypoint,
+        "init-firewall.sh": firewall,
+        "allowed-hosts.txt": allowedHosts
+    ]
+
+    static let containerfile = #"""
+    FROM node:22-bookworm-slim
+
+    ARG USER_UID=501
+
+    RUN apt-get update \
+     && apt-get install -y --no-install-recommends \
+        git ca-certificates curl iptables ipset dnsutils iproute2 jq procps less ripgrep util-linux \
+     && rm -rf /var/lib/apt/lists/*
+
+    # The node image has a user "node" with uid 1000. Replace it with "dev" that has the host uid.
+    RUN userdel -r node \
+     && useradd --create-home --uid "${USER_UID}" --shell /bin/bash dev
+
+    RUN npm install -g @anthropic-ai/claude-code
+
+    # The VS Code command-line tool. It downloads the matching VS Code server on first use.
+    RUN arch="$(dpkg --print-architecture)" \
+     && case "$arch" in arm64) os=cli-alpine-arm64 ;; amd64) os=cli-alpine-x64 ;; *) exit 1 ;; esac \
+     && curl -fsSL "https://code.visualstudio.com/sha/download?build=stable&os=${os}" -o /tmp/code.tgz \
+     && tar -xzf /tmp/code.tgz -C /usr/local/bin \
+     && rm /tmp/code.tgz
+
+    # Mounted folders belong to the host user. Git must accept them.
+    RUN git config --system safe.directory '*'
+
+    COPY entrypoint.sh init-firewall.sh allowed-hosts.txt /usr/local/share/worktree-workspace/
+    RUN chmod 755 /usr/local/share/worktree-workspace/*.sh
+
+    EXPOSE 8000
+    ENTRYPOINT ["/usr/local/share/worktree-workspace/entrypoint.sh"]
+    """#
+
+    /// Runs as root: prepares the folders, sets the firewall, then starts the editor as `dev`
+    /// with no capabilities left.
+    static let entrypoint = #"""
+    #!/bin/bash
+    set -euo pipefail
+
+    for dir in /home/dev /data/server /data/cli /data/extensions /data/claude; do
+      mkdir -p "$dir"
+      chown dev:dev "$dir"
+    done
+
+    if [ "${WW_FIREWALL:-on}" = "on" ]; then
+      if ! /usr/local/share/worktree-workspace/init-firewall.sh; then
+        echo "ERROR: The firewall setup failed. The editor does not start without it." >&2
+        echo "Turn off the firewall in the app settings if this container runtime cannot run iptables." >&2
+        exit 70
+      fi
+    fi
+
+    token="${WW_TOKEN:?WW_TOKEN is not set}"
+    unset WW_TOKEN
+
+    exec setpriv --reuid=dev --regid=dev --init-groups --inh-caps=-all --bounding-set=-all --no-new-privs \
+      env HOME=/home/dev \
+          VSCODE_CLI_DATA_DIR=/data/cli \
+          CLAUDE_CONFIG_DIR=/data/claude \
+          DISABLE_AUTOUPDATER=1 \
+      code serve-web \
+        --host 0.0.0.0 \
+        --port 8000 \
+        --connection-token "$token" \
+        --accept-server-license-terms \
+        --server-data-dir /data/server \
+        --extensions-dir /data/extensions
+    """#
+
+    /// Default deny for outgoing traffic. Based on the reference devcontainer of Claude Code.
+    static let firewall = #"""
+    #!/bin/bash
+    set -euo pipefail
+
+    iptables -F
+    iptables -X
+    ipset destroy allowed-hosts 2>/dev/null || true
+
+    # DNS and loopback.
+    iptables -A OUTPUT -p udp --dport 53 -j ACCEPT
+    iptables -A OUTPUT -p tcp --dport 53 -j ACCEPT
+    iptables -A INPUT -p udp --sport 53 -j ACCEPT
+    iptables -A INPUT -p tcp --sport 53 -j ACCEPT
+    iptables -A INPUT -i lo -j ACCEPT
+    iptables -A OUTPUT -o lo -j ACCEPT
+
+    ipset create allowed-hosts hash:net
+
+    add_host() {
+      local host="$1"
+      local ips
+      ips="$(dig +short A "$host" | grep -E '^[0-9]+(\.[0-9]+){3}$' || true)"
+      if [ -z "$ips" ]; then
+        echo "WARNING: no address for $host" >&2
+        return
+      fi
+      for ip in $ips; do
+        ipset add -exist allowed-hosts "$ip"
+      done
+    }
+
+    while read -r host || [ -n "$host" ]; do
+      case "$host" in ''|\#*) continue ;; esac
+      add_host "$host"
+    done < /usr/local/share/worktree-workspace/allowed-hosts.txt
+
+    IFS=',' read -r -a extra <<< "${WW_EXTRA_HOSTS:-}"
+    for host in "${extra[@]}"; do
+      [ -n "$host" ] && add_host "$host"
+    done
+
+    # The app on the host connects to the editor port.
+    iptables -A INPUT -p tcp --dport 8000 -j ACCEPT
+    iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+    iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+    iptables -A OUTPUT -m set --match-set allowed-hosts dst -j ACCEPT
+
+    iptables -P INPUT DROP
+    iptables -P FORWARD DROP
+    iptables -P OUTPUT DROP
+    iptables -A OUTPUT -j REJECT --reject-with icmp-admin-prohibited
+
+    if curl --connect-timeout 5 -s https://example.com >/dev/null 2>&1; then
+      echo "ERROR: example.com is reachable. The firewall does not work." >&2
+      exit 1
+    fi
+    echo "Firewall is active."
+    """#
+
+    /// Hosts that every container can reach when the firewall is on.
+    static let allowedHosts = """
+    # Claude Code: API and sign-in with a Claude account
+    api.anthropic.com
+    claude.ai
+    console.anthropic.com
+    platform.claude.com
+    statsig.anthropic.com
+    sentry.io
+    # VS Code server download and extensions
+    update.code.visualstudio.com
+    vscode.download.prss.microsoft.com
+    marketplace.visualstudio.com
+    vscode.blob.core.windows.net
+    anthropic.gallerycdn.vsassets.io
+    anthropic.gallery.vsassets.io
+    main.vscode-cdn.net
+    """
+}
