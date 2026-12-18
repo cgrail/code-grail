@@ -52,19 +52,19 @@ public enum WorktreePlanner {
         let path = rootPath + "/" + WorkspaceLayout.worktreesFolderName + "/" + name
         guard !folderExists(path) else { throw WorktreePlanError.folderExists(path) }
 
-        var arguments = ["-C", project.path, "worktree", "add"]
+        var arguments = ["worktree", "add"]
         if createBranch {
             arguments += ["-b", branch, path]
             if let baseRef, !baseRef.isEmpty { arguments.append(baseRef) }
         } else {
             arguments += [path, branch]
         }
-        return WorktreePlan(folderName: name, path: path, gitArguments: arguments)
+        return WorktreePlan(folderName: name, path: path, gitArguments: HostGit.arguments(in: project.path, arguments))
     }
 
     /// Arguments for `git worktree remove`. Git refuses when the worktree has changes.
     public static func removeArguments(for target: EditorTarget) -> [String] {
-        ["-C", target.projectPath, "worktree", "remove", target.path]
+        HostGit.arguments(in: target.projectPath, ["worktree", "remove", target.path])
     }
 
     /// A short subset of the rules of `git check-ref-format`.

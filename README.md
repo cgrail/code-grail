@@ -64,26 +64,36 @@ Install the Claude Code extension one time from the Extensions view of any edito
 | Item | Setting |
 | --- | --- |
 | Files | The worktree, and the `.git` folder of its project. A main checkout mounts only its own folder. |
-| Network | With the firewall on, only the hosts in `allowed-hosts.txt` and the hosts from the settings. |
+| Network | With the firewall on, only the hosts in `allowed-hosts.txt`, the hosts from the settings and the git host when a git token is saved. |
 | User | The editor and Claude Code run as the user `dev`, with no Linux capabilities. |
 | Root file system | Read-only when this setting is on. |
 | Resources | CPUs and memory from the settings. |
 | Editor port | Only on `127.0.0.1`, with a random token for each start. |
-| Git push | Not possible from the container: it has no SSH keys and no git tokens. Push from the Mac with the Push button. |
+| Git push | Over HTTPS to the git host from the settings, with the git token from the settings. The container has no SSH keys. |
 
 Shared between all containers: the VS Code server download, the extensions and the Claude Code settings and sign-in.
 A container can change the Claude Code settings of the other containers.
 
-## Push a branch
+The app runs git on the Mac only to list, add and remove worktrees.
+For these commands, the app turns off git hooks, because a container can change the hooks in the `.git` folder.
 
-The containers cannot push. The app pushes from the Mac, with your SSH keys and git sign-in.
+## Push from the containers
 
-1. Select a project or a worktree.
-2. Click **Push** in the toolbar. You can also use **Push** in the context menu of the sidebar.
+Agents and the editor push from the container over HTTPS.
+They use a git token that you save in the settings. The app keeps the token in the Keychain.
 
-If the branch has no upstream, the app pushes it to a branch with the same name on `origin`.
-Then that branch becomes the upstream.
-If the project has no `origin`, the app uses its first remote.
+1. Create a token on your git host. On GitHub, create a fine-grained personal access token.
+2. Give the token access only to the repositories that you work on, with the permission **Contents: Read and write**.
+3. Open **Worktree Workspace > Settings**.
+4. Enter the git host, for example `github.com`, and the token. Click **Save Token in Keychain**.
+5. Restart the open editors.
+
+The container changes SSH remote addresses such as `git@github.com:me/project.git` to HTTPS.
+The firewall allows the git host when a token is saved.
+
+**Warning:** The agent can read the token.
+It can push to all branches of all repositories that the token can write to.
+Protect important branches on the git host, for example `main`.
 
 ## Settings
 
@@ -93,6 +103,7 @@ Open **Worktree Workspace > Settings**.
 - **Read-only root file system**: turn it off when a tool must write outside the worktree and the home folder.
 - **More allowed hosts**: for example `registry.npmjs.org`.
 - **Stop editors not in use after**: the app stops an editor that you did not select for this time. The default is 30 minutes. If you select the editor again, it starts again with its open files.
+- **Git Push from Containers**: the git host and the git token. See [Push from the containers](#push-from-the-containers).
 - **Rebuild Image**: builds the image again, for example for a new Claude Code version.
 
 The container settings apply when an editor starts again.

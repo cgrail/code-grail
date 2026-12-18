@@ -67,8 +67,6 @@ struct SidebarView: View {
                 Button("Restart Editor") { model.restartEditor(for: target) }
                 Button("Stop Editor") { Task { await model.stopEditor(for: target) } }
             }
-            Button("Push") { Task { await model.push(target) } }
-                .disabled(target.branch == nil || model.pushingPath != nil)
             Button("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: target.path)])
             }

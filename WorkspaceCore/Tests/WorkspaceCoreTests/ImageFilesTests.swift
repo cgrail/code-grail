@@ -21,22 +21,55 @@ final class ImageFilesTests: XCTestCase {
     }
 
     func testScriptsHaveValidShellSyntax() throws {
-        for (name, script) in [("entrypoint.sh", ImageFiles.entrypoint), ("init-firewall.sh", ImageFiles.firewall)] {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/bin/bash")
-            process.arguments = ["-n", "-c", script]
-            let errors = Pipe()
-            process.standardError = errors
-            try process.run()
-            process.waitUntilExit()
-            let message = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            XCTAssertEqual(process.terminationStatus, 0, "\(name): \(message)")
+        let scripts = [("entrypoint.sh", ImageFiles.entrypoint), ("init-firewall.sh", ImageFiles.firewall),
+                       ("git-credential-token.sh", ImageFiles.credentialHelper)]
+        for (name, script) in scripts {
+            let result = try bash(["-n", "-c", script])
+            XCTAssertEqual(result.status, 0, "\(name): \(result.errorOutput)")
         }
+    }
+
+    func testCredentialHelperGivesTheTokenOnlyToTheGitHostOverHTTPS() throws {
+        let environment = ["WW_GIT_HOST": "github.com", "WW_GIT_TOKEN": "secret"]
+        func answer(_ request: String, _ action: String = "get") throws -> String {
+            try bash(["-c", ImageFiles.credentialHelper, "git-credential-token", action],
+                     input: request, environment: environment).output
+        }
+
+        XCTAssertEqual(try answer("protocol=https\nhost=github.com\npath=me/repo.git\n\n"),
+                       "username=x-access-token\npassword=secret\n")
+        XCTAssertEqual(try answer("protocol=https\nhost=example.com\n\n"), "")
+        XCTAssertEqual(try answer("protocol=http\nhost=github.com\n\n"), "")
+        XCTAssertEqual(try answer("protocol=https\nhost=github.com\n\n", "store"), "")
+    }
+
+    func testContainerfileInstallsTheCredentialHelper() {
+        XCTAssertTrue(ImageFiles.containerfile.contains(
+            "credential.helper /usr/local/share/worktree-workspace/git-credential-token.sh"))
     }
 
     func testAllowedHostsIncludeClaudeSignIn() {
         let hosts = ImageFiles.allowedHosts.split(separator: "\n").map(String.init)
         XCTAssertTrue(hosts.contains("api.anthropic.com"))
         XCTAssertTrue(hosts.contains("claude.ai"))
+    }
+
+    private func bash(_ arguments: [String], input: String = "",
+                      environment: [String: String] = [:]) throws -> CommandResult {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/bash")
+        process.arguments = arguments
+        process.environment = environment
+        let stdin = Pipe(), stdout = Pipe(), stderr = Pipe()
+        process.standardInput = stdin
+        process.standardOutput = stdout
+        process.standardError = stderr
+        try process.run()
+        stdin.fileHandleForWriting.write(Data(input.utf8))
+        try stdin.fileHandleForWriting.close()
+        process.waitUntilExit()
+        return CommandResult(status: process.terminationStatus,
+                             output: String(decoding: stdout.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self),
+                             errorOutput: String(decoding: stderr.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self))
     }
 }

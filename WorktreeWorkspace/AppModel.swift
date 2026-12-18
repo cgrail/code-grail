@@ -31,9 +31,7 @@ final class AppModel {
         }
     }
     var errorMessage: String?
-    /// The output of git after a push, shown to the user.
-    var pushReport: String?
-    private(set) var pushingPath: String?
+    private(set) var hasGitToken = GitTokenStore.load() != nil
 
     let webViews = WebViewStore()
 
@@ -106,16 +104,20 @@ final class AppModel {
         await refresh()
     }
 
-    /// Pushes from the Mac, because the containers have no keys to push.
-    func push(_ target: EditorTarget) async {
-        pushingPath = target.path
-        defer { pushingPath = nil }
-        do {
-            let report = try await GitPusher(runner: runner).push(target)
-            pushReport = report.isEmpty ? "Git pushed the branch \(target.branch ?? "")." : report
-        } catch {
-            errorMessage = error.localizedDescription
+    // MARK: Git token
+
+    func saveGitToken(_ token: String) {
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if !GitTokenStore.save(trimmed) {
+            errorMessage = "The Keychain did not save the git token."
         }
+        hasGitToken = GitTokenStore.load() != nil
+    }
+
+    func removeGitToken() {
+        GitTokenStore.delete()
+        hasGitToken = GitTokenStore.load() != nil
     }
 
     // MARK: Editors
@@ -182,7 +184,8 @@ final class AppModel {
             }
             let identity = await containers.gitIdentity()
             let spec = ContainerSpec(target: target, settings: settings, hostPort: port,
-                                     token: EditorSupport.newToken(), gitIdentity: identity)
+                                     token: EditorSupport.newToken(), gitIdentity: identity,
+                                     gitToken: GitTokenStore.load())
             setState(.starting("Starting the container…"), for: target)
             try await containers.start(spec)
 

@@ -13,7 +13,7 @@ final class WorktreePlannerTests: XCTestCase {
                                             createBranch: true, baseRef: "main", folderExists: { _ in false })
         XCTAssertEqual(plan.folderName, "project1-feature1")
         XCTAssertEqual(plan.path, Sample.root + "/worktrees/project1-feature1")
-        XCTAssertEqual(plan.gitArguments, ["-C", project.path, "worktree", "add", "-b", "feature1", plan.path, "main"])
+        XCTAssertEqual(plan.gitArguments, ["-C", project.path] + HostGit.safeOptions + ["worktree", "add", "-b", "feature1", plan.path, "main"])
     }
 
     func testNewBranchWithoutBaseUsesHead() throws {
@@ -25,7 +25,7 @@ final class WorktreePlannerTests: XCTestCase {
     func testExistingBranch() throws {
         let plan = try WorktreePlanner.plan(project: project, rootPath: Sample.root, branch: "main",
                                             createBranch: false, baseRef: nil, folderExists: { _ in false })
-        XCTAssertEqual(plan.gitArguments, ["-C", project.path, "worktree", "add", plan.path, "main"])
+        XCTAssertEqual(plan.gitArguments, ["-C", project.path] + HostGit.safeOptions + ["worktree", "add", plan.path, "main"])
     }
 
     func testRejectsEmptyInvalidAndExisting() {
@@ -56,6 +56,6 @@ final class WorktreePlannerTests: XCTestCase {
     func testRemoveArguments() {
         let target = Sample.worktree("project1-main", project: "project1")
         XCTAssertEqual(WorktreePlanner.removeArguments(for: target),
-                       ["-C", Sample.root + "/project1", "worktree", "remove", target.path])
+                       ["-C", Sample.root + "/project1"] + HostGit.safeOptions + ["worktree", "remove", target.path])
     }
 }

@@ -73,6 +73,38 @@ final class ContainerSpecTests: XCTestCase {
         XCTAssertFalse(plain.runArguments.contains { $0.hasPrefix("GIT_") })
     }
 
+    func testTokenGivesPushAccessToTheGitHost() {
+        var settings = AppSettings.defaults
+        settings.gitHost = " github.com "
+        let push = ContainerSpec(target: worktree, settings: settings, hostPort: 1, token: "t",
+                                 gitIdentity: nil, gitToken: "secret")
+        let env = values(after: "--env", in: push.runArguments)
+        XCTAssertTrue(env.contains("WW_EXTRA_HOSTS=registry.npmjs.org,github.com"))
+        XCTAssertTrue(env.contains("WW_GIT_HOST=github.com"))
+        XCTAssertTrue(env.contains("WW_GIT_TOKEN=secret"))
+        XCTAssertTrue(env.contains("GIT_CONFIG_COUNT=2"))
+        XCTAssertTrue(env.contains("GIT_CONFIG_KEY_0=url.https://github.com/.insteadOf"))
+        XCTAssertTrue(env.contains("GIT_CONFIG_VALUE_0=git@github.com:"))
+        XCTAssertTrue(env.contains("GIT_CONFIG_VALUE_1=ssh://git@github.com/"))
+
+        settings.extraAllowedHosts = ["github.com"]
+        let listed = ContainerSpec(target: worktree, settings: settings, hostPort: 1, token: "t",
+                                   gitIdentity: nil, gitToken: "secret")
+        XCTAssertEqual(listed.extraAllowedHosts, ["github.com"])
+    }
+
+    func testNoTokenOrNoHostGivesNoPushAccess() {
+        var settings = AppSettings.defaults
+        XCTAssertNil(ContainerSpec(target: worktree, settings: settings, hostPort: 1, token: "t",
+                                   gitIdentity: nil, gitToken: "").pushHost)
+        settings.gitHost = " "
+        let noHost = ContainerSpec(target: worktree, settings: settings, hostPort: 1, token: "t",
+                                   gitIdentity: nil, gitToken: "secret")
+        XCTAssertNil(noHost.pushHost)
+        XCTAssertFalse(noHost.runArguments.contains { $0.contains("secret") })
+        XCTAssertEqual(noHost.extraAllowedHosts, AppSettings.defaults.extraAllowedHosts)
+    }
+
     func testContainerNameIsStableAndSafe() {
         let name = ContainerSpec.containerName(for: worktree)
         XCTAssertEqual(name, ContainerSpec.containerName(for: worktree))

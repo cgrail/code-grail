@@ -16,6 +16,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var extraAllowedHosts: [String]
     /// The app stops an editor that was not selected for this many minutes. 0 means never.
     public var idleStopMinutes: Int
+    /// Host that containers push to with the git token from the Keychain, for example `github.com`.
+    public var gitHost: String
 
     public static let defaults = AppSettings(
         workspaceRootPath: nil,
@@ -24,11 +26,13 @@ public struct AppSettings: Codable, Equatable, Sendable {
         cpus: 4,
         memoryGB: 4,
         extraAllowedHosts: ["registry.npmjs.org"],
-        idleStopMinutes: 30
+        idleStopMinutes: 30,
+        gitHost: "github.com"
     )
 
     public init(workspaceRootPath: String?, firewallEnabled: Bool, readOnlyRoot: Bool,
-                cpus: Int, memoryGB: Int, extraAllowedHosts: [String], idleStopMinutes: Int) {
+                cpus: Int, memoryGB: Int, extraAllowedHosts: [String], idleStopMinutes: Int,
+                gitHost: String) {
         self.workspaceRootPath = workspaceRootPath
         self.firewallEnabled = firewallEnabled
         self.readOnlyRoot = readOnlyRoot
@@ -36,6 +40,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.memoryGB = memoryGB
         self.extraAllowedHosts = extraAllowedHosts
         self.idleStopMinutes = idleStopMinutes
+        self.gitHost = gitHost
     }
 
     enum CodingKeys: String, CodingKey {
@@ -46,6 +51,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case memoryGB
         case extraAllowedHosts
         case idleStopMinutes
+        case gitHost
     }
 
     /// Missing keys get the default value, so settings from older versions still load.
@@ -60,6 +66,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         extraAllowedHosts = try container.decodeIfPresent([String].self, forKey: .extraAllowedHosts)
             ?? fallback.extraAllowedHosts
         idleStopMinutes = try container.decodeIfPresent(Int.self, forKey: .idleStopMinutes) ?? fallback.idleStopMinutes
+        gitHost = try container.decodeIfPresent(String.self, forKey: .gitHost) ?? fallback.gitHost
     }
 }
 

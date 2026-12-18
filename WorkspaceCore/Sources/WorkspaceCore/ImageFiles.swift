@@ -4,13 +4,14 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 2
+    public static let version = 3
     public static let imageTag = "worktree-workspace:\(version)"
 
     public static let all: [String: String] = [
         "Containerfile": containerfile,
         "entrypoint.sh": entrypoint,
         "init-firewall.sh": firewall,
+        "git-credential-token.sh": credentialHelper,
         "allowed-hosts.txt": allowedHosts
     ]
 
@@ -40,8 +41,11 @@ public enum ImageFiles {
     # Mounted folders belong to the host user. Git must accept them.
     RUN git config --system safe.directory '*'
 
-    COPY entrypoint.sh init-firewall.sh allowed-hosts.txt /usr/local/share/worktree-workspace/
+    COPY entrypoint.sh init-firewall.sh git-credential-token.sh allowed-hosts.txt /usr/local/share/worktree-workspace/
     RUN chmod 755 /usr/local/share/worktree-workspace/*.sh
+
+    # Pushes use the git token from the app settings.
+    RUN git config --system credential.helper /usr/local/share/worktree-workspace/git-credential-token.sh
 
     EXPOSE 8000
     ENTRYPOINT ["/usr/local/share/worktree-workspace/entrypoint.sh"]
@@ -141,6 +145,29 @@ public enum ImageFiles {
       exit 1
     fi
     echo "Firewall is active."
+    """#
+
+    /// Git asks this helper for a password. It gives the token from the app only over HTTPS
+    /// and only to the git host from the app settings.
+    static let credentialHelper = #"""
+    #!/bin/bash
+    [ "${1:-}" = "get" ] || exit 0
+
+    protocol=""
+    host=""
+    while IFS='=' read -r key value; do
+      [ -z "$key" ] && break
+      case "$key" in
+        protocol) protocol="$value" ;;
+        host) host="$value" ;;
+      esac
+    done
+
+    if [ "$protocol" = "https" ] && [ -n "${WW_GIT_HOST:-}" ] && [ "$host" = "$WW_GIT_HOST" ] \
+       && [ -n "${WW_GIT_TOKEN:-}" ]; then
+      echo "username=x-access-token"
+      echo "password=$WW_GIT_TOKEN"
+    fi
     """#
 
     /// Hosts that every container can reach when the firewall is on.
