@@ -55,6 +55,11 @@ The first start takes some minutes.
 The app installs the default Linux kernel of the `container` tool, builds the container image, and the container downloads the VS Code server once.
 If the `container` tool is not installed, the editor area shows a link to its download page.
 
+While an editor starts, the editor area shows the step and the time since the start.
+Click **Show Log** to see the output of the commands and of the container while they run.
+Click **Copy Log** to copy it, for example for a bug report.
+If a start fails, the log stays open.
+
 ## Sign in to Claude Code with your Claude plan
 
 You sign in one time. All containers share the sign-in.

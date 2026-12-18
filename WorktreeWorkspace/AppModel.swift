@@ -4,7 +4,7 @@ import WorkspaceCore
 
 /// State of the editor for one target.
 enum EditorState: Equatable {
-    case starting(String)
+    case starting(StartStep)
     case running(URL)
     case failed(String)
     /// The `container` tool of Apple is not installed on the Mac.
@@ -14,6 +14,9 @@ enum EditorState: Equatable {
 struct EditorSession: Equatable {
     let containerName: String
     var state: EditorState
+    let startedAt = Date()
+    /// The output of the start, so that the user can see what takes long or what failed.
+    var log = StartLog()
 }
 
 /// Glue between the views and WorkspaceCore. The logic lives in WorkspaceCore.
@@ -141,7 +144,7 @@ final class AppModel {
     func openEditor(for target: EditorTarget) {
         if let session = sessions[target.path], !isFailed(session.state) { return }
         let name = ContainerSpec.containerName(for: target)
-        sessions[target.path] = EditorSession(containerName: name, state: .starting("Preparing the container system…"))
+        sessions[target.path] = EditorSession(containerName: name, state: .starting(.services))
         Task { await start(target) }
     }
 
@@ -191,9 +194,9 @@ final class AppModel {
     }
 
     private func start(_ target: EditorTarget) async {
+        let report = reporter(for: target.path)
         do {
-            setState(.starting("Preparing the container system and image. The first build takes a few minutes."), for: target)
-            try await containers.prepare(userID: getuid())
+            try await containers.prepare(userID: getuid(), report: report)
 
             guard let port = EditorSupport.freePort() else {
                 throw CocoaError(.featureUnsupported, userInfo: [NSLocalizedDescriptionKey: "No free port found."])
@@ -202,20 +205,42 @@ final class AppModel {
             let spec = ContainerSpec(target: target, settings: settings, hostPort: port,
                                      token: EditorSupport.newToken(), gitIdentity: identity,
                                      gitToken: GitTokenStore.load())
-            setState(.starting("Starting the container…"), for: target)
-            try await containers.start(spec)
+            try await containers.start(spec, report: report)
 
-            setState(.starting("Waiting for the editor. The first start downloads the VS Code server."), for: target)
-            if await EditorSupport.waitUntilReachable(spec.editorURL) {
+            switch await containers.waitForEditor(spec, isReachable: { await EditorSupport.isReachable($0) },
+                                                      report: report) {
+            case .reachable:
                 setState(.running(spec.editorURL), for: target)
-            } else {
-                let logs = await containers.logs(containerName: spec.containerName)
-                setState(.failed("The editor did not answer.\n\n" + logs), for: target)
+            case .stopped:
+                setState(.failed("The container stopped. The log shows its last output."), for: target)
+            case .timedOut:
+                setState(.failed("The editor did not answer in 5 minutes. The log shows the container output."), for: target)
             }
         } catch ContainerManagerError.notInstalled {
             setState(.missingContainerTool, for: target)
         } catch {
             setState(.failed(error.localizedDescription), for: target)
+        }
+    }
+
+    /// Gives the start events to the session of `path` on the main thread, in their order.
+    private func reporter(for path: String) -> StartReport {
+        { [weak self] event in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.handle(event, path: path) }
+            }
+        }
+    }
+
+    private func handle(_ event: StartEvent, path: String) {
+        // The session is gone when the user stopped the editor while it started.
+        guard sessions[path] != nil else { return }
+        switch event {
+        case .step(let step):
+            // A step can arrive after the start ended. It must not hide the result.
+            if case .starting = sessions[path]?.state { sessions[path]?.state = .starting(step) }
+        case .output(let text): sessions[path]?.log.append(text)
+        case .containerOutput(let text): sessions[path]?.log.setContainerOutput(text)
         }
     }
 

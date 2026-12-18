@@ -7,10 +7,20 @@ struct ProcessRunner: CommandRunner {
     static let searchPath = "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
     func run(_ tool: String, _ arguments: [String]) async throws -> CommandResult {
+        try await runInBackground(tool, arguments, onOutput: nil)
+    }
+
+    func run(_ tool: String, _ arguments: [String],
+             onOutput: @escaping @Sendable (String) -> Void) async throws -> CommandResult {
+        try await runInBackground(tool, arguments, onOutput: onOutput)
+    }
+
+    private func runInBackground(_ tool: String, _ arguments: [String],
+                                 onOutput: (@Sendable (String) -> Void)?) async throws -> CommandResult {
         try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
-                    continuation.resume(returning: try Self.runBlocking(tool, arguments))
+                    continuation.resume(returning: try Self.runBlocking(tool, arguments, onOutput: onOutput))
                 } catch {
                     continuation.resume(throwing: error)
                 }
@@ -18,7 +28,8 @@ struct ProcessRunner: CommandRunner {
         }
     }
 
-    private static func runBlocking(_ tool: String, _ arguments: [String]) throws -> CommandResult {
+    private static func runBlocking(_ tool: String, _ arguments: [String],
+                                    onOutput: (@Sendable (String) -> Void)?) throws -> CommandResult {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = [tool] + arguments
@@ -38,15 +49,27 @@ struct ProcessRunner: CommandRunner {
         let group = DispatchGroup()
         group.enter()
         DispatchQueue.global().async {
-            errorData = errorOutput.fileHandleForReading.readDataToEndOfFile()
+            errorData = read(errorOutput.fileHandleForReading, onOutput: onOutput)
             group.leave()
         }
-        let outputData = output.fileHandleForReading.readDataToEndOfFile()
+        let outputData = read(output.fileHandleForReading, onOutput: onOutput)
         group.wait()
         process.waitUntilExit()
 
         return CommandResult(status: process.terminationStatus,
                              output: String(decoding: outputData, as: UTF8.self),
                              errorOutput: String(decoding: errorData, as: UTF8.self))
+    }
+
+    /// Reads until the end. With `onOutput`, it gives each part of the output to it while the command runs.
+    private static func read(_ handle: FileHandle, onOutput: (@Sendable (String) -> Void)?) -> Data {
+        guard let onOutput else { return handle.readDataToEndOfFile() }
+        var data = Data()
+        while true {
+            let chunk = handle.availableData
+            if chunk.isEmpty { return data }
+            data.append(chunk)
+            onOutput(String(decoding: chunk, as: UTF8.self))
+        }
     }
 }

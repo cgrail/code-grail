@@ -106,26 +106,14 @@ struct EditorArea: View {
                 Button("Select Workspace Folder…") { model.chooseWorkspaceRoot() }
             }
         } else if let target = model.selectedTarget {
-            switch model.sessions[target.path]?.state {
-            case .starting(let message):
-                VStack(spacing: 12) {
-                    ProgressView()
-                    Text(message).foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.background)
+            let session = model.sessions[target.path]
+            switch session?.state {
+            case .starting(let step):
+                if let session { StartingView(step: step, session: session) }
             case .failed(let message):
-                ContentUnavailableView {
-                    Label("The Editor Did Not Start", systemImage: "exclamationmark.triangle")
-                } description: {
-                    ScrollView {
-                        Text(message).font(.callout.monospaced()).textSelection(.enabled)
-                    }
-                    .frame(maxHeight: 240)
-                } actions: {
-                    Button("Try Again") { model.restartEditor(for: target) }
+                if let session {
+                    StartFailedView(message: message, session: session) { model.restartEditor(for: target) }
                 }
-                .background(.background)
             case .missingContainerTool:
                 ContentUnavailableView {
                     Label("Install the Container Tool", systemImage: "shippingbox")
