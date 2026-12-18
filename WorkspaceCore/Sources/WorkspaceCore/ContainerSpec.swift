@@ -36,9 +36,12 @@ public struct ContainerSpec: Equatable, Sendable {
     public let gitToken: String?
     /// Claude Code settings, skills and plugins of the Mac, or `nil` for none.
     public let hostClaude: HostClaude?
+    /// The port of the `EditorProxy`, or `nil` to open the editor without the proxy.
+    public let proxyPort: Int?
 
     public init(target: EditorTarget, settings: AppSettings, hostPort: Int, token: String,
-                gitIdentity: GitIdentity?, gitToken: String? = nil, hostClaude: HostClaude? = nil) {
+                gitIdentity: GitIdentity?, gitToken: String? = nil, hostClaude: HostClaude? = nil,
+                proxyPort: Int? = nil) {
         self.target = target
         self.settings = settings
         self.hostPort = hostPort
@@ -46,6 +49,7 @@ public struct ContainerSpec: Equatable, Sendable {
         self.gitIdentity = gitIdentity
         self.gitToken = gitToken
         self.hostClaude = hostClaude
+        self.proxyPort = proxyPort
     }
 
     /// A stable container name for the target, for example `ww-project1-main-3f9a01`.
@@ -60,6 +64,9 @@ public struct ContainerSpec: Equatable, Sendable {
     }
 
     public var containerName: String { Self.containerName(for: target) }
+
+    /// The editor serves its pages below this path. The `EditorProxy` uses it to find the editor.
+    public var basePath: String { "/" + containerName }
 
     /// Folders from the Mac, mounted at the same path in the container.
     /// A worktree needs the `.git` folder of its project, because its `.git` file points there.
@@ -98,6 +105,7 @@ public struct ContainerSpec: Equatable, Sendable {
         args += hostClaude?.runArguments ?? []
 
         args += ["--env", "WW_TOKEN=\(token)",
+                 "--env", "WW_BASE_PATH=\(basePath)",
                  "--env", "WW_FIREWALL=\(settings.firewallEnabled ? "on" : "off")",
                  "--env", "WW_EXTRA_HOSTS=\(extraAllowedHosts.joined(separator: ","))"]
         if let gitIdentity {
@@ -154,8 +162,8 @@ public struct ContainerSpec: Equatable, Sendable {
         var components = URLComponents()
         components.scheme = "http"
         components.host = "127.0.0.1"
-        components.port = hostPort
-        components.path = "/"
+        components.port = proxyPort ?? hostPort
+        components.path = basePath + "/"
         components.queryItems = [URLQueryItem(name: "tkn", value: token),
                                  URLQueryItem(name: "folder", value: target.path)]
         return components.url!

@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 7
+    public static let version = 8
     public static let imageTag = "worktree-workspace:\(version)"
 
     public static let all: [String: String] = [
@@ -107,6 +107,7 @@ public enum ImageFiles {
         --port 8000 \
         --connection-token "$token" \
         --accept-server-license-terms \
+        --server-base-path "${WW_BASE_PATH:-/}" \
         --server-data-dir /data/server
     """#
 

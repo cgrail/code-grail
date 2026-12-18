@@ -50,6 +50,10 @@ final class ImageFilesTests: XCTestCase {
         XCTAssertTrue(ImageFiles.disableTrust.contains("--disable-workspace-trust"))
     }
 
+    func testEditorServesBelowTheBasePathOfTheProxy() {
+        XCTAssertTrue(ImageFiles.entrypoint.contains("--server-base-path \"${WW_BASE_PATH:-/}\""))
+    }
+
     func testContainerfileInstallsTheCredentialHelper() {
         XCTAssertTrue(ImageFiles.containerfile.contains(
             "credential.helper /usr/local/share/worktree-workspace/git-credential-token.sh"))
