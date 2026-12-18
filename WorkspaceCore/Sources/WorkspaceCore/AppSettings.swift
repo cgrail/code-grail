@@ -1,0 +1,90 @@
+import Foundation
+
+/// Settings that the user changes in the app. Stored as JSON.
+/// The coding keys are part of the stored format: do not rename them.
+public struct AppSettings: Codable, Equatable, Sendable {
+    /// Folder that holds the projects and the `worktrees` folder.
+    public var workspaceRootPath: String?
+    /// `true` blocks all outgoing traffic except the allowed hosts.
+    public var firewallEnabled: Bool
+    /// `true` mounts the root file system of the container as read-only.
+    public var readOnlyRoot: Bool
+    public var cpus: Int
+    /// Memory per container in GB.
+    public var memoryGB: Int
+    /// Hosts that containers can reach in addition to the built-in list.
+    public var extraAllowedHosts: [String]
+
+    public static let defaults = AppSettings(
+        workspaceRootPath: nil,
+        firewallEnabled: true,
+        readOnlyRoot: true,
+        cpus: 4,
+        memoryGB: 4,
+        extraAllowedHosts: ["registry.npmjs.org"]
+    )
+
+    public init(workspaceRootPath: String?, firewallEnabled: Bool, readOnlyRoot: Bool,
+                cpus: Int, memoryGB: Int, extraAllowedHosts: [String]) {
+        self.workspaceRootPath = workspaceRootPath
+        self.firewallEnabled = firewallEnabled
+        self.readOnlyRoot = readOnlyRoot
+        self.cpus = cpus
+        self.memoryGB = memoryGB
+        self.extraAllowedHosts = extraAllowedHosts
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case workspaceRootPath
+        case firewallEnabled
+        case readOnlyRoot
+        case cpus
+        case memoryGB
+        case extraAllowedHosts
+    }
+
+    /// Missing keys get the default value, so settings from older versions still load.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let fallback = AppSettings.defaults
+        workspaceRootPath = try container.decodeIfPresent(String.self, forKey: .workspaceRootPath)
+        firewallEnabled = try container.decodeIfPresent(Bool.self, forKey: .firewallEnabled) ?? fallback.firewallEnabled
+        readOnlyRoot = try container.decodeIfPresent(Bool.self, forKey: .readOnlyRoot) ?? fallback.readOnlyRoot
+        cpus = try container.decodeIfPresent(Int.self, forKey: .cpus) ?? fallback.cpus
+        memoryGB = try container.decodeIfPresent(Int.self, forKey: .memoryGB) ?? fallback.memoryGB
+        extraAllowedHosts = try container.decodeIfPresent([String].self, forKey: .extraAllowedHosts)
+            ?? fallback.extraAllowedHosts
+    }
+}
+
+/// Loads and saves `AppSettings` as a JSON file.
+public struct SettingsStore: Sendable {
+    public let fileURL: URL
+
+    public init(fileURL: URL) {
+        self.fileURL = fileURL
+    }
+
+    /// The default location: `~/Library/Application Support/WorktreeWorkspace/settings.json`.
+    public static func standard() -> SettingsStore {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return SettingsStore(fileURL: base.appendingPathComponent("WorktreeWorkspace/settings.json"))
+    }
+
+    /// Returns the defaults when the file is missing or cannot be read.
+    public func load() -> AppSettings {
+        guard let data = try? Data(contentsOf: fileURL),
+              let settings = try? JSONDecoder().decode(AppSettings.self, from: data) else {
+            return .defaults
+        }
+        return settings
+    }
+
+    public func save(_ settings: AppSettings) throws {
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(settings).write(to: fileURL, options: .atomic)
+    }
+}

@@ -1,0 +1,75 @@
+import Foundation
+
+/// A folder that the app can open in an editor: the main checkout of a project or one of its worktrees.
+public struct EditorTarget: Hashable, Identifiable, Sendable {
+    public enum Kind: Hashable, Sendable {
+        case mainCheckout
+        case worktree
+    }
+
+    public var id: String { path }
+    /// Absolute path of the folder that the editor opens.
+    public let path: String
+    /// Folder name, for example `project1-main`.
+    public let name: String
+    /// Branch name without `refs/heads/`, or `nil` when the HEAD is detached.
+    public let branch: String?
+    public let kind: Kind
+    /// Absolute path of the main checkout that owns the git data.
+    public let projectPath: String
+
+    public init(path: String, name: String, branch: String?, kind: Kind, projectPath: String) {
+        self.path = path
+        self.name = name
+        self.branch = branch
+        self.kind = kind
+        self.projectPath = projectPath
+    }
+
+    /// Absolute path of the `.git` folder of the project.
+    public var gitDirectoryPath: String { projectPath + "/.git" }
+}
+
+/// A project folder in the workspace root with its own `.git` folder.
+public struct Project: Hashable, Identifiable, Sendable {
+    public var id: String { path }
+    public let name: String
+    public let path: String
+    public let mainCheckout: EditorTarget
+    /// Linked worktrees, sorted by name. The main checkout is not in this list.
+    public let worktrees: [EditorTarget]
+
+    public init(name: String, path: String, mainCheckout: EditorTarget, worktrees: [EditorTarget]) {
+        self.name = name
+        self.path = path
+        self.mainCheckout = mainCheckout
+        self.worktrees = worktrees
+    }
+}
+
+/// The result of one scan of the workspace root.
+public struct WorkspaceSnapshot: Equatable, Sendable {
+    public let rootPath: String
+    public let projects: [Project]
+
+    public init(rootPath: String, projects: [Project]) {
+        self.rootPath = rootPath
+        self.projects = projects
+    }
+
+    /// Folder that holds all linked worktrees, for example `<root>/worktrees`.
+    public var worktreesPath: String { rootPath + "/" + WorkspaceLayout.worktreesFolderName }
+
+    public func target(withPath path: String) -> EditorTarget? {
+        for project in projects {
+            if project.mainCheckout.path == path { return project.mainCheckout }
+            if let match = project.worktrees.first(where: { $0.path == path }) { return match }
+        }
+        return nil
+    }
+}
+
+public enum WorkspaceLayout {
+    /// Name of the folder in the workspace root that holds the worktrees of all projects.
+    public static let worktreesFolderName = "worktrees"
+}
