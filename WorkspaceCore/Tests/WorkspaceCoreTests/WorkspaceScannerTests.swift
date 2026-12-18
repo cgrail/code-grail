@@ -21,6 +21,14 @@ final class WorkspaceScannerTests: XCTestCase {
         XCTAssertEqual(snapshot.worktreesPath, root + "/worktrees")
     }
 
+    func testProjectFolderAsRootUsesItsParent() async throws {
+        let scanner = WorkspaceScanner(runner: FakeRunner(), folders: folders())
+        let snapshot = try await scanner.scan(rootPath: root + "/project1/")
+
+        XCTAssertEqual(snapshot.rootPath, root)
+        XCTAssertEqual(snapshot.projects.map(\.name), ["project1", "project2"])
+    }
+
     func testAssignsWorktreesToTheirProject() async throws {
         let runner = FakeRunner()
         runner.on(["git", "-C", root + "/project1"], output: """

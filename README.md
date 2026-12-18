@@ -27,6 +27,7 @@ workspace/
 ```
 
 - Every folder in the workspace folder that has a `.git` folder is a project.
+- If you select a project folder, the app uses its parent folder as the workspace folder.
 - The app lists the worktrees that git knows for each project.
 - New worktrees go to `worktrees/<project>-<branch>`. A `/` in the branch name becomes `-`.
 

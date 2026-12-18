@@ -39,8 +39,12 @@ public struct WorkspaceScanner: Sendable {
         self.folders = folders
     }
 
+    /// - Parameter rootPath: the workspace root. If it is a project itself, its parent folder is the root.
     public func scan(rootPath: String) async throws -> WorkspaceSnapshot {
-        let root = Self.normalized(rootPath)
+        var root = Self.normalized(rootPath)
+        if folders.isFolder(root + "/.git") {
+            root = (root as NSString).deletingLastPathComponent
+        }
         var projects: [Project] = []
         let names = folders.subfolderNames(of: root)
             .filter { $0 != WorkspaceLayout.worktreesFolderName }
