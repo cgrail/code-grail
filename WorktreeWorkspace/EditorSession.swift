@@ -1,0 +1,19 @@
+import Foundation
+import WorkspaceCore
+
+/// State of the editor for one target.
+enum EditorState: Equatable {
+    case starting(StartStep)
+    case running(URL)
+    case failed(String)
+    /// The `container` tool of Apple is not installed on the Mac.
+    case missingContainerTool
+}
+
+struct EditorSession: Equatable {
+    let containerName: String
+    var state: EditorState
+    let startedAt = Date()
+    /// The output of the start, so that the user can see what takes long or what failed.
+    var log = StartLog()
+}

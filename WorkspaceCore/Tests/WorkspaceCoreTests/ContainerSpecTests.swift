@@ -125,7 +125,15 @@ final class ContainerSpecTests: XCTestCase {
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         XCTAssertEqual(components?.host, "127.0.0.1")
         XCTAssertEqual(components?.port, 51000)
+        XCTAssertEqual(components?.path, "/\(spec(worktree).containerName)/")
         XCTAssertEqual(components?.queryItems?.first { $0.name == "tkn" }?.value, "abc")
         XCTAssertEqual(components?.queryItems?.first { $0.name == "folder" }?.value, worktree.path)
+    }
+
+    func testEditorOpensThroughTheProxyBelowItsBasePath() {
+        let proxied = ContainerSpec(target: worktree, settings: .defaults, hostPort: 51000, token: "abc",
+                                    gitIdentity: nil, proxyPort: 47800)
+        XCTAssertEqual(proxied.editorURL.port, 47800)
+        XCTAssertTrue(values(after: "--env", in: proxied.runArguments).contains("WW_BASE_PATH=\(proxied.basePath)"))
     }
 }

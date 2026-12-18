@@ -2,23 +2,6 @@ import AppKit
 import Observation
 import WorkspaceCore
 
-/// State of the editor for one target.
-enum EditorState: Equatable {
-    case starting(StartStep)
-    case running(URL)
-    case failed(String)
-    /// The `container` tool of Apple is not installed on the Mac.
-    case missingContainerTool
-}
-
-struct EditorSession: Equatable {
-    let containerName: String
-    var state: EditorState
-    let startedAt = Date()
-    /// The output of the start, so that the user can see what takes long or what failed.
-    var log = StartLog()
-}
-
 /// Glue between the views and WorkspaceCore. The logic lives in WorkspaceCore.
 @MainActor
 @Observable
@@ -41,6 +24,10 @@ final class AppModel {
     private(set) var hasGitToken = GitTokenStore.load() != nil
 
     let webViews = WebViewStore()
+    /// One address for all editors, so that they share the VS Code settings and layout.
+    private let proxy = EditorProxy()
+    /// All editors use one token: the editor keeps it in a cookie of the shared address.
+    private let editorToken = EditorSupport.newToken()
 
     private let runner = ProcessRunner()
     private let settingsStore = SettingsStore.standard()
@@ -216,6 +203,7 @@ final class AppModel {
         guard let session = sessions[path] else { return }
         sessions[path] = nil
         webViews.remove(path: path)
+        proxy.setRoute(session.containerName, port: nil)
         await containers.stop(containerName: session.containerName)
     }
 
@@ -234,14 +222,16 @@ final class AppModel {
         let report = reporter(for: target.path)
         do {
             try await containers.prepare(userID: getuid(), report: report)
+            try proxy.start()
 
             guard let port = EditorSupport.freePort() else {
                 throw CocoaError(.featureUnsupported, userInfo: [NSLocalizedDescriptionKey: "No free port found."])
             }
             let identity = await containers.gitIdentity()
-            let spec = ContainerSpec(target: target, settings: settings, hostPort: port,
-                                     token: EditorSupport.newToken(), gitIdentity: identity,
-                                     gitToken: GitTokenStore.load(), hostClaude: try EditorSupport.hostClaude())
+            let spec = ContainerSpec(target: target, settings: settings, hostPort: port, token: editorToken,
+                                     gitIdentity: identity, gitToken: GitTokenStore.load(),
+                                     hostClaude: try EditorSupport.hostClaude(), proxyPort: Int(EditorProxy.standardPort))
+            proxy.setRoute(spec.containerName, port: port)
             try await containers.start(spec, report: report)
 
             switch await containers.waitForEditor(spec, isReachable: { await EditorSupport.isReachable($0) },

@@ -87,6 +87,15 @@ You sign in one time. All containers share the sign-in.
 The Claude Code extension then uses the same sign-in.
 If the extension asks you to sign in again, reload the editor window.
 
+## Editor settings and extensions
+
+All editors share the VS Code settings, keybindings, turned-off extensions and layout.
+The editor keeps them in the storage of the web view. They stay when you restart an editor or the app.
+Installed extensions are shared by all containers.
+
+The app opens all editors through one address: `http://127.0.0.1:47800/<container name>/`.
+If another program uses port 47800, the editors do not start. Stop that program, or quit the second copy of the app.
+
 ## Your Claude Code settings, skills and plugins
 
 Each container gets the Claude Code setup of your Mac when it starts:
@@ -112,7 +121,7 @@ Install the Claude Code extension one time from the Extensions view of any edito
 | User | The editor and Claude Code run as the user `dev`, with no Linux capabilities. |
 | Root file system | Read-only when this setting is on. |
 | Resources | CPUs and memory from the settings. |
-| Editor port | Only on `127.0.0.1`, with a random token for each start. |
+| Editor port | Only on `127.0.0.1`. The app connects through port 47800, with a random token for each app start. |
 | Workspace trust | Off. The container is the sandbox, so the editor has no restricted mode. |
 | Git push | Over HTTPS to the git host from the settings, with the git token from the settings. The container has no SSH keys. |
 

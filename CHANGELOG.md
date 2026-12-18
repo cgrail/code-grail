@@ -2,6 +2,7 @@
 
 ## 0.2.0
 
+- All editors share the VS Code settings, keybindings, turned-off extensions and layout. They stay after a restart. Before, each start began with the default settings.
 - The editor does not start in restricted mode. Before, it asked for trust again after each start.
 - Claude Code in the container uses the settings, skills and plugins of your Mac. Skills and plugins are read-only.
 - The app fetches each project when it starts, when it becomes active, when you click **Refresh** and every 5 minutes. It uses the sign-in of the GitHub CLI.
@@ -20,7 +21,7 @@
 - Git hooks of a project do not run when the app lists, adds or removes worktrees on the Mac.
 - The app stops an editor that you did not select for 30 minutes. You can change the time or turn it off in the settings.
 - The app compiles. Before, the firewall script had an escape sequence that Swift does not accept.
-- The image version is 7, so the app builds the image again.
+- The image version is 8, so the app builds the image again.
 
 ## 0.1.0
 
