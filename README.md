@@ -42,6 +42,8 @@ The app clones GitHub repositories with the GitHub CLI on the Mac. It uses the s
 4. Select the owner and the repository, then click **Clone**.
 
 The app clones the repository to `<workspace>/<repository name>` and selects it.
+While the clone runs, the window shows the progress in percent and the time. Click **Show Log** to see all output of git.
+If a repository uses Git LFS, install it with `brew install git-lfs` before you clone.
 The owner list shows your GitHub account and its organizations.
 
 ## Fetch and update branches

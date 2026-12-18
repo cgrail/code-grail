@@ -16,6 +16,8 @@
 - If Apple's `container` tool is not installed, the editor area tells you so and links to its download page.
 - The first start installs the default Linux kernel of the `container` tool with no question in a terminal.
 - **Clone from GitHub** lists the repositories of your GitHub account and its organizations with the GitHub CLI. It clones the selected repository into the workspace folder.
+- While a clone runs, the clone window shows the progress of git in percent and the time since the start. **Show Log** shows all output of git.
+- If a repository uses Git LFS and `git-lfs` is not installed, the clone window tells you how to install it.
 - If you select a project folder as the workspace folder, the app uses its parent folder. A workspace folder with no projects shows a hint.
 - Agents and the editor can push from the container over HTTPS, with a git token from the settings. The app keeps the token in the Keychain.
 - Git hooks of a project do not run when the app lists, adds or removes worktrees on the Mac.

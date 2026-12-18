@@ -13,6 +13,8 @@ struct CloneProjectSheet: View {
     @State private var selection: GitHubRepository.ID?
     @State private var isLoading = false
     @State private var isCloning = false
+    @State private var cloneStartedAt: Date?
+    @AppStorage("showsStartLog") private var showsLog = false
     @State private var message: String?
 
     private var shown: [GitHubRepository] { GitHubProjects.filter(repositories, matching: query) }
@@ -44,12 +46,15 @@ struct CloneProjectSheet: View {
                     Text(GitHubProjects.clonePath(for: selected, rootPath: root)).foregroundStyle(.secondary)
                 }
             }
+            if let cloneStartedAt {
+                cloneProgress(startedAt: cloneStartedAt)
+            }
             if let message {
                 Text(message).foregroundStyle(.red).font(.callout).textSelection(.enabled)
             }
         }
         .padding()
-        .frame(width: 560, height: 480)
+        .frame(width: 560, height: 560)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
@@ -61,6 +66,31 @@ struct CloneProjectSheet: View {
         }
         .task { await loadOwners() }
         .task(id: owner) { await loadRepositories() }
+    }
+
+    /// The last line of git, which holds the percent, the time since the start and the log.
+    private func cloneProgress(startedAt: Date) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                if isCloning {
+                    ProgressView().controlSize(.small)
+                }
+                Text(model.cloneLog.lastLine.isEmpty ? "Starting the clone…" : model.cloneLog.lastLine)
+                    .lineLimit(1).truncationMode(.middle)
+                Spacer()
+                if isCloning {
+                    TimelineView(.periodic(from: startedAt, by: 1)) { context in
+                        Text(StartLog.elapsedText(seconds: context.date.timeIntervalSince(startedAt)))
+                            .monospacedDigit().foregroundStyle(.secondary)
+                    }
+                }
+            }
+            LogControls(log: model.cloneLog.text, showsLog: $showsLog)
+            if showsLog {
+                LogPanel(log: model.cloneLog.text).frame(height: 120)
+            }
+        }
+        .font(.callout)
     }
 
     private func row(_ repository: GitHubRepository) -> some View {
@@ -108,6 +138,7 @@ struct CloneProjectSheet: View {
     private func clone() {
         guard let selected else { return }
         isCloning = true
+        cloneStartedAt = .now
         message = nil
         Task {
             do {

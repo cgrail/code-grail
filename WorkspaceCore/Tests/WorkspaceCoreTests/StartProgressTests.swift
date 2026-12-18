@@ -27,6 +27,15 @@ final class StartProgressTests: XCTestCase {
         XCTAssertEqual(log.lines, ["Downloading 100%", "Done"])
     }
 
+    func testLastLineIsWhatATerminalShows() {
+        var log = StartLog()
+        XCTAssertEqual(log.lastLine, "")
+        log.append("Cloning into 'kigo'...\nReceiving objects:  10% (2/20)\rReceiving objects:  45% (9/20)\r")
+        XCTAssertEqual(log.lastLine, "Receiving objects:  45% (9/20)")
+        log.append("Receiving objects: 100% (20/20), done.\n")
+        XCTAssertEqual(log.lastLine, "Receiving objects: 100% (20/20), done.")
+    }
+
     func testLogKeepsOnlyTheLastLines() {
         var log = StartLog()
         log.append((1...(StartLog.maxLines + 20)).map { "line \($0)\n" }.joined())

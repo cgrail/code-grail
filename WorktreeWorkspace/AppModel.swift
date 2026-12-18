@@ -21,6 +21,8 @@ final class AppModel {
         }
     }
     var errorMessage: String?
+    /// The output of the last clone from GitHub.
+    private(set) var cloneLog = StartLog()
     private(set) var hasGitToken = GitTokenStore.load() != nil
 
     let webViews = WebViewStore()
@@ -130,8 +132,12 @@ final class AppModel {
     /// Clones a GitHub repository into the workspace folder and selects it.
     func cloneProject(_ repository: GitHubRepository) async throws {
         guard let root = workspaceRootPath else { return }
+        cloneLog = StartLog()
         let path = try await gitHub.clone(repository, rootPath: root,
-                                          folderExists: { FileManager.default.fileExists(atPath: $0) })
+                                          folderExists: { FileManager.default.fileExists(atPath: $0) },
+                                          onOutput: { [weak self] text in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.cloneLog.append(text) } }
+        })
         await refresh()
         selectedPath = path
     }

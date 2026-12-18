@@ -42,13 +42,28 @@ final class GitHubProjectsTests: XCTestCase {
         XCTAssertEqual(GitHubProjects.filter(all, matching: "zzz"), [])
     }
 
-    func testCloneGoesIntoTheWorkspaceFolder() async throws {
+    func testCloneGoesIntoTheWorkspaceFolderAndGivesTheProgress() async throws {
         let runner = FakeRunner()
+        runner.on(["gh", "repo", "clone"], errorOutput: "Receiving objects:  45% (9/20)\r")
+        let output = OutputRecorder()
 
-        let path = try await GitHubProjects(runner: runner).clone(repository, rootPath: "/ws", folderExists: { _ in false })
+        let path = try await GitHubProjects(runner: runner).clone(repository, rootPath: "/ws", folderExists: { _ in false },
+                                                                  onOutput: { output.append($0) })
 
         XCTAssertEqual(path, "/ws/code-grail")
-        XCTAssertEqual(runner.calls, [["gh", "repo", "clone", "cgrail/code-grail", "/ws/code-grail"]])
+        XCTAssertEqual(runner.calls, [["gh", "repo", "clone", "cgrail/code-grail", "/ws/code-grail", "--", "--progress"]])
+        XCTAssertEqual(output.text, "Receiving objects:  45% (9/20)\r")
+    }
+
+    func testCloneWithoutGitLFSSaysHowToInstallIt() async {
+        let runner = FakeRunner()
+        runner.on(["gh", "repo", "clone"], status: 1,
+                  errorOutput: "git-lfs filter-process: git-lfs: command not found\nfatal: the remote end hung up unexpectedly")
+
+        await assertThrows(.gitLFSMissing("/ws/code-grail")) {
+            try await GitHubProjects(runner: runner).clone(self.repository, rootPath: "/ws", folderExists: { _ in false })
+        }
+        XCTAssertTrue(GitHubProjectsError.gitLFSMissing("/ws/x").localizedDescription.contains("brew install git-lfs"))
     }
 
     func testCloneRefusesAnExistingFolderAndTheWorktreesName() async {
@@ -89,6 +104,13 @@ final class GitHubProjectsTests: XCTestCase {
     func testErrorTexts() {
         XCTAssertEqual(GitHubProjectsError.folderExists("/ws/x").localizedDescription, "The folder /ws/x already exists.")
         XCTAssertTrue(GitHubProjectsError.reservedName("worktrees").localizedDescription.contains("\"worktrees\""))
+    }
+
+    private final class OutputRecorder: @unchecked Sendable {
+        private let lock = NSLock()
+        private var parts: [String] = []
+        var text: String { lock.lock(); defer { lock.unlock() }; return parts.joined() }
+        func append(_ part: String) { lock.lock(); defer { lock.unlock() }; parts.append(part) }
     }
 
     private func assertThrows(_ expected: GitHubProjectsError, _ body: () async throws -> Void,
