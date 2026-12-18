@@ -75,7 +75,10 @@ final class AppModel {
     func refresh() async {
         guard let root = settings.workspaceRootPath else { return }
         do {
-            snapshot = try await WorkspaceScanner(runner: runner).scan(rootPath: root)
+            let scanned = try await WorkspaceScanner(runner: runner).scan(rootPath: root)
+            snapshot = scanned
+            // The scanner uses the parent folder when the user selected a project folder.
+            if scanned.rootPath != root { settings.workspaceRootPath = scanned.rootPath }
         } catch {
             errorMessage = error.localizedDescription
         }

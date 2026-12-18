@@ -99,6 +99,14 @@ struct EditorArea: View {
             } actions: {
                 Button("Select Workspace Folder…") { model.chooseWorkspaceRoot() }
             }
+        } else if model.snapshot?.projects.isEmpty == true {
+            ContentUnavailableView {
+                Label("No Projects", systemImage: "folder.badge.questionmark")
+            } description: {
+                Text("A project is a folder with a .git folder. Select the folder that holds your projects.")
+            } actions: {
+                Button("Select Workspace Folder…") { model.chooseWorkspaceRoot() }
+            }
         } else if let target = model.selectedTarget {
             switch model.sessions[target.path]?.state {
             case .starting(let message):
