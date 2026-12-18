@@ -1,0 +1,259 @@
+import AppKit
+import Observation
+import WorkspaceCore
+
+/// State of the editor for one target.
+enum EditorState: Equatable {
+    case starting(StartStep)
+    case running(URL)
+    case failed(String)
+    /// The `container` tool of Apple is not installed on the Mac.
+    case missingContainerTool
+}
+
+struct EditorSession: Equatable {
+    let containerName: String
+    var state: EditorState
+    let startedAt = Date()
+    /// The output of the start, so that the user can see what takes long or what failed.
+    var log = StartLog()
+}
+
+/// Glue between the views and WorkspaceCore. The logic lives in WorkspaceCore.
+@MainActor
+@Observable
+final class AppModel {
+    var settings: AppSettings {
+        didSet { try? settingsStore.save(settings) }
+    }
+    private(set) var snapshot: WorkspaceSnapshot?
+    private(set) var sessions: [String: EditorSession] = [:]
+    var selectedPath: String? {
+        didSet {
+            idle.markUsed(oldValue, at: .now)
+            idle.markUsed(selectedPath, at: .now)
+            if let target = selectedTarget { openEditor(for: target) }
+        }
+    }
+    var errorMessage: String?
+    private(set) var hasGitToken = GitTokenStore.load() != nil
+
+    let webViews = WebViewStore()
+
+    private let runner = ProcessRunner()
+    private let settingsStore = SettingsStore.standard()
+    private let containers: ContainerManager
+    @ObservationIgnored private var idle = IdleTracker()
+
+    init() {
+        settings = settingsStore.load()
+        containers = ContainerManager(runner: runner)
+        Task { await refresh() }
+        Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .seconds(60))
+                guard let self else { return }
+                await self.stopIdleEditors()
+            }
+        }
+    }
+
+    /// The workspace folder as the last scan found it, else as the settings hold it.
+    var workspaceRootPath: String? { snapshot?.rootPath ?? settings.workspaceRootPath }
+
+    var gitHub: GitHubProjects { GitHubProjects(runner: runner) }
+
+    var selectedTarget: EditorTarget? {
+        selectedPath.flatMap { snapshot?.target(withPath: $0) }
+    }
+
+    // MARK: Workspace
+
+    func chooseWorkspaceRoot() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.prompt = "Use as Workspace"
+        panel.message = "Select the folder that holds your projects and the worktrees folder."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        settings.workspaceRootPath = url.path
+        Task { await refresh() }
+    }
+
+    func refresh() async {
+        guard let root = settings.workspaceRootPath else { return }
+        do {
+            let scanned = try await WorkspaceScanner(runner: runner).scan(rootPath: root)
+            snapshot = scanned
+            // The scanner uses the parent folder when the user selected a project folder.
+            if scanned.rootPath != root { settings.workspaceRootPath = scanned.rootPath }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func createWorktree(project: Project, branch: String, createBranch: Bool, baseRef: String?) async throws {
+        guard let snapshot else { return }
+        let plan = try WorktreePlanner.plan(project: project, rootPath: snapshot.rootPath, branch: branch,
+                                            createBranch: createBranch, baseRef: baseRef,
+                                            folderExists: { FileManager.default.fileExists(atPath: $0) })
+        try FileManager.default.createDirectory(atPath: snapshot.worktreesPath, withIntermediateDirectories: true)
+        try await runner.runChecked("git", plan.gitArguments)
+        await refresh()
+        selectedPath = plan.path
+    }
+
+    /// Clones a GitHub repository into the workspace folder and selects it.
+    func cloneProject(_ repository: GitHubRepository) async throws {
+        guard let root = workspaceRootPath else { return }
+        let path = try await gitHub.clone(repository, rootPath: root,
+                                          folderExists: { FileManager.default.fileExists(atPath: $0) })
+        await refresh()
+        selectedPath = path
+    }
+
+    func removeWorktree(_ target: EditorTarget) async {
+        await stopEditor(for: target)
+        do {
+            try await runner.runChecked("git", WorktreePlanner.removeArguments(for: target))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        if selectedPath == target.path { selectedPath = nil }
+        await refresh()
+    }
+
+    // MARK: Git token
+
+    func saveGitToken(_ token: String) {
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if !GitTokenStore.save(trimmed) {
+            errorMessage = "The Keychain did not save the git token."
+        }
+        hasGitToken = GitTokenStore.load() != nil
+    }
+
+    func removeGitToken() {
+        GitTokenStore.delete()
+        hasGitToken = GitTokenStore.load() != nil
+    }
+
+    // MARK: Editors
+
+    func openEditor(for target: EditorTarget) {
+        if let session = sessions[target.path], !isFailed(session.state) { return }
+        let name = ContainerSpec.containerName(for: target)
+        sessions[target.path] = EditorSession(containerName: name, state: .starting(.services))
+        Task { await start(target) }
+    }
+
+    func restartEditor(for target: EditorTarget) {
+        Task {
+            await stopEditor(for: target)
+            openEditor(for: target)
+        }
+    }
+
+    func stopEditor(for target: EditorTarget) async {
+        await stopEditor(path: target.path)
+    }
+
+    func stopAllEditors() async {
+        for path in sessions.keys { webViews.remove(path: path) }
+        sessions.removeAll()
+        idle = IdleTracker()
+        await containers.stopAll()
+    }
+
+    /// Stops the editors that were not selected for the time in the settings.
+    func stopIdleEditors() async {
+        let paths = idle.idlePaths(at: .now, minutes: settings.idleStopMinutes, selectedPath: selectedPath)
+        for path in paths {
+            await stopEditor(path: path)
+        }
+    }
+
+    private func stopEditor(path: String) async {
+        idle.forget(path)
+        guard let session = sessions[path] else { return }
+        sessions[path] = nil
+        webViews.remove(path: path)
+        await containers.stop(containerName: session.containerName)
+    }
+
+    func rebuildImage() {
+        Task {
+            await stopAllEditors()
+            do {
+                try await containers.rebuildImage(userID: getuid())
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func start(_ target: EditorTarget) async {
+        let report = reporter(for: target.path)
+        do {
+            try await containers.prepare(userID: getuid(), report: report)
+
+            guard let port = EditorSupport.freePort() else {
+                throw CocoaError(.featureUnsupported, userInfo: [NSLocalizedDescriptionKey: "No free port found."])
+            }
+            let identity = await containers.gitIdentity()
+            let spec = ContainerSpec(target: target, settings: settings, hostPort: port,
+                                     token: EditorSupport.newToken(), gitIdentity: identity,
+                                     gitToken: GitTokenStore.load())
+            try await containers.start(spec, report: report)
+
+            switch await containers.waitForEditor(spec, isReachable: { await EditorSupport.isReachable($0) },
+                                                      report: report) {
+            case .reachable:
+                setState(.running(spec.editorURL), for: target)
+            case .stopped:
+                setState(.failed("The container stopped. The log shows its last output."), for: target)
+            case .timedOut:
+                setState(.failed("The editor did not answer in 5 minutes. The log shows the container output."), for: target)
+            }
+        } catch ContainerManagerError.notInstalled {
+            setState(.missingContainerTool, for: target)
+        } catch {
+            setState(.failed(error.localizedDescription), for: target)
+        }
+    }
+
+    /// Gives the start events to the session of `path` on the main thread, in their order.
+    private func reporter(for path: String) -> StartReport {
+        { [weak self] event in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.handle(event, path: path) }
+            }
+        }
+    }
+
+    private func handle(_ event: StartEvent, path: String) {
+        // The session is gone when the user stopped the editor while it started.
+        guard sessions[path] != nil else { return }
+        switch event {
+        case .step(let step):
+            // A step can arrive after the start ended. It must not hide the result.
+            if case .starting = sessions[path]?.state { sessions[path]?.state = .starting(step) }
+        case .output(let text): sessions[path]?.log.append(text)
+        case .containerOutput(let text): sessions[path]?.log.setContainerOutput(text)
+        }
+    }
+
+    private func setState(_ state: EditorState, for target: EditorTarget) {
+        // The session is gone when the user stopped the editor while it started.
+        guard sessions[target.path] != nil else { return }
+        sessions[target.path]?.state = state
+    }
+
+    private func isFailed(_ state: EditorState) -> Bool {
+        switch state {
+        case .failed, .missingContainerTool: return true
+        case .starting, .running: return false
+        }
+    }
+}

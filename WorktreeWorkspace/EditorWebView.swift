@@ -1,0 +1,113 @@
+import AppKit
+import SwiftUI
+import WebKit
+
+/// Keeps one web view per target alive, so that switching keeps open files and terminals.
+@MainActor
+final class WebViewStore {
+    private var views: [String: EditorWebView] = [:]
+
+    func webView(path: String, url: URL) -> EditorWebView {
+        if let view = views[path], view.editorURL == url { return view }
+        let view = EditorWebView(editorURL: url)
+        views[path] = view
+        return view
+    }
+
+    func remove(path: String) {
+        views[path]?.stopLoading()
+        views[path] = nil
+    }
+}
+
+/// A web view that sends the editor shortcuts to the editor instead of the app menu.
+final class EditorWebView: WKWebView, WKUIDelegate, WKNavigationDelegate {
+    let editorURL: URL
+
+    /// Shortcuts that stay with the app: quit, hide, minimize, settings and the Edit menu.
+    private static let appKeys: Set<String> = ["q", "h", "m", ",", "c", "v", "x", "a", "z"]
+
+    init(editorURL: URL) {
+        self.editorURL = editorURL
+        let configuration = WKWebViewConfiguration()
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+        super.init(frame: .zero, configuration: configuration)
+        uiDelegate = self
+        navigationDelegate = self
+        if #available(macOS 13.3, *) { isInspectable = true }
+        load(URLRequest(url: editorURL))
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    /// Time stamp of the last event sent to the editor. WebKit can send an event that the page
+    /// did not handle back to the window; that second pass must go to the app menu.
+    private var lastForwardedTimestamp: TimeInterval = -1
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        guard flags.contains(.command), isFocused, event.timestamp != lastForwardedTimestamp,
+              let key = event.charactersIgnoringModifiers?.lowercased() else {
+            return super.performKeyEquivalent(with: event)
+        }
+        let isAppKey = Self.appKeys.contains(key) && !flags.contains(.shift) && !flags.contains(.option)
+        if isAppKey {
+            return super.performKeyEquivalent(with: event)
+        }
+        lastForwardedTimestamp = event.timestamp
+        keyDown(with: event)
+        return true
+    }
+
+    private var isFocused: Bool {
+        guard let responder = window?.firstResponder as? NSView else { return false }
+        return responder === self || responder.isDescendant(of: self)
+    }
+
+    // Links and sign-in pages open in the default browser of the Mac.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = navigationAction.request.url { NSWorkspace.shared.open(url) }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
+        guard navigationAction.targetFrame?.isMainFrame ?? false,
+              let url = navigationAction.request.url,
+              url.host != editorURL.host || url.port != editorURL.port else {
+            decisionHandler(.allow)
+            return
+        }
+        NSWorkspace.shared.open(url)
+        decisionHandler(.cancel)
+    }
+}
+
+/// Shows a kept-alive `EditorWebView` in SwiftUI.
+struct EditorWebViewRepresentable: NSViewRepresentable {
+    let webView: EditorWebView
+
+    func makeNSView(context: Context) -> NSView {
+        let container = NSView()
+        attach(to: container)
+        return container
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if webView.superview !== nsView { attach(to: nsView) }
+    }
+
+    private func attach(to container: NSView) {
+        webView.removeFromSuperview()
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(webView)
+        NSLayoutConstraint.activate([
+            webView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            webView.topAnchor.constraint(equalTo: container.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        ])
+    }
+}

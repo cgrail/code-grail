@@ -1,0 +1,79 @@
+import SwiftUI
+import WorkspaceCore
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var newGitToken = ""
+
+    var body: some View {
+        @Bindable var model = model
+        Form {
+            Section("Workspace") {
+                LabeledContent("Folder") {
+                    Text(model.settings.workspaceRootPath ?? "None").foregroundStyle(.secondary)
+                }
+                Button("Select Workspace Folder…") { model.chooseWorkspaceRoot() }
+            }
+
+            Section {
+                Toggle("Firewall: allow only listed hosts", isOn: $model.settings.firewallEnabled)
+                Toggle("Read-only root file system", isOn: $model.settings.readOnlyRoot)
+                Stepper("CPUs: \(model.settings.cpus)", value: $model.settings.cpus, in: 1...16)
+                Stepper("Memory: \(model.settings.memoryGB) GB", value: $model.settings.memoryGB, in: 1...64)
+                TextField("More allowed hosts", text: Binding(
+                    get: { model.settings.extraAllowedHosts.joined(separator: ", ") },
+                    set: { text in
+                        model.settings.extraAllowedHosts = text
+                            .split(separator: ",")
+                            .map { $0.trimmingCharacters(in: .whitespaces) }
+                            .filter { !$0.isEmpty }
+                    }), prompt: Text("registry.npmjs.org, pypi.org"))
+            } header: {
+                Text("Containers")
+            } footer: {
+                Text("Changes apply when an editor starts again. Claude Code and the VS Code server hosts are always allowed.")
+            }
+
+            Section {
+                Picker("Stop editors not in use after", selection: $model.settings.idleStopMinutes) {
+                    Text("Never").tag(0)
+                    ForEach([15, 30, 60, 120], id: \.self) { minutes in
+                        Text("\(minutes) minutes").tag(minutes)
+                    }
+                }
+            } header: {
+                Text("Editors")
+            } footer: {
+                Text("The app stops an editor that you did not select for this time. If you select it again, it starts again.")
+            }
+
+            Section {
+                TextField("Git host", text: $model.settings.gitHost, prompt: Text("github.com"))
+                if model.hasGitToken {
+                    LabeledContent("Token") {
+                        Button("Remove Token") { model.removeGitToken() }
+                    }
+                } else {
+                    SecureField("Token", text: $newGitToken)
+                    Button("Save Token in Keychain") {
+                        model.saveGitToken(newGitToken)
+                        newGitToken = ""
+                    }
+                    .disabled(newGitToken.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            } header: {
+                Text("Git Push from Containers")
+            } footer: {
+                Text("Agents and the editor push over HTTPS with this token. The agent can read the token. Use a token that can only write to the repositories that you work on. Changes apply when an editor starts again.")
+            }
+
+            Section {
+                Button("Rebuild Image") { model.rebuildImage() }
+            } footer: {
+                Text("Stops all editors and builds the container image again, for example to get a new Claude Code version.")
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 480)
+    }
+}

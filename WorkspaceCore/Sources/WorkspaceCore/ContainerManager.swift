@@ -1,0 +1,240 @@
+import Foundation
+
+public enum ContainerManagerError: Error, Equatable, LocalizedError {
+    case notInstalled
+
+    public var errorDescription: String? {
+        switch self {
+        case .notInstalled:
+            return "Apple's container tool is not installed. Install the signed package from "
+                + ContainerManager.downloadURL.absoluteString + ", then try again."
+        }
+    }
+}
+
+/// The result of the wait for the editor.
+public enum EditorWait: Equatable, Sendable {
+    case reachable
+    /// The container stopped, for example because the firewall setup failed.
+    case stopped
+    case timedOut
+}
+
+/// Controls editor containers with the `container` tool of Apple.
+public actor ContainerManager {
+    public static let tool = "container"
+    /// The releases page with the signed installer package of the `container` tool.
+    public static let downloadURL = URL(string: "https://github.com/apple/container/releases")!
+
+    private let runner: CommandRunner
+    private let buildFolder: URL
+    /// The first preparation. Later editors wait for it and do not build the image again.
+    private var preparation: Task<Void, Error>?
+    private var isPrepared = false
+
+    public init(runner: CommandRunner,
+                buildFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("worktree-workspace-image")) {
+        self.runner = runner
+        self.buildFolder = buildFolder
+    }
+
+    /// Starts the container system, builds the image when it is missing and creates the shared volumes.
+    /// - Parameters:
+    ///   - userID: the uid of the Mac user. The `dev` user in the container gets the same uid.
+    ///   - report: gets the steps and the command output.
+    public func prepare(userID: UInt32, report: @escaping StartReport = { _ in }) async throws {
+        report(.step(.services))
+        if let preparation {
+            if !isPrepared {
+                report(.output("Another editor prepares the container services and the image. This editor waits for it.\n"))
+            }
+            try await preparation.value
+            return
+        }
+        let task = Task { try await self.runPreparation(userID: userID, report: report) }
+        preparation = task
+        do {
+            try await task.value
+            isPrepared = true
+        } catch {
+            preparation = nil
+            throw error
+        }
+    }
+
+    /// Builds the image again, for example after the image files changed.
+    public func rebuildImage(userID: UInt32, report: @escaping StartReport = { _ in }) async throws {
+        try await startSystem(report: report)
+        try await buildImage(userID: userID, report: report)
+    }
+
+    /// Starts the editor container for the spec. A container with the same name is removed first.
+    public func start(_ spec: ContainerSpec, report: @escaping StartReport = { _ in }) async throws {
+        report(.step(.container))
+        _ = try await runner.run(Self.tool, ["delete", "--force", spec.containerName])
+        try await createVolumeIfMissing(ContainerSpec.dataVolumeName(for: spec.target))
+        report(.output("$ " + ([Self.tool] + spec.loggedRunArguments).joined(separator: " ") + "\n"))
+        let result = try await runner.run(Self.tool, spec.runArguments) { report(.output($0)) }
+        try check(result, ["run"])
+    }
+
+    /// Waits until the editor answers. Every second try it checks the container and gives its output to `report`.
+    /// - Parameters:
+    ///   - timeout: the first start downloads the VS Code server, so the default is 5 minutes.
+    ///   - isReachable: tells if the editor answers at the address.
+    public func waitForEditor(_ spec: ContainerSpec, timeout: TimeInterval = 300, interval: TimeInterval = 1,
+                              isReachable: @Sendable (URL) async -> Bool,
+                              report: @escaping StartReport = { _ in }) async -> EditorWait {
+        report(.step(.editor))
+        let deadline = Date().addingTimeInterval(timeout)
+        var attempt = 0
+        while true {
+            if await isReachable(spec.editorURL) { return .reachable }
+            if attempt % 2 == 0 {
+                let state = await state(containerName: spec.containerName)
+                guard state == .running else {
+                    report(.containerOutput(await stopOutput(containerName: spec.containerName, state: state)))
+                    return .stopped
+                }
+                if let output = await lastLines(["logs", spec.containerName]) {
+                    report(.containerOutput(output))
+                }
+            }
+            attempt += 1
+            if Date() >= deadline || Task.isCancelled { return .timedOut }
+            try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+        }
+    }
+
+    /// Stops the container, so that the editor can save its state, then removes it.
+    /// The app does not start containers with `--rm`, because the output of a container
+    /// that stopped by itself must stay readable.
+    public func stop(containerName: String) async {
+        _ = try? await runner.run(Self.tool, ["stop", containerName])
+        _ = try? await runner.run(Self.tool, ["delete", "--force", containerName])
+    }
+
+    /// Stops and removes all editor containers of this app, also those from an earlier app session.
+    public func stopAll() async {
+        guard let result = try? await runner.run(Self.tool, ["list", "--all", "--format", "json"]),
+              result.succeeded else {
+            return
+        }
+        for name in Self.editorContainerNames(inListOutput: result.output) {
+            await stop(containerName: name)
+        }
+    }
+
+    /// The run state of the container. When the tool cannot run, the state counts as running.
+    private func state(containerName: String) async -> ContainerRunState {
+        guard let result = try? await runner.run(Self.tool, ["inspect", containerName]) else { return .running }
+        guard result.succeeded else { return .missing }
+        return ContainerRunState.parse(inspectOutput: result.output)
+    }
+
+    /// The output and the boot log of a container that stopped, to show why it stopped.
+    private func stopOutput(containerName: String, state: ContainerRunState) async -> String {
+        guard state == .stopped else { return "The container is gone. The app could not read its output." }
+        let output = await lastLines(["logs", containerName]) ?? ""
+        var text = output.isEmpty ? "The container wrote no output." : output
+        if let boot = await lastLines(["logs", "--boot", containerName]), !boot.isEmpty {
+            text += "\n\nBoot log of the container:\n" + boot
+        }
+        return text
+    }
+
+    /// The last 30 lines that the command writes, or `nil` when it fails.
+    private func lastLines(_ arguments: [String]) async -> String? {
+        guard let result = try? await runner.run(Self.tool, arguments), result.succeeded else { return nil }
+        let lines = (result.output + result.errorOutput).split(separator: "\n").suffix(30)
+        return lines.joined(separator: "\n")
+    }
+
+    /// Reads the git user name and email of the Mac user. Returns `nil` when one is missing.
+    public func gitIdentity() async -> GitIdentity? {
+        guard let name = try? await runner.run("git", ["config", "--global", "user.name"]),
+              let email = try? await runner.run("git", ["config", "--global", "user.email"]),
+              name.succeeded, email.succeeded else { return nil }
+        let trimmedName = name.output.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedEmail = email.output.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty, !trimmedEmail.isEmpty else { return nil }
+        return GitIdentity(name: trimmedName, email: trimmedEmail)
+    }
+
+    /// Finds the names of editor containers in the JSON output of `container list`.
+    static func editorContainerNames(inListOutput output: String) -> [String] {
+        let pattern = #""id"\s*:\s*"(ww-[a-z0-9-]+)""#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let range = NSRange(output.startIndex..., in: output)
+        var names: [String] = []
+        for match in regex.matches(in: output, range: range) {
+            guard let nameRange = Range(match.range(at: 1), in: output) else { continue }
+            let name = String(output[nameRange])
+            if !name.hasSuffix("-data") && !names.contains(name) {
+                names.append(name)
+            }
+        }
+        return names
+    }
+
+    private func runPreparation(userID: UInt32, report: @escaping StartReport) async throws {
+        try await startSystem(report: report)
+        let hasImage = try await imageExists()
+        if !hasImage {
+            report(.step(.image))
+            try await buildImage(userID: userID, report: report)
+        }
+        for volume in ContainerSpec.SharedVolume.all {
+            try await createVolumeIfMissing(volume)
+        }
+    }
+
+    /// Starts the container services. The first start installs the default Linux kernel
+    /// without a question, because the app has no terminal to answer it.
+    private func startSystem(report: @escaping StartReport) async throws {
+        let result = try await runLogged(["system", "start", "--enable-kernel-install"], report: report)
+        // `env` gives 127 when it cannot find the tool.
+        if result.status == 127 { throw ContainerManagerError.notInstalled }
+        try check(result, ["system", "start"])
+    }
+
+    /// Runs the command, writes it and its output to the log while it runs.
+    private func runLogged(_ arguments: [String], report: @escaping StartReport) async throws -> CommandResult {
+        report(.output("$ " + ([Self.tool] + arguments).joined(separator: " ") + "\n"))
+        return try await runner.run(Self.tool, arguments) { report(.output($0)) }
+    }
+
+    private func check(_ result: CommandResult, _ commandWords: [String]) throws {
+        guard result.succeeded else {
+            throw CommandError(command: ([Self.tool] + commandWords).joined(separator: " "), result: result)
+        }
+    }
+
+    private func imageExists() async throws -> Bool {
+        let result = try await runner.runChecked(Self.tool, ["image", "list", "--format", "json"])
+        return result.output.contains(ImageFiles.imageTag)
+    }
+
+    private func buildImage(userID: UInt32, report: @escaping StartReport) async throws {
+        try writeBuildFiles()
+        let result = try await runLogged(["build", "--progress", "plain", "--tag", ImageFiles.imageTag,
+                                          "--build-arg", "USER_UID=\(userID)",
+                                          "--file", buildFolder.appendingPathComponent("Containerfile").path,
+                                          buildFolder.path], report: report)
+        try check(result, ["build"])
+    }
+
+    private func createVolumeIfMissing(_ name: String) async throws {
+        let list = try await runner.runChecked(Self.tool, ["volume", "list", "--format", "json"])
+        guard !list.output.contains("\"\(name)\"") else { return }
+        try await runner.runChecked(Self.tool, ["volume", "create", name])
+    }
+
+    func writeBuildFiles() throws {
+        let manager = FileManager.default
+        try manager.createDirectory(at: buildFolder, withIntermediateDirectories: true)
+        for (name, content) in ImageFiles.all {
+            try content.write(to: buildFolder.appendingPathComponent(name), atomically: true, encoding: .utf8)
+        }
+    }
+}

@@ -1,0 +1,59 @@
+import XCTest
+@testable import WorkspaceCore
+
+final class AppSettingsTests: XCTestCase {
+    private func temporaryStore() -> SettingsStore {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent("settings.json")
+        return SettingsStore(fileURL: url)
+    }
+
+    func testMissingFileGivesDefaults() {
+        XCTAssertEqual(temporaryStore().load(), .defaults)
+    }
+
+    func testSaveAndLoad() throws {
+        let store = temporaryStore()
+        var settings = AppSettings.defaults
+        settings.workspaceRootPath = "/Users/me/ws"
+        settings.firewallEnabled = false
+        settings.cpus = 2
+        try store.save(settings)
+        XCTAssertEqual(store.load(), settings)
+    }
+
+    func testOldFileWithMissingKeysLoads() throws {
+        let store = temporaryStore()
+        try FileManager.default.createDirectory(at: store.fileURL.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        try Data(#"{"workspaceRootPath":"/ws","cpus":8}"#.utf8).write(to: store.fileURL)
+
+        let settings = store.load()
+        XCTAssertEqual(settings.workspaceRootPath, "/ws")
+        XCTAssertEqual(settings.cpus, 8)
+        XCTAssertEqual(settings.memoryGB, AppSettings.defaults.memoryGB)
+        XCTAssertTrue(settings.firewallEnabled)
+        XCTAssertEqual(settings.idleStopMinutes, 30)
+        XCTAssertEqual(settings.gitHost, "github.com")
+    }
+
+    func testBrokenFileGivesDefaults() throws {
+        let store = temporaryStore()
+        try FileManager.default.createDirectory(at: store.fileURL.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        try Data("not json".utf8).write(to: store.fileURL)
+        XCTAssertEqual(store.load(), .defaults)
+    }
+
+    func testStoredKeysKeepTheirNames() throws {
+        let data = try JSONEncoder().encode(AppSettings.defaults)
+        let keys = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any]).keys
+        XCTAssertEqual(Set(keys), ["firewallEnabled", "readOnlyRoot", "cpus", "memoryGB", "extraAllowedHosts",
+                                   "idleStopMinutes", "gitHost"])
+    }
+
+    func testStandardStoreIsInApplicationSupport() {
+        XCTAssertTrue(SettingsStore.standard().fileURL.path.hasSuffix("WorktreeWorkspace/settings.json"))
+    }
+}

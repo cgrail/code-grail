@@ -1,0 +1,30 @@
+# Changelog
+
+## 0.2.0
+
+- While an editor starts, the editor area shows the step, the time since the start and, on request, a live log of the commands and the container. A failed start shows the log.
+- If the container stops during the start, the app shows the failure at once and does not wait 5 minutes.
+- If the container stops during the start, the log shows its output and its boot log. Before, the container was removed when it stopped, so the log had no container output. The app now removes editor containers when it stops them.
+- After the first editor start, the log of a later start does not say that the editor waits for another editor.
+- Two editors that start at the same time build the image only once.
+- If Apple's `container` tool is not installed, the editor area tells you so and links to its download page.
+- The first start installs the default Linux kernel of the `container` tool with no question in a terminal.
+- **Clone from GitHub** lists the repositories of your GitHub account and its organizations with the GitHub CLI. It clones the selected repository into the workspace folder.
+- If you select a project folder as the workspace folder, the app uses its parent folder. A workspace folder with no projects shows a hint.
+- Agents and the editor can push from the container over HTTPS, with a git token from the settings. The app keeps the token in the Keychain.
+- Git hooks of a project do not run when the app lists, adds or removes worktrees on the Mac.
+- The app stops an editor that you did not select for 30 minutes. You can change the time or turn it off in the settings.
+- The app compiles. Before, the firewall script had an escape sequence that Swift does not accept.
+- The image version is 3, so the app builds the image again.
+
+## 0.1.0
+
+- The sidebar shows the projects of a workspace folder and the git worktrees of each project.
+- Each project or worktree opens in its own VS Code editor in an Apple container.
+- Switching between editors keeps open files, terminals and scroll positions.
+- Editor shortcuts such as Cmd+P and Cmd+W go to the editor.
+- Containers see only their worktree and the `.git` folder of their project.
+- A firewall allows only the hosts that Claude Code and VS Code need, plus hosts from the settings.
+- Claude Code sign-in with a Claude plan is shared by all containers.
+- New worktrees go to `worktrees/<project>-<branch>`. You can also remove worktrees.
+- Links from the editor open in the default browser.
