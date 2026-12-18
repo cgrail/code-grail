@@ -1,7 +1,7 @@
 # Worktree Workspace
 
-A Mac app that shows your projects and git worktrees on the left and one VS Code editor on the right.
-Each editor runs in its own Linux container with Apple's `container` tool.
+A Mac app that shows your projects and git worktrees on the left and VS Code or a terminal on the right.
+Each worktree runs in its own Linux container with Apple's `container` tool.
 A container can only see its own worktree and can only reach a short list of hosts.
 Claude Code runs inside the container.
 
@@ -9,7 +9,8 @@ Claude Code runs inside the container.
 
 - A Mac with Apple silicon and macOS 26 or later.
 - Apple's `container` tool, installed from <https://github.com/apple/container/releases>.
-- Xcode 16 or later.
+- Xcode 16 or later, with the Metal Toolchain: `xcodebuild -downloadComponent MetalToolchain`.
+- Zig 0.17, to build the terminal library: `brew install zig`.
 - Git, with `user.name` and `user.email` set in the global git config.
 - Optional: the GitHub CLI `gh`, to clone projects from GitHub.
 
@@ -43,7 +44,8 @@ The app clones GitHub repositories with the GitHub CLI on the Mac. It uses the s
 
 The app clones the repository to `<workspace>/<repository name>` and selects it.
 While the clone runs, the window shows the progress in percent and the time. Click **Show Log** to see all output of git.
-If a repository uses Git LFS, install it with `brew install git-lfs` before you clone.
+If a repository uses Git LFS and `git-lfs` is not installed, the clone stops with an error.
+Click **Install Git LFS**: a terminal runs `brew install git-lfs` and then checks out the files of the clone.
 The owner list shows your GitHub account and its organizations.
 
 ## Fetch and update branches
@@ -62,19 +64,31 @@ If the branch has its own commits or changes that are in the way, git refuses an
 
 ## Build and run
 
-1. Open `WorktreeWorkspace.xcodeproj` in Xcode.
-2. Select the scheme `WorktreeWorkspace` and run it.
-3. Select the workspace folder.
-4. Select a project or a worktree.
+1. Run `scripts/build-ghostty.sh` one time. It builds libghostty, the terminal of Ghostty, to `Vendor/GhosttyKit`. The first build takes some minutes.
+2. Open `WorktreeWorkspace.xcodeproj` in Xcode.
+3. Select the scheme `WorktreeWorkspace` and run it.
+4. Select the workspace folder.
+5. Select a project or a worktree.
 
 The first start takes some minutes.
 The app installs the default Linux kernel of the `container` tool, builds the container image, and the container downloads the VS Code server once.
 If the `container` tool is not installed, the editor area shows a link to its download page.
 
 While an editor starts, the editor area shows the step and the time since the start.
-Click **Show Log** to see the output of the commands and of the container while they run.
+Click **Show Log** to see the output of the commands and of the container while they run, in a Ghostty terminal.
 Click **Copy Log** to copy it, for example for a bug report.
 If a start fails, the log stays open. If the container stopped, the log shows its output and its boot log.
+
+## VS Code and the terminal
+
+At the top of the window, switch between **VS Code** and **Terminal**.
+Both run in the container of the selected project or worktree.
+
+- The terminal is a Ghostty terminal. It uses your Ghostty settings from `~/.config/ghostty/config`, for example the font and the theme.
+- The terminal runs `fish` as the user `dev` in the folder of the worktree. `claude` and `git-lfs` are installed.
+- The terminal stays open when you switch to VS Code or to another worktree.
+- If the shell ends, click **Start a New Shell**.
+- The first time you select a project, the app asks if it opens projects in VS Code or in the terminal. You can change this in the settings.
 
 ## Sign in to Claude Code with your Claude plan
 
@@ -127,7 +141,8 @@ Install the Claude Code extension one time from the Extensions view of any edito
 | Workspace trust | Off. The container is the sandbox, so the editor has no restricted mode. |
 | Git push | Over HTTPS to the git host from the settings, with the git token from the settings. The container has no SSH keys. |
 
-Shared between all containers: the VS Code server download, the extensions and the Claude Code settings and sign-in.
+Shared between all containers: the VS Code server download, the extensions and the Claude Code settings, sign-in and history.
+They are in `~/Library/Application Support/WorktreeWorkspace/shared` on the Mac, so that several containers can use them at the same time.
 A container can change the Claude Code settings of the other containers.
 
 The app runs git on the Mac only to list, add and remove worktrees, and to fetch and update branches.
@@ -158,6 +173,7 @@ Open **Worktree Workspace > Settings**.
 - **Firewall**: turn it off only if the container runtime cannot run `iptables`. The editor does not start when the firewall setup fails.
 - **Read-only root file system**: turn it off when a tool must write outside the worktree and the home folder.
 - **More allowed hosts**: for example `registry.npmjs.org`.
+- **Open projects in**: VS Code or the terminal.
 - **Stop editors not in use after**: the app stops an editor that you did not select for this time. The default is 30 minutes. If you select the editor again, it starts again with its open files.
 - **Git Push from Containers**: the git host and the git token. See [Push from the containers](#push-from-the-containers).
 - **Rebuild Image**: builds the image again, for example for a new Claude Code version.

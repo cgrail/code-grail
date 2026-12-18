@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0
+
+- Each project and worktree has a terminal next to VS Code. Switch between them at the top of the window. The terminal is a Ghostty terminal that runs `fish` in the container of the worktree.
+- The first time you select a project, the app asks if it opens projects in VS Code or in the terminal. **Open projects in** in the settings changes it.
+- The container image has `fish` as the shell of the user `dev`, also in the VS Code terminal, and `git-lfs`. The image version is 11, so the app builds the image again.
+- Several editors can run at the same time. Before, a second editor did not start while one ran: "The storage device attachment is invalid".
+- The VS Code server, the extensions and the Claude Code sign-in and history are in `~/Library/Application Support/WorktreeWorkspace/shared`. The first start copies them from the volumes of version 0.2 and stops the editors of an earlier app session for that. The old volumes stay.
+- **Show Log** shows the log in a Ghostty terminal, for an editor start and for a clone. Progress lines and colors show as in a terminal, and you can scroll, search and copy.
+- If a clone stops because `git-lfs` is missing, **Install Git LFS** installs it in a terminal and checks out the files of the clone.
+
 ## 0.2.0
 
 - All editors share the VS Code settings, keybindings, turned-off extensions and layout. They stay after a restart. Before, each start began with the default settings.

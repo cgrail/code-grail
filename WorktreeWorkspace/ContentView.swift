@@ -16,6 +16,11 @@ struct ContentView: View {
             EditorArea(showsCloneProject: $showsCloneProject)
         }
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                if let path = model.selectedPath {
+                    WorkViewPicker(path: path)
+                }
+            }
             ToolbarItemGroup {
                 Button {
                     showsNewWorktree = true
@@ -47,6 +52,14 @@ struct ContentView: View {
         .sheet(isPresented: $showsCloneProject) {
             CloneProjectSheet()
         }
+        .alert("Open Projects in VS Code or in the Terminal?",
+               isPresented: .constant(model.settings.defaultView == nil && model.selectedPath != nil)) {
+            ForEach(WorkView.allCases, id: \.self) { view in
+                Button(view.title) { model.settings.defaultView = view }
+            }
+        } message: {
+            Text("Both run in the container of the project. You can switch at the top of the window and change the default in the settings.")
+        }
         .alert("Error", isPresented: Binding(get: { model.errorMessage != nil },
                                              set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
@@ -70,9 +83,11 @@ struct EditorArea: View {
         ZStack {
             ForEach(runningEditors, id: \.path) { editor in
                 let isSelected = editor.path == model.selectedPath
-                EditorWebViewRepresentable(webView: model.webViews.webView(path: editor.path, url: editor.url))
-                    .opacity(isSelected ? 1 : 0)
-                    .allowsHitTesting(isSelected)
+                let shown = model.terminals.shownView(for: editor.path, default: model.settings.defaultView)
+                KeptAliveView(view: model.webViews.webView(path: editor.path, url: editor.url))
+                    .opacity(isSelected && shown == .editor ? 1 : 0)
+                    .allowsHitTesting(isSelected && shown == .editor)
+                TerminalLayer(path: editor.path, isShown: isSelected && shown == .terminal)
             }
             overlay
         }

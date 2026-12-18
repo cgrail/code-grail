@@ -14,6 +14,16 @@ final class ImageFilesTests: XCTestCase {
         XCTAssertTrue(ImageFiles.firewall.hasPrefix("#!/bin/bash"))
     }
 
+    func testImageHasFishAsShellAndGitLFS() {
+        XCTAssertTrue(ImageFiles.containerfile.contains(" git-lfs fish "))
+        XCTAssertTrue(ImageFiles.containerfile.contains("--shell /usr/bin/fish dev"))
+        XCTAssertTrue(ImageFiles.containerfile.contains("git lfs install --system"))
+    }
+
+    func testEntrypointAcceptsMacFoldersThatDevCanWrite() {
+        XCTAssertTrue(ImageFiles.entrypoint.contains(#"--init-groups test -w "$dir""#))
+    }
+
     func testEntrypointDropsPrivilegesBeforeTheEditorStarts() {
         XCTAssertTrue(ImageFiles.entrypoint.contains("setpriv --reuid=dev"))
         XCTAssertTrue(ImageFiles.entrypoint.contains("--bounding-set=-all"))

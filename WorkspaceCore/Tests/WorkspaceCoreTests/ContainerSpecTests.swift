@@ -28,9 +28,10 @@ final class ContainerSpecTests: XCTestCase {
 
     func testSharedAndOwnVolumes() {
         let volumes = values(after: "--volume", in: spec(worktree).runArguments)
-        XCTAssertTrue(volumes.contains("ww-vscode-cli:/data/cli"))
-        XCTAssertTrue(volumes.contains("ww-vscode-extensions:/data/extensions"))
-        XCTAssertTrue(volumes.contains("ww-claude:/data/claude"))
+        let shared = SharedFolders.standard.root
+        XCTAssertTrue(volumes.contains("\(shared)/vscode-cli:/data/cli"))
+        XCTAssertTrue(volumes.contains("\(shared)/vscode-extensions:/data/extensions"))
+        XCTAssertTrue(volumes.contains("\(shared)/claude:/data/claude"))
         XCTAssertTrue(volumes.contains(ContainerSpec.dataVolumeName(for: worktree) + ":/data/server"))
     }
 

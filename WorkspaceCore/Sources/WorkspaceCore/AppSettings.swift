@@ -1,5 +1,18 @@
 import Foundation
 
+/// What the app shows for a project or worktree: the editor or a terminal. Both run in its container.
+public enum WorkView: String, Codable, CaseIterable, Sendable {
+    case editor
+    case terminal
+
+    public var title: String {
+        switch self {
+        case .editor: return "VS Code"
+        case .terminal: return "Terminal"
+        }
+    }
+}
+
 /// Settings that the user changes in the app. Stored as JSON.
 /// The coding keys are part of the stored format: do not rename them.
 public struct AppSettings: Codable, Equatable, Sendable {
@@ -18,6 +31,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var idleStopMinutes: Int
     /// Host that containers push to with the git token from the Keychain, for example `github.com`.
     public var gitHost: String
+    /// What the app shows first for a project. `nil` until the user picks it the first time.
+    public var defaultView: WorkView?
 
     public static let defaults = AppSettings(
         workspaceRootPath: nil,
@@ -27,12 +42,13 @@ public struct AppSettings: Codable, Equatable, Sendable {
         memoryGB: 4,
         extraAllowedHosts: ["registry.npmjs.org"],
         idleStopMinutes: 30,
-        gitHost: "github.com"
+        gitHost: "github.com",
+        defaultView: nil
     )
 
     public init(workspaceRootPath: String?, firewallEnabled: Bool, readOnlyRoot: Bool,
                 cpus: Int, memoryGB: Int, extraAllowedHosts: [String], idleStopMinutes: Int,
-                gitHost: String) {
+                gitHost: String, defaultView: WorkView? = nil) {
         self.workspaceRootPath = workspaceRootPath
         self.firewallEnabled = firewallEnabled
         self.readOnlyRoot = readOnlyRoot
@@ -41,6 +57,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.extraAllowedHosts = extraAllowedHosts
         self.idleStopMinutes = idleStopMinutes
         self.gitHost = gitHost
+        self.defaultView = defaultView
     }
 
     enum CodingKeys: String, CodingKey {
@@ -52,6 +69,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case extraAllowedHosts
         case idleStopMinutes
         case gitHost
+        case defaultView
     }
 
     /// Missing keys get the default value, so settings from older versions still load.
@@ -67,6 +85,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
             ?? fallback.extraAllowedHosts
         idleStopMinutes = try container.decodeIfPresent(Int.self, forKey: .idleStopMinutes) ?? fallback.idleStopMinutes
         gitHost = try container.decodeIfPresent(String.self, forKey: .gitHost) ?? fallback.gitHost
+        // An unknown value from a newer version asks again.
+        defaultView = try? container.decodeIfPresent(WorkView.self, forKey: .defaultView)
     }
 }
 

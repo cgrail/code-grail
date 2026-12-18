@@ -35,7 +35,7 @@ public enum GitHubProjectsError: Error, Equatable, LocalizedError {
         case .reservedName(let name):
             return "The workspace uses the folder name \"\(name)\" for worktrees. Clone this repository by hand."
         case .gitLFSMissing(let path):
-            return "This repository uses Git LFS, but git-lfs is not installed. Install it with \"brew install git-lfs\". Then delete the folder \(path) and clone again."
+            return "This repository uses Git LFS, but git-lfs is not installed. The clone in \(path) is not complete. Click Install Git LFS to run \"brew install git-lfs\" and check out the files."
         }
     }
 }

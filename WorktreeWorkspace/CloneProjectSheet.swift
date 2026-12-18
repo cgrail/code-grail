@@ -16,6 +16,9 @@ struct CloneProjectSheet: View {
     @State private var cloneStartedAt: Date?
     @AppStorage("showsStartLog") private var showsLog = false
     @State private var message: String?
+    /// The folder of a clone that failed because git-lfs is missing.
+    @State private var gitLFSClonePath: String?
+    @State private var showsGitLFSInstall = false
 
     private var shown: [GitHubRepository] { GitHubProjects.filter(repositories, matching: query) }
     private var selected: GitHubRepository? { repositories.first { $0.id == selection } }
@@ -52,6 +55,9 @@ struct CloneProjectSheet: View {
             if let message {
                 Text(message).foregroundStyle(.red).font(.callout).textSelection(.enabled)
             }
+            if gitLFSClonePath != nil {
+                Button("Install Git LFS…") { showsGitLFSInstall = true }
+            }
         }
         .padding()
         .frame(width: 560, height: 560)
@@ -62,6 +68,14 @@ struct CloneProjectSheet: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button(isCloning ? "Cloning…" : "Clone") { clone() }
                     .disabled(selected == nil || isCloning)
+            }
+        }
+        .sheet(isPresented: $showsGitLFSInstall) {
+            if let gitLFSClonePath {
+                InstallGitLFSSheet(clonePath: gitLFSClonePath) {
+                    Task { await model.selectClonedProject(at: gitLFSClonePath) }
+                    dismiss()
+                }
             }
         }
         .task { await loadOwners() }
@@ -86,8 +100,8 @@ struct CloneProjectSheet: View {
                 }
             }
             LogControls(log: model.cloneLog.text, showsLog: $showsLog)
-            if showsLog {
-                LogPanel(log: model.cloneLog.text).frame(height: 120)
+            if showsLog, let path = model.cloneLogPath {
+                LogTerminal(path: path, height: 160)
             }
         }
         .font(.callout)
@@ -140,12 +154,14 @@ struct CloneProjectSheet: View {
         isCloning = true
         cloneStartedAt = .now
         message = nil
+        gitLFSClonePath = nil
         Task {
             do {
                 try await model.cloneProject(selected)
                 dismiss()
             } catch {
                 message = error.localizedDescription
+                if case .gitLFSMissing(let path) = error as? GitHubProjectsError { gitLFSClonePath = path }
             }
             isCloning = false
         }

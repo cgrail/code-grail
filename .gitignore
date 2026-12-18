@@ -66,3 +66,7 @@ fastlane/test_output
 DerivedData/
 .swiftpm/
 *.xcuserstate
+
+# libghostty: built by scripts/build-ghostty.sh
+Vendor/ghostty-src/
+Vendor/GhosttyKit/GhosttyKit.xcframework/
