@@ -112,6 +112,16 @@ public struct ContainerSpec: Equatable, Sendable {
         return args
     }
 
+    /// The run arguments without the values of the tokens, for the log that the app shows.
+    public var loggedRunArguments: [String] {
+        runArguments.map { argument in
+            for key in ["WW_TOKEN=", "WW_GIT_TOKEN="] where argument.hasPrefix(key) {
+                return key + "***"
+            }
+            return argument
+        }
+    }
+
     /// The git host for pushes, or `nil` when there is no token or no host.
     public var pushHost: String? {
         let host = settings.gitHost.trimmingCharacters(in: .whitespacesAndNewlines)

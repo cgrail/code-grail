@@ -12,6 +12,14 @@ public enum ContainerManagerError: Error, Equatable, LocalizedError {
     }
 }
 
+/// The result of the wait for the editor.
+public enum EditorWait: Equatable, Sendable {
+    case reachable
+    /// The container stopped, for example because the firewall setup failed.
+    case stopped
+    case timedOut
+}
+
 /// Controls editor containers with the `container` tool of Apple.
 public actor ContainerManager {
     public static let tool = "container"
@@ -20,7 +28,8 @@ public actor ContainerManager {
 
     private let runner: CommandRunner
     private let buildFolder: URL
-    private var prepared = false
+    /// The first preparation. Later editors wait for it and do not build the image again.
+    private var preparation: Task<Void, Error>?
 
     public init(runner: CommandRunner,
                 buildFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("worktree-workspace-image")) {
@@ -29,31 +38,63 @@ public actor ContainerManager {
     }
 
     /// Starts the container system, builds the image when it is missing and creates the shared volumes.
-    /// - Parameter userID: the uid of the Mac user. The `dev` user in the container gets the same uid.
-    public func prepare(userID: UInt32) async throws {
-        guard !prepared else { return }
-        try await startSystem()
-        let hasImage = try await imageExists()
-        if !hasImage {
-            try await buildImage(userID: userID)
+    /// - Parameters:
+    ///   - userID: the uid of the Mac user. The `dev` user in the container gets the same uid.
+    ///   - report: gets the steps and the command output.
+    public func prepare(userID: UInt32, report: @escaping StartReport = { _ in }) async throws {
+        report(.step(.services))
+        if let preparation {
+            report(.output("Another editor prepares the container services and the image. This editor waits for it.\n"))
+            try await preparation.value
+            return
         }
-        for volume in ContainerSpec.SharedVolume.all {
-            try await createVolumeIfMissing(volume)
+        let task = Task { try await self.runPreparation(userID: userID, report: report) }
+        preparation = task
+        do {
+            try await task.value
+        } catch {
+            preparation = nil
+            throw error
         }
-        prepared = true
     }
 
     /// Builds the image again, for example after the image files changed.
-    public func rebuildImage(userID: UInt32) async throws {
-        try await startSystem()
-        try await buildImage(userID: userID)
+    public func rebuildImage(userID: UInt32, report: @escaping StartReport = { _ in }) async throws {
+        try await startSystem(report: report)
+        try await buildImage(userID: userID, report: report)
     }
 
     /// Starts the editor container for the spec. A container with the same name is removed first.
-    public func start(_ spec: ContainerSpec) async throws {
+    public func start(_ spec: ContainerSpec, report: @escaping StartReport = { _ in }) async throws {
+        report(.step(.container))
         _ = try await runner.run(Self.tool, ["delete", "--force", spec.containerName])
         try await createVolumeIfMissing(ContainerSpec.dataVolumeName(for: spec.target))
-        try await runner.runChecked(Self.tool, spec.runArguments)
+        report(.output("$ " + ([Self.tool] + spec.loggedRunArguments).joined(separator: " ") + "\n"))
+        let result = try await runner.run(Self.tool, spec.runArguments) { report(.output($0)) }
+        try check(result, ["run"])
+    }
+
+    /// Waits until the editor answers. Every second try it gives the container output to `report`.
+    /// - Parameters:
+    ///   - timeout: the first start downloads the VS Code server, so the default is 5 minutes.
+    ///   - isReachable: tells if the editor answers at the address.
+    public func waitForEditor(_ spec: ContainerSpec, timeout: TimeInterval = 300, interval: TimeInterval = 1,
+                              isReachable: @Sendable (URL) async -> Bool,
+                              report: @escaping StartReport = { _ in }) async -> EditorWait {
+        report(.step(.editor))
+        let deadline = Date().addingTimeInterval(timeout)
+        var attempt = 0
+        while true {
+            if await isReachable(spec.editorURL) { return .reachable }
+            if attempt % 2 == 0 {
+                // With `--rm`, a stopped container is gone, so its output cannot be read.
+                guard let output = await output(containerName: spec.containerName) else { return .stopped }
+                report(.containerOutput(output))
+            }
+            attempt += 1
+            if Date() >= deadline || Task.isCancelled { return .timedOut }
+            try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+        }
     }
 
     public func stop(containerName: String) async {
@@ -72,7 +113,14 @@ public actor ContainerManager {
 
     /// The last lines of the container output, to show why a start failed.
     public func logs(containerName: String) async -> String {
-        guard let result = try? await runner.run(Self.tool, ["logs", containerName]) else { return "" }
+        await output(containerName: containerName) ?? ""
+    }
+
+    /// The last lines of the container output, or `nil` when the container does not exist.
+    private func output(containerName: String) async -> String? {
+        guard let result = try? await runner.run(Self.tool, ["logs", containerName]), result.succeeded else {
+            return nil
+        }
         let lines = (result.output + result.errorOutput).split(separator: "\n").suffix(30)
         return lines.joined(separator: "\n")
     }
@@ -104,15 +152,36 @@ public actor ContainerManager {
         return names
     }
 
+    private func runPreparation(userID: UInt32, report: @escaping StartReport) async throws {
+        try await startSystem(report: report)
+        let hasImage = try await imageExists()
+        if !hasImage {
+            report(.step(.image))
+            try await buildImage(userID: userID, report: report)
+        }
+        for volume in ContainerSpec.SharedVolume.all {
+            try await createVolumeIfMissing(volume)
+        }
+    }
+
     /// Starts the container services. The first start installs the default Linux kernel
     /// without a question, because the app has no terminal to answer it.
-    private func startSystem() async throws {
-        let arguments = ["system", "start", "--enable-kernel-install"]
-        let result = try await runner.run(Self.tool, arguments)
+    private func startSystem(report: @escaping StartReport) async throws {
+        let result = try await runLogged(["system", "start", "--enable-kernel-install"], report: report)
         // `env` gives 127 when it cannot find the tool.
         if result.status == 127 { throw ContainerManagerError.notInstalled }
+        try check(result, ["system", "start"])
+    }
+
+    /// Runs the command, writes it and its output to the log while it runs.
+    private func runLogged(_ arguments: [String], report: @escaping StartReport) async throws -> CommandResult {
+        report(.output("$ " + ([Self.tool] + arguments).joined(separator: " ") + "\n"))
+        return try await runner.run(Self.tool, arguments) { report(.output($0)) }
+    }
+
+    private func check(_ result: CommandResult, _ commandWords: [String]) throws {
         guard result.succeeded else {
-            throw CommandError(command: ([Self.tool] + arguments.prefix(2)).joined(separator: " "), result: result)
+            throw CommandError(command: ([Self.tool] + commandWords).joined(separator: " "), result: result)
         }
     }
 
@@ -121,12 +190,13 @@ public actor ContainerManager {
         return result.output.contains(ImageFiles.imageTag)
     }
 
-    private func buildImage(userID: UInt32) async throws {
+    private func buildImage(userID: UInt32, report: @escaping StartReport) async throws {
         try writeBuildFiles()
-        try await runner.runChecked(Self.tool, ["build", "--tag", ImageFiles.imageTag,
-                                                "--build-arg", "USER_UID=\(userID)",
-                                                "--file", buildFolder.appendingPathComponent("Containerfile").path,
-                                                buildFolder.path])
+        let result = try await runLogged(["build", "--progress", "plain", "--tag", ImageFiles.imageTag,
+                                          "--build-arg", "USER_UID=\(userID)",
+                                          "--file", buildFolder.appendingPathComponent("Containerfile").path,
+                                          buildFolder.path], report: report)
+        try check(result, ["build"])
     }
 
     private func createVolumeIfMissing(_ name: String) async throws {

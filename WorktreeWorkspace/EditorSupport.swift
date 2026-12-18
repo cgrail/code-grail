@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// Small system helpers for editor sessions: free ports, tokens and the wait for the editor.
+/// Small system helpers for editor sessions: free ports, tokens and the check if the editor answers.
 enum EditorSupport {
     /// Asks the system for a free TCP port on 127.0.0.1.
     static func freePort() -> Int? {
@@ -37,20 +37,13 @@ enum EditorSupport {
         (0..<32).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
     }
 
-    /// Waits until the editor answers. The first start downloads the VS Code server, so it can take minutes.
-    static func waitUntilReachable(_ url: URL, timeout: TimeInterval = 300) async -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+    /// Tells if the editor answers at `url`.
+    static func isReachable(_ url: URL) async -> Bool {
         var request = URLRequest(url: url)
         request.timeoutInterval = 3
-        while Date() < deadline {
-            if Task.isCancelled { return false }
-            if let (_, response) = try? await URLSession.shared.data(for: request),
-               let http = response as? HTTPURLResponse, http.statusCode < 500 {
-                return true
-            }
-            try? await Task.sleep(nanoseconds: 1_000_000_000)
-        }
-        return false
+        guard let (_, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse else { return false }
+        return http.statusCode < 500
     }
 }
 
