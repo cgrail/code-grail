@@ -7,6 +7,8 @@ enum EditorState: Equatable {
     case starting(String)
     case running(URL)
     case failed(String)
+    /// The `container` tool of Apple is not installed on the Mac.
+    case missingContainerTool
 }
 
 struct EditorSession: Equatable {
@@ -210,6 +212,8 @@ final class AppModel {
                 let logs = await containers.logs(containerName: spec.containerName)
                 setState(.failed("The editor did not answer.\n\n" + logs), for: target)
             }
+        } catch ContainerManagerError.notInstalled {
+            setState(.missingContainerTool, for: target)
         } catch {
             setState(.failed(error.localizedDescription), for: target)
         }
@@ -222,7 +226,9 @@ final class AppModel {
     }
 
     private func isFailed(_ state: EditorState) -> Bool {
-        if case .failed = state { return true }
-        return false
+        switch state {
+        case .failed, .missingContainerTool: return true
+        case .starting, .running: return false
+        }
     }
 }
