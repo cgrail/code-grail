@@ -35,6 +35,11 @@ struct SettingsView: View {
             }
 
             Section {
+                Picker("Open projects in", selection: Binding(
+                    get: { model.settings.defaultView ?? .editor },
+                    set: { model.settings.defaultView = $0 })) {
+                    ForEach(WorkView.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
                 Picker("Stop editors not in use after", selection: $model.settings.idleStopMinutes) {
                     Text("Never").tag(0)
                     ForEach([15, 30, 60, 120], id: \.self) { minutes in
@@ -44,7 +49,7 @@ struct SettingsView: View {
             } header: {
                 Text("Editors")
             } footer: {
-                Text("The app stops an editor that you did not select for this time. If you select it again, it starts again.")
+                Text("The terminal runs fish in the container. The app stops an editor and its terminal if you did not select them for this time. If you select it again, it starts again.")
             }
 
             Section {

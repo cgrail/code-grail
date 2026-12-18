@@ -66,8 +66,25 @@ public struct StartLog: Equatable, Sendable {
         }
     }
 
-    public mutating func setContainerOutput(_ text: String) {
+    /// Sets the last lines of the container output. Returns the text to add to a log file that only grows:
+    /// a heading the first time, then only the lines that are new since the last call.
+    @discardableResult
+    public mutating func setContainerOutput(_ text: String) -> String {
+        let old = containerOutput.isEmpty ? [] : containerOutput.components(separatedBy: "\n")
+        let new = text.isEmpty ? [] : text.components(separatedBy: "\n")
         containerOutput = text
+        let added = Array(new.dropFirst(Self.overlap(old, new)))
+        guard !added.isEmpty else { return "" }
+        return (old.isEmpty ? "\nContainer output:\n" : "") + added.joined(separator: "\n") + "\n"
+    }
+
+    /// The most lines at the end of `old` that are also at the start of `new`.
+    static func overlap(_ old: [String], _ new: [String]) -> Int {
+        for count in stride(from: min(old.count, new.count), to: 0, by: -1)
+        where old.suffix(count).elementsEqual(new.prefix(count)) {
+            return count
+        }
+        return 0
     }
 
     /// All lines, then the container output under its own heading.

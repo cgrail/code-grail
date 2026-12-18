@@ -13,13 +13,13 @@ final class ContainerManagerTests: XCTestCase {
     }
 
     private func manager(_ runner: FakeRunner) -> ContainerManager {
-        ContainerManager(runner: runner, buildFolder: buildFolder)
+        ContainerManager(runner: runner, buildFolder: buildFolder,
+                         sharedFolders: SharedFolders(root: buildFolder.appendingPathComponent("shared").path))
     }
 
-    func testPrepareBuildsMissingImageAndCreatesVolumes() async throws {
+    func testPrepareBuildsMissingImage() async throws {
         let runner = FakeRunner()
         runner.on(["container", "image", "list"], output: "[]")
-        runner.on(["container", "volume", "list"], output: #"[{"name":"ww-claude"}]"#)
         try await manager(runner).prepare(userID: 501)
 
         let calls = runner.calls
@@ -27,11 +27,47 @@ final class ContainerManagerTests: XCTestCase {
         let build = try XCTUnwrap(calls.first { $0.count > 1 && $0[1] == "build" })
         XCTAssertTrue(build.contains("USER_UID=501"))
         XCTAssertTrue(build.contains(ImageFiles.imageTag))
-        let created = calls.filter { $0.count > 2 && $0[1] == "volume" && $0[2] == "create" }.map { $0[3] }
-        XCTAssertEqual(created, ["ww-vscode-cli", "ww-vscode-extensions"])
 
         let files = try FileManager.default.contentsOfDirectory(atPath: buildFolder.path)
-        XCTAssertEqual(Set(files), Set(ImageFiles.all.keys))
+        XCTAssertEqual(Set(files), Set(ImageFiles.all.keys).union(["shared"]))
+    }
+
+    func testPrepareCopiesTheOldVolumesIntoNewSharedFolders() async throws {
+        let runner = FakeRunner()
+        runner.on(["container", "image", "list"], output: #"[{"reference":"\#(ImageFiles.imageTag)"}]"#)
+        runner.on(["container", "volume", "list"], output: #"[{"name":"ww-claude"}]"#)
+        runner.on(["container", "list"], output: #"[{"configuration":{"id":"ww-old-editor-123abc"}}]"#)
+        let root = buildFolder.appendingPathComponent("shared")
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("vscode-cli"), withIntermediateDirectories: true)
+
+        try await manager(runner).prepare(userID: 501)
+
+        let calls = runner.calls
+        // The old editor holds the volume, so it stops before the copy.
+        let stop = try XCTUnwrap(calls.firstIndex(of: ["container", "stop", "ww-old-editor-123abc"]))
+        let copy = try XCTUnwrap(calls.firstIndex { $0.contains("ww-claude:/from") })
+        XCTAssertLessThan(stop, copy)
+        XCTAssertEqual(Array(calls[copy].suffix(4)), [ImageFiles.imageTag, "-R", "/from/.", "/to/"])
+        XCTAssertTrue(calls[copy].contains(root.path + "/claude.partial:/to"))
+        XCTAssertEqual(calls.filter { $0.contains("--entrypoint") }.count, 1)
+        let folders = try FileManager.default.contentsOfDirectory(atPath: root.path)
+        XCTAssertEqual(Set(folders), ["vscode-cli", "vscode-extensions", "claude"])
+    }
+
+    func testFailedCopyLeavesNoSharedFolder() async throws {
+        let runner = FakeRunner()
+        runner.on(["container", "image", "list"], output: #"[{"reference":"\#(ImageFiles.imageTag)"}]"#)
+        runner.on(["container", "volume", "list"], output: #"[{"name":"ww-vscode-cli"}]"#)
+        runner.on(["container", "run", "--rm"], status: 1, errorOutput: "storage device attachment is invalid")
+
+        do {
+            try await manager(runner).prepare(userID: 501)
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("storage device attachment is invalid"))
+        }
+        let cli = buildFolder.appendingPathComponent("shared/vscode-cli").path
+        XCTAssertFalse(FileManager.default.fileExists(atPath: cli))
     }
 
     func testPrepareSkipsBuildWhenImageExistsAndRunsOnce() async throws {

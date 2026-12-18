@@ -13,17 +13,6 @@ public struct GitIdentity: Equatable, Sendable {
 
 /// Everything that `container run` needs for one editor.
 public struct ContainerSpec: Equatable, Sendable {
-    /// Named volumes that all containers share.
-    public enum SharedVolume {
-        /// Download cache of the VS Code command-line tool, with the VS Code server.
-        public static let cli = "ww-vscode-cli"
-        /// Installed editor extensions, for example Claude Code.
-        public static let extensions = "ww-vscode-extensions"
-        /// Claude Code settings and sign-in. One sign-in works for all containers.
-        public static let claude = "ww-claude"
-        public static let all = [cli, extensions, claude]
-    }
-
     public static let namePrefix = "ww-"
     public static let editorPort = 8000
 
@@ -38,10 +27,12 @@ public struct ContainerSpec: Equatable, Sendable {
     public let hostClaude: HostClaude?
     /// The port of the `EditorProxy`, or `nil` to open the editor without the proxy.
     public let proxyPort: Int?
+    /// Folders on the Mac that all containers share, for example the Claude Code sign-in.
+    public let sharedFolders: SharedFolders
 
     public init(target: EditorTarget, settings: AppSettings, hostPort: Int, token: String,
                 gitIdentity: GitIdentity?, gitToken: String? = nil, hostClaude: HostClaude? = nil,
-                proxyPort: Int? = nil) {
+                proxyPort: Int? = nil, sharedFolders: SharedFolders = .standard) {
         self.target = target
         self.settings = settings
         self.hostPort = hostPort
@@ -50,6 +41,7 @@ public struct ContainerSpec: Equatable, Sendable {
         self.gitToken = gitToken
         self.hostClaude = hostClaude
         self.proxyPort = proxyPort
+        self.sharedFolders = sharedFolders
     }
 
     /// A stable container name for the target, for example `ww-project1-main-3f9a01`.
@@ -98,10 +90,8 @@ public struct ContainerSpec: Equatable, Sendable {
         for path in hostMounts {
             args += ["--volume", "\(path):\(path)"]
         }
-        args += ["--volume", "\(Self.dataVolumeName(for: target)):/data/server",
-                 "--volume", "\(SharedVolume.cli):/data/cli",
-                 "--volume", "\(SharedVolume.extensions):/data/extensions",
-                 "--volume", "\(SharedVolume.claude):/data/claude"]
+        args += ["--volume", "\(Self.dataVolumeName(for: target)):/data/server"]
+        args += sharedFolders.runArguments
         args += hostClaude?.runArguments ?? []
 
         args += ["--env", "WW_TOKEN=\(token)",

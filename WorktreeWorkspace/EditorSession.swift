@@ -16,4 +16,6 @@ struct EditorSession: Equatable {
     let startedAt = Date()
     /// The output of the start, so that the user can see what takes long or what failed.
     var log = StartLog()
+    /// The same output in a file that a terminal shows.
+    let logPath: String
 }
