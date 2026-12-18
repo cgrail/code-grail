@@ -2,6 +2,7 @@
 
 ## 0.2.0
 
+- **Clone from GitHub** lists the repositories of your GitHub account and its organizations with the GitHub CLI. It clones the selected repository into the workspace folder.
 - If you select a project folder as the workspace folder, the app uses its parent folder. A workspace folder with no projects shows a hint.
 - Agents and the editor can push from the container over HTTPS, with a git token from the settings. The app keeps the token in the Keychain.
 - Git hooks of a project do not run when the app lists, adds or removes worktrees on the Mac.

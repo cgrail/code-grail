@@ -1,0 +1,122 @@
+import SwiftUI
+import WorkspaceCore
+
+/// Lists the GitHub repositories of the `gh` sign-in and clones one into the workspace folder.
+struct CloneProjectSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var owners: [String] = []
+    @State private var owner = ""
+    @State private var repositories: [GitHubRepository] = []
+    @State private var query = ""
+    @State private var selection: GitHubRepository.ID?
+    @State private var isLoading = false
+    @State private var isCloning = false
+    @State private var message: String?
+
+    private var shown: [GitHubRepository] { GitHubProjects.filter(repositories, matching: query) }
+    private var selected: GitHubRepository? { repositories.first { $0.id == selection } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Picker("Owner", selection: $owner) {
+                    ForEach(owners, id: \.self) { Text($0).tag($0) }
+                }
+                .disabled(owners.isEmpty)
+                TextField("Search", text: $query, prompt: Text("Name or description"))
+            }
+
+            List(shown, selection: $selection) { repository in
+                row(repository).tag(repository.id)
+            }
+            .overlay {
+                if isLoading {
+                    ProgressView()
+                } else if repositories.isEmpty && message == nil {
+                    Text("No repositories").foregroundStyle(.secondary)
+                }
+            }
+
+            if let selected, let root = model.workspaceRootPath {
+                LabeledContent("Folder") {
+                    Text(GitHubProjects.clonePath(for: selected, rootPath: root)).foregroundStyle(.secondary)
+                }
+            }
+            if let message {
+                Text(message).foregroundStyle(.red).font(.callout).textSelection(.enabled)
+            }
+        }
+        .padding()
+        .frame(width: 560, height: 480)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button(isCloning ? "Cloning…" : "Clone") { clone() }
+                    .disabled(selected == nil || isCloning)
+            }
+        }
+        .task { await loadOwners() }
+        .task(id: owner) { await loadRepositories() }
+    }
+
+    private func row(_ repository: GitHubRepository) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Text(repository.nameWithOwner)
+                if repository.isPrivate {
+                    Image(systemName: "lock").foregroundStyle(.secondary).help("Private repository")
+                }
+                if repository.isArchived {
+                    Text("archived").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if let description = repository.description, !description.isEmpty {
+                Text(description).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+    }
+
+    private func loadOwners() async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            owners = try await model.gitHub.owners()
+            if owner.isEmpty, let first = owners.first { owner = first }
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
+    private func loadRepositories() async {
+        guard !owner.isEmpty else { return }
+        isLoading = true
+        defer { isLoading = false }
+        message = nil
+        selection = nil
+        do {
+            repositories = try await model.gitHub.repositories(owner: owner)
+        } catch {
+            repositories = []
+            message = error.localizedDescription
+        }
+    }
+
+    private func clone() {
+        guard let selected else { return }
+        isCloning = true
+        message = nil
+        Task {
+            do {
+                try await model.cloneProject(selected)
+                dismiss()
+            } catch {
+                message = error.localizedDescription
+            }
+            isCloning = false
+        }
+    }
+}

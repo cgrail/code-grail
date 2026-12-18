@@ -5,6 +5,7 @@ import WorkspaceCore
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @State private var showsNewWorktree = false
+    @State private var showsCloneProject = false
 
     var body: some View {
         @Bindable var model = model
@@ -12,7 +13,7 @@ struct ContentView: View {
             SidebarView()
                 .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 400)
         } detail: {
-            EditorArea()
+            EditorArea(showsCloneProject: $showsCloneProject)
         }
         .toolbar {
             ToolbarItemGroup {
@@ -25,6 +26,14 @@ struct ContentView: View {
                 .help("Create a worktree in the worktrees folder")
 
                 Button {
+                    showsCloneProject = true
+                } label: {
+                    Label("Clone from GitHub", systemImage: "arrow.down.circle")
+                }
+                .disabled(model.workspaceRootPath == nil)
+                .help("Clone a GitHub repository into the workspace folder with the GitHub CLI")
+
+                Button {
                     Task { await model.refresh() }
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
@@ -34,6 +43,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showsNewWorktree) {
             NewWorktreeSheet()
+        }
+        .sheet(isPresented: $showsCloneProject) {
+            CloneProjectSheet()
         }
         .alert("Error", isPresented: Binding(get: { model.errorMessage != nil },
                                              set: { if !$0 { model.errorMessage = nil } })) {
@@ -52,6 +64,7 @@ struct ContentView: View {
 /// so a switch does not reload them.
 struct EditorArea: View {
     @Environment(AppModel.self) private var model
+    @Binding var showsCloneProject: Bool
 
     var body: some View {
         ZStack {
@@ -87,8 +100,9 @@ struct EditorArea: View {
             ContentUnavailableView {
                 Label("No Projects", systemImage: "folder.badge.questionmark")
             } description: {
-                Text("A project is a folder with a .git folder. Select the folder that holds your projects.")
+                Text("A project is a folder with a .git folder. Clone a project from GitHub, or select the folder that holds your projects.")
             } actions: {
+                Button("Clone from GitHub…") { showsCloneProject = true }
                 Button("Select Workspace Folder…") { model.chooseWorkspaceRoot() }
             }
         } else if let target = model.selectedTarget {
