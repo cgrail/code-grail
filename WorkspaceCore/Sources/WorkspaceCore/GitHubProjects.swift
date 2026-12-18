@@ -24,6 +24,7 @@ public enum GitHubProjectsError: Error, Equatable, LocalizedError {
     case notInstalled
     case folderExists(String)
     case reservedName(String)
+    case gitLFSMissing(String)
 
     public var errorDescription: String? {
         switch self {
@@ -33,6 +34,8 @@ public enum GitHubProjectsError: Error, Equatable, LocalizedError {
             return "The folder \(path) already exists."
         case .reservedName(let name):
             return "The workspace uses the folder name \"\(name)\" for worktrees. Clone this repository by hand."
+        case .gitLFSMissing(let path):
+            return "This repository uses Git LFS, but git-lfs is not installed. Install it with \"brew install git-lfs\". Then delete the folder \(path) and clone again."
         }
     }
 }
@@ -83,27 +86,40 @@ public struct GitHubProjects: Sendable {
     }
 
     /// Clones `repository` into `<root>/<name>` and returns that path.
-    /// - Parameter folderExists: tells if a path already exists.
+    /// - Parameters:
+    ///   - folderExists: tells if a path already exists.
+    ///   - onOutput: gets the output of git while it runs, with the progress in percent.
     @discardableResult
     public func clone(_ repository: GitHubRepository, rootPath: String,
-                      folderExists: (String) -> Bool) async throws -> String {
+                      folderExists: (String) -> Bool,
+                      onOutput: @escaping @Sendable (String) -> Void = { _ in }) async throws -> String {
         guard repository.name != WorkspaceLayout.worktreesFolderName else {
             throw GitHubProjectsError.reservedName(repository.name)
         }
         let path = Self.clonePath(for: repository, rootPath: rootPath)
         guard !folderExists(path) else { throw GitHubProjectsError.folderExists(path) }
-        _ = try await run(["repo", "clone", repository.nameWithOwner, path])
+        // git shows the progress only to a terminal, unless it gets `--progress`.
+        let arguments = ["repo", "clone", repository.nameWithOwner, path, "--", "--progress"]
+        let result = try await runner.run(Self.tool, arguments, onOutput: onOutput)
+        if !result.succeeded && result.errorOutput.contains("git-lfs: command not found") {
+            throw GitHubProjectsError.gitLFSMissing(path)
+        }
+        try Self.check(result, arguments)
         return path
     }
 
     private func run(_ arguments: [String]) async throws -> String {
         let result = try await runner.run(Self.tool, arguments)
+        try Self.check(result, arguments)
+        return result.output
+    }
+
+    private static func check(_ result: CommandResult, _ arguments: [String]) throws {
         // `env` gives 127 when it cannot find the tool.
         if result.status == 127 { throw GitHubProjectsError.notInstalled }
         guard result.succeeded else {
             throw CommandError(command: ([Self.tool] + arguments.prefix(2)).joined(separator: " "), result: result)
         }
-        return result.output
     }
 
     private static func lines(_ text: String) -> [String] {

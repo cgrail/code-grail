@@ -54,7 +54,7 @@ struct StartFailedView: View {
     }
 }
 
-private struct LogControls: View {
+struct LogControls: View {
     let log: String
     @Binding var showsLog: Bool
 
@@ -79,7 +79,7 @@ private struct CopyLogButton: View {
 }
 
 /// The log in a scroll view that follows new lines.
-private struct LogPanel: View {
+struct LogPanel: View {
     let log: String
 
     var body: some View {

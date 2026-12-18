@@ -81,6 +81,11 @@ public struct StartLog: Equatable, Sendable {
         return all.joined(separator: "\n")
     }
 
+    /// The line that a terminal shows last, for example the progress of a download.
+    public var lastLine: String {
+        partialLine.isEmpty ? (lines.last ?? "") : Self.visiblePart(partialLine)
+    }
+
     /// The time since the start, for example `2:05`.
     public static func elapsedText(seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds))
