@@ -43,6 +43,13 @@ final class ImageFilesTests: XCTestCase {
         XCTAssertEqual(try answer("protocol=https\nhost=github.com\n\n", "store"), "")
     }
 
+    func testEditorServerStartsWithoutWorkspaceTrust() {
+        XCTAssertTrue(ImageFiles.containerfile.contains("disable-trust.js"))
+        XCTAssertTrue(ImageFiles.entrypoint.contains(
+            "NODE_OPTIONS=--require /usr/local/share/worktree-workspace/disable-trust.js"))
+        XCTAssertTrue(ImageFiles.disableTrust.contains("--disable-workspace-trust"))
+    }
+
     func testContainerfileInstallsTheCredentialHelper() {
         XCTAssertTrue(ImageFiles.containerfile.contains(
             "credential.helper /usr/local/share/worktree-workspace/git-credential-token.sh"))

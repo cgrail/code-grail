@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 6
+    public static let version = 7
     public static let imageTag = "worktree-workspace:\(version)"
 
     public static let all: [String: String] = [
@@ -12,6 +12,7 @@ public enum ImageFiles {
         "entrypoint.sh": entrypoint,
         "init-firewall.sh": firewall,
         "git-credential-token.sh": credentialHelper,
+        "disable-trust.js": disableTrust,
         "allowed-hosts.txt": allowedHosts
     ]
 
@@ -41,7 +42,7 @@ public enum ImageFiles {
     # Mounted folders belong to the host user. Git must accept them.
     RUN git config --system safe.directory '*'
 
-    COPY entrypoint.sh init-firewall.sh git-credential-token.sh allowed-hosts.txt /usr/local/share/worktree-workspace/
+    COPY entrypoint.sh init-firewall.sh git-credential-token.sh disable-trust.js allowed-hosts.txt /usr/local/share/worktree-workspace/
     RUN chmod 755 /usr/local/share/worktree-workspace/*.sh
 
     # Pushes use the git token from the app settings.
@@ -66,12 +67,23 @@ public enum ImageFiles {
     # As dev, because root has no CAP_DAC_OVERRIDE to write into a folder dev owns.
     [ -e /data/server/extensions ] || setpriv --reuid=dev --regid=dev --init-groups ln -s /data/extensions /data/server/extensions
 
-    # The container is the sandbox, so the editor trusts the folder without asking.
-    # Only a new settings file: the user's own settings stay untouched.
+    # The Claude Code settings, skills and plugins of the Mac. The mounts are read-only,
+    # so the container cannot change them on the Mac.
     setpriv --reuid=dev --regid=dev --init-groups sh -c '
-      mkdir -p "${0%/*}"
-      [ -e "$0" ] || echo "{ \"security.workspace.trust.enabled\": false }" > "$0"
-    ' /data/server/data/User/settings.json
+      if [ -f /data/host-claude/settings.json ]; then
+        cp /data/host-claude/settings.json /data/claude/settings.json
+      fi
+      for name in skills plugins; do
+        link="/data/claude/$name"
+        if [ -n "$0" ] && [ -d "$0/$name" ]; then
+          # Keep the folder that the container had before.
+          if [ -e "$link" ] && [ ! -L "$link" ]; then mv "$link" "$link.container"; fi
+          ln -sfn "$0/$name" "$link"
+        elif [ -L "$link" ]; then
+          rm "$link"
+        fi
+      done
+    ' "${WW_HOST_CLAUDE:-}"
 
     if [ "${WW_FIREWALL:-on}" = "on" ]; then
       if ! /usr/local/share/worktree-workspace/init-firewall.sh; then
@@ -89,12 +101,20 @@ public enum ImageFiles {
           VSCODE_CLI_DATA_DIR=/data/cli \
           CLAUDE_CONFIG_DIR=/data/claude \
           DISABLE_AUTOUPDATER=1 \
+          "NODE_OPTIONS=--require /usr/local/share/worktree-workspace/disable-trust.js" \
       code serve-web \
         --host 0.0.0.0 \
         --port 8000 \
         --connection-token "$token" \
         --accept-server-license-terms \
         --server-data-dir /data/server
+    """#
+
+    /// The container is the sandbox, so the editor trusts every folder: no restricted mode.
+    /// `code serve-web` cannot give `--disable-workspace-trust` to the server it starts, so this
+    /// Node preload adds it. Other Node processes get `NODE_OPTIONS` too, and the preload does nothing there.
+    static let disableTrust = #"""
+    if (/\/out\/server-main\.js$/.test(process.argv[1] || "")) process.argv.push("--disable-workspace-trust");
     """#
 
     /// Default deny for outgoing traffic. Based on the reference devcontainer of Claude Code.

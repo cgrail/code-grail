@@ -87,6 +87,16 @@ You sign in one time. All containers share the sign-in.
 The Claude Code extension then uses the same sign-in.
 If the extension asks you to sign in again, reload the editor window.
 
+## Your Claude Code settings, skills and plugins
+
+Each container gets the Claude Code setup of your Mac when it starts:
+
+- `~/.claude/settings.json`: the container copies it. Changes in the container stay until the next start.
+- `~/.claude/skills` and `~/.claude/plugins`: the container mounts them read-only.
+
+Install and update plugins on the Mac, then restart the editor.
+If a plugin needs a host that the firewall blocks, add the host in the settings.
+
 ## Install the Claude Code extension
 
 The extensions folder is shared by all containers.
@@ -97,11 +107,13 @@ Install the Claude Code extension one time from the Extensions view of any edito
 | Item | Setting |
 | --- | --- |
 | Files | The worktree, and the `.git` folder of its project. A main checkout mounts only its own folder. |
+| Claude Code setup | Read-only: `~/.claude/skills` and `~/.claude/plugins`. A copy of `~/.claude/settings.json`, with its `env` values. |
 | Network | With the firewall on, only the hosts in `allowed-hosts.txt`, the hosts from the settings and the git host when a git token is saved. |
 | User | The editor and Claude Code run as the user `dev`, with no Linux capabilities. |
 | Root file system | Read-only when this setting is on. |
 | Resources | CPUs and memory from the settings. |
 | Editor port | Only on `127.0.0.1`, with a random token for each start. |
+| Workspace trust | Off. The container is the sandbox, so the editor has no restricted mode. |
 | Git push | Over HTTPS to the git host from the settings, with the git token from the settings. The container has no SSH keys. |
 
 Shared between all containers: the VS Code server download, the extensions and the Claude Code settings and sign-in.

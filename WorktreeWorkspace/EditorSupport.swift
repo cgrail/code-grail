@@ -1,8 +1,17 @@
 import Foundation
 import Security
+import WorkspaceCore
 
 /// Small system helpers for editor sessions: free ports, tokens and the check if the editor answers.
 enum EditorSupport {
+    /// `~/.claude` of the Mac, with the copy of its settings in
+    /// `~/Library/Application Support/WorktreeWorkspace/claude-settings`.
+    static func hostClaude() throws -> HostClaude {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return try HostClaude.prepare(claudeDir: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude"),
+                                      stagingDir: base.appendingPathComponent("WorktreeWorkspace/claude-settings"))
+    }
+
     /// Asks the system for a free TCP port on 127.0.0.1.
     static func freePort() -> Int? {
         let socketHandle = socket(AF_INET, SOCK_STREAM, 0)

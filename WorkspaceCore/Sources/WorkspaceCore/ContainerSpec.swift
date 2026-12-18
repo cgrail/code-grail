@@ -34,15 +34,18 @@ public struct ContainerSpec: Equatable, Sendable {
     public let gitIdentity: GitIdentity?
     /// Token for pushes from the container. The agent in the container can read it.
     public let gitToken: String?
+    /// Claude Code settings, skills and plugins of the Mac, or `nil` for none.
+    public let hostClaude: HostClaude?
 
     public init(target: EditorTarget, settings: AppSettings, hostPort: Int, token: String,
-                gitIdentity: GitIdentity?, gitToken: String? = nil) {
+                gitIdentity: GitIdentity?, gitToken: String? = nil, hostClaude: HostClaude? = nil) {
         self.target = target
         self.settings = settings
         self.hostPort = hostPort
         self.token = token
         self.gitIdentity = gitIdentity
         self.gitToken = gitToken
+        self.hostClaude = hostClaude
     }
 
     /// A stable container name for the target, for example `ww-project1-main-3f9a01`.
@@ -92,6 +95,7 @@ public struct ContainerSpec: Equatable, Sendable {
                  "--volume", "\(SharedVolume.cli):/data/cli",
                  "--volume", "\(SharedVolume.extensions):/data/extensions",
                  "--volume", "\(SharedVolume.claude):/data/claude"]
+        args += hostClaude?.runArguments ?? []
 
         args += ["--env", "WW_TOKEN=\(token)",
                  "--env", "WW_FIREWALL=\(settings.firewallEnabled ? "on" : "off")",
