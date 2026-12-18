@@ -1,0 +1,169 @@
+import Foundation
+
+/// Git author data that the container gets as environment variables.
+public struct GitIdentity: Equatable, Sendable {
+    public let name: String
+    public let email: String
+
+    public init(name: String, email: String) {
+        self.name = name
+        self.email = email
+    }
+}
+
+/// Everything that `container run` needs for one editor.
+public struct ContainerSpec: Equatable, Sendable {
+    /// Named volumes that all containers share.
+    public enum SharedVolume {
+        /// Download cache of the VS Code command-line tool, with the VS Code server.
+        public static let cli = "ww-vscode-cli"
+        /// Installed editor extensions, for example Claude Code.
+        public static let extensions = "ww-vscode-extensions"
+        /// Claude Code settings and sign-in. One sign-in works for all containers.
+        public static let claude = "ww-claude"
+        public static let all = [cli, extensions, claude]
+    }
+
+    public static let namePrefix = "ww-"
+    public static let editorPort = 8000
+
+    public let target: EditorTarget
+    public let settings: AppSettings
+    public let hostPort: Int
+    public let token: String
+    public let gitIdentity: GitIdentity?
+    /// Token for pushes from the container. The agent in the container can read it.
+    public let gitToken: String?
+
+    public init(target: EditorTarget, settings: AppSettings, hostPort: Int, token: String,
+                gitIdentity: GitIdentity?, gitToken: String? = nil) {
+        self.target = target
+        self.settings = settings
+        self.hostPort = hostPort
+        self.token = token
+        self.gitIdentity = gitIdentity
+        self.gitToken = gitToken
+    }
+
+    /// A stable container name for the target, for example `ww-project1-main-3f9a01`.
+    public static func containerName(for target: EditorTarget) -> String {
+        let safe = String(target.name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : "-" }.prefix(40))
+        return namePrefix + safe + "-" + shortHash(target.path)
+    }
+
+    /// Volume with the editor data of one target: open files, layout, terminal history.
+    public static func dataVolumeName(for target: EditorTarget) -> String {
+        containerName(for: target) + "-data"
+    }
+
+    public var containerName: String { Self.containerName(for: target) }
+
+    /// Folders from the Mac, mounted at the same path in the container.
+    /// A worktree needs the `.git` folder of its project, because its `.git` file points there.
+    public var hostMounts: [String] {
+        switch target.kind {
+        case .mainCheckout: return [target.path]
+        case .worktree: return [target.path, target.gitDirectoryPath]
+        }
+    }
+
+    public var runArguments: [String] {
+        var args = ["run", "--detach", "--name", containerName,
+                    "--cpus", String(settings.cpus), "--memory", "\(settings.memoryGB)G",
+                    "--publish", "127.0.0.1:\(hostPort):\(Self.editorPort)",
+                    "--label", "worktree-workspace.path=\(target.path)"]
+
+        // Only what the entrypoint needs: folder owners, firewall and the switch to the dev user.
+        args += ["--cap-drop", "ALL"]
+        for capability in ["CHOWN", "SETUID", "SETGID"] {
+            args += ["--cap-add", capability]
+        }
+        if settings.firewallEnabled {
+            args += ["--cap-add", "NET_ADMIN", "--cap-add", "NET_RAW"]
+        }
+        if settings.readOnlyRoot {
+            args += ["--read-only", "--tmpfs", "/tmp", "--tmpfs", "/run", "--tmpfs", "/home/dev"]
+        }
+
+        for path in hostMounts {
+            args += ["--volume", "\(path):\(path)"]
+        }
+        args += ["--volume", "\(Self.dataVolumeName(for: target)):/data/server",
+                 "--volume", "\(SharedVolume.cli):/data/cli",
+                 "--volume", "\(SharedVolume.extensions):/data/extensions",
+                 "--volume", "\(SharedVolume.claude):/data/claude"]
+
+        args += ["--env", "WW_TOKEN=\(token)",
+                 "--env", "WW_FIREWALL=\(settings.firewallEnabled ? "on" : "off")",
+                 "--env", "WW_EXTRA_HOSTS=\(extraAllowedHosts.joined(separator: ","))"]
+        if let gitIdentity {
+            for key in ["GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"] {
+                args += ["--env", "\(key)=\(gitIdentity.name)"]
+            }
+            for key in ["GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"] {
+                args += ["--env", "\(key)=\(gitIdentity.email)"]
+            }
+        }
+        for variable in pushEnvironment {
+            args += ["--env", variable]
+        }
+
+        args += ["--workdir", target.path, ImageFiles.imageTag]
+        return args
+    }
+
+    /// The run arguments without the values of the tokens, for the log that the app shows.
+    public var loggedRunArguments: [String] {
+        runArguments.map { argument in
+            for key in ["WW_TOKEN=", "WW_GIT_TOKEN="] where argument.hasPrefix(key) {
+                return key + "***"
+            }
+            return argument
+        }
+    }
+
+    /// The git host for pushes, or `nil` when there is no token or no host.
+    public var pushHost: String? {
+        let host = settings.gitHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let gitToken, !gitToken.isEmpty, !host.isEmpty else { return nil }
+        return host
+    }
+
+    /// The hosts from the settings, and the push host, which the firewall must allow.
+    public var extraAllowedHosts: [String] {
+        guard let pushHost, !settings.extraAllowedHosts.contains(pushHost) else { return settings.extraAllowedHosts }
+        return settings.extraAllowedHosts + [pushHost]
+    }
+
+    /// Variables for pushes: the token for the credential helper of the image, and a rewrite of
+    /// SSH addresses to HTTPS, because the container has no SSH keys.
+    var pushEnvironment: [String] {
+        guard let pushHost, let gitToken else { return [] }
+        let rewrite = "url.https://\(pushHost)/.insteadOf"
+        return ["WW_GIT_HOST=\(pushHost)", "WW_GIT_TOKEN=\(gitToken)", "GIT_CONFIG_COUNT=2",
+                "GIT_CONFIG_KEY_0=\(rewrite)", "GIT_CONFIG_VALUE_0=git@\(pushHost):",
+                "GIT_CONFIG_KEY_1=\(rewrite)", "GIT_CONFIG_VALUE_1=ssh://git@\(pushHost)/"]
+    }
+
+    /// The address that the web view opens.
+    public var editorURL: URL {
+        var components = URLComponents()
+        components.scheme = "http"
+        components.host = "127.0.0.1"
+        components.port = hostPort
+        components.path = "/"
+        components.queryItems = [URLQueryItem(name: "tkn", value: token),
+                                 URLQueryItem(name: "folder", value: target.path)]
+        return components.url!
+    }
+
+    /// FNV-1a hash, so that the same path always gives the same name.
+    static func shortHash(_ text: String) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in text.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01b3
+        }
+        return String(String(hash, radix: 16).suffix(6))
+    }
+}

@@ -1,2 +1,142 @@
-# code-grail
-Code Grail
+# Worktree Workspace
+
+A Mac app that shows your projects and git worktrees on the left and one VS Code editor on the right.
+Each editor runs in its own Linux container with Apple's `container` tool.
+A container can only see its own worktree and can only reach a short list of hosts.
+Claude Code runs inside the container.
+
+## Requirements
+
+- A Mac with Apple silicon and macOS 26 or later.
+- Apple's `container` tool, installed from <https://github.com/apple/container/releases>.
+- Xcode 16 or later.
+- Git, with `user.name` and `user.email` set in the global git config.
+- Optional: the GitHub CLI `gh`, to clone projects from GitHub.
+
+## Workspace layout
+
+Select one workspace folder. The app expects this layout:
+
+```
+workspace/
+  project1/                  main checkout with the .git folder
+  project2/                  main checkout with the .git folder
+  worktrees/
+    project1-main            worktree of project1, branch main
+    project1-feature1        worktree of project1, branch feature1
+    project2-feature2        worktree of project2, branch feature2
+```
+
+- Every folder in the workspace folder that has a `.git` folder is a project.
+- If you select a project folder, the app uses its parent folder as the workspace folder.
+- The app lists the worktrees that git knows for each project.
+- New worktrees go to `worktrees/<project>-<branch>`. A `/` in the branch name becomes `-`.
+
+## Clone projects from GitHub
+
+The app clones GitHub repositories with the GitHub CLI on the Mac. It uses the sign-in of the GitHub CLI.
+
+1. Install the GitHub CLI with `brew install gh`.
+2. Run `gh auth login` in Terminal.
+3. Click **Clone from GitHub** in the toolbar.
+4. Select the owner and the repository, then click **Clone**.
+
+The app clones the repository to `<workspace>/<repository name>` and selects it.
+The owner list shows your GitHub account and its organizations.
+
+## Build and run
+
+1. Open `WorktreeWorkspace.xcodeproj` in Xcode.
+2. Select the scheme `WorktreeWorkspace` and run it.
+3. Select the workspace folder.
+4. Select a project or a worktree.
+
+The first start takes some minutes.
+The app installs the default Linux kernel of the `container` tool, builds the container image, and the container downloads the VS Code server once.
+If the `container` tool is not installed, the editor area shows a link to its download page.
+
+While an editor starts, the editor area shows the step and the time since the start.
+Click **Show Log** to see the output of the commands and of the container while they run.
+Click **Copy Log** to copy it, for example for a bug report.
+If a start fails, the log stays open. If the container stopped, the log shows its output and its boot log.
+
+## Sign in to Claude Code with your Claude plan
+
+You sign in one time. All containers share the sign-in.
+
+1. Open an editor.
+2. Open a terminal in the editor and run `claude`.
+3. Enter `/login` and select the Claude account login.
+4. Open the link. It opens in your default browser.
+5. Sign in, copy the code and paste it in the terminal.
+
+The Claude Code extension then uses the same sign-in.
+If the extension asks you to sign in again, reload the editor window.
+
+## Install the Claude Code extension
+
+The extensions folder is shared by all containers.
+Install the Claude Code extension one time from the Extensions view of any editor.
+
+## What a container can do
+
+| Item | Setting |
+| --- | --- |
+| Files | The worktree, and the `.git` folder of its project. A main checkout mounts only its own folder. |
+| Network | With the firewall on, only the hosts in `allowed-hosts.txt`, the hosts from the settings and the git host when a git token is saved. |
+| User | The editor and Claude Code run as the user `dev`, with no Linux capabilities. |
+| Root file system | Read-only when this setting is on. |
+| Resources | CPUs and memory from the settings. |
+| Editor port | Only on `127.0.0.1`, with a random token for each start. |
+| Git push | Over HTTPS to the git host from the settings, with the git token from the settings. The container has no SSH keys. |
+
+Shared between all containers: the VS Code server download, the extensions and the Claude Code settings and sign-in.
+A container can change the Claude Code settings of the other containers.
+
+The app runs git on the Mac only to list, add and remove worktrees.
+For these commands, the app turns off git hooks, because a container can change the hooks in the `.git` folder.
+
+## Push from the containers
+
+Agents and the editor push from the container over HTTPS.
+They use a git token that you save in the settings. The app keeps the token in the Keychain.
+
+1. Create a token on your git host. On GitHub, create a fine-grained personal access token.
+2. Give the token access only to the repositories that you work on, with the permission **Contents: Read and write**.
+3. Open **Worktree Workspace > Settings**.
+4. Enter the git host, for example `github.com`, and the token. Click **Save Token in Keychain**.
+5. Restart the open editors.
+
+The container changes SSH remote addresses such as `git@github.com:me/project.git` to HTTPS.
+The firewall allows the git host when a token is saved.
+
+**Warning:** The agent can read the token.
+It can push to all branches of all repositories that the token can write to.
+Protect important branches on the git host, for example `main`.
+
+## Settings
+
+Open **Worktree Workspace > Settings**.
+
+- **Firewall**: turn it off only if the container runtime cannot run `iptables`. The editor does not start when the firewall setup fails.
+- **Read-only root file system**: turn it off when a tool must write outside the worktree and the home folder.
+- **More allowed hosts**: for example `registry.npmjs.org`.
+- **Stop editors not in use after**: the app stops an editor that you did not select for this time. The default is 30 minutes. If you select the editor again, it starts again with its open files.
+- **Git Push from Containers**: the git host and the git token. See [Push from the containers](#push-from-the-containers).
+- **Rebuild Image**: builds the image again, for example for a new Claude Code version.
+
+The container settings apply when an editor starts again.
+
+## Development
+
+The logic is in the Swift package `WorkspaceCore`. The app target only connects it to the views.
+
+Run the tests with coverage:
+
+```
+cd WorkspaceCore
+swift test --enable-code-coverage
+```
+
+The container image files are in `WorkspaceCore/Sources/WorkspaceCore/ImageFiles.swift`.
+If you change them, increase `ImageFiles.version`. The app then builds a new image.

@@ -1,0 +1,103 @@
+import XCTest
+@testable import WorkspaceCore
+
+final class GitHubProjectsTests: XCTestCase {
+    private let repository = GitHubRepository(name: "code-grail", nameWithOwner: "cgrail/code-grail",
+                                              description: "Worktree workspace app", isPrivate: true)
+
+    func testOwnersAreTheAccountThenItsOrganizations() async throws {
+        let runner = FakeRunner()
+        runner.on(["gh", "api", "user", "--jq"], output: "cgrail\n")
+        runner.on(["gh", "api", "user/orgs"], output: "grails-team\ncgrail\n\nopen-tools\n")
+
+        let owners = try await GitHubProjects(runner: runner).owners()
+
+        XCTAssertEqual(owners, ["cgrail", "grails-team", "open-tools"])
+    }
+
+    func testRepositoriesComeFromTheJSONOfGh() async throws {
+        let runner = FakeRunner()
+        runner.on(["gh", "repo", "list"], output: """
+        [{"description":"Worktree workspace app","isArchived":false,"isPrivate":true,\
+        "name":"code-grail","nameWithOwner":"cgrail/code-grail"},
+         {"description":"","isArchived":true,"isPrivate":false,"name":"old","nameWithOwner":"cgrail/old"}]
+        """)
+
+        let repositories = try await GitHubProjects(runner: runner).repositories(owner: "cgrail")
+
+        XCTAssertEqual(runner.calls.last, ["gh", "repo", "list", "cgrail", "--limit", "1000",
+                                           "--json", "name,nameWithOwner,description,isPrivate,isArchived"])
+        XCTAssertEqual(repositories.map(\.nameWithOwner), ["cgrail/code-grail", "cgrail/old"])
+        XCTAssertEqual(repositories[0], repository)
+        XCTAssertTrue(repositories[1].isArchived)
+    }
+
+    func testFilterMatchesNameOrDescriptionWithoutCase() {
+        let other = GitHubRepository(name: "notes", nameWithOwner: "cgrail/notes")
+        let all = [repository, other]
+
+        XCTAssertEqual(GitHubProjects.filter(all, matching: " "), all)
+        XCTAssertEqual(GitHubProjects.filter(all, matching: "GRAIL/NO"), [other])
+        XCTAssertEqual(GitHubProjects.filter(all, matching: "workspace"), [repository])
+        XCTAssertEqual(GitHubProjects.filter(all, matching: "zzz"), [])
+    }
+
+    func testCloneGoesIntoTheWorkspaceFolder() async throws {
+        let runner = FakeRunner()
+
+        let path = try await GitHubProjects(runner: runner).clone(repository, rootPath: "/ws", folderExists: { _ in false })
+
+        XCTAssertEqual(path, "/ws/code-grail")
+        XCTAssertEqual(runner.calls, [["gh", "repo", "clone", "cgrail/code-grail", "/ws/code-grail"]])
+    }
+
+    func testCloneRefusesAnExistingFolderAndTheWorktreesName() async {
+        let runner = FakeRunner()
+        let projects = GitHubProjects(runner: runner)
+        let worktrees = GitHubRepository(name: "worktrees", nameWithOwner: "cgrail/worktrees")
+
+        await assertThrows(.folderExists("/ws/code-grail")) {
+            try await projects.clone(self.repository, rootPath: "/ws", folderExists: { _ in true })
+        }
+        await assertThrows(.reservedName("worktrees")) {
+            try await projects.clone(worktrees, rootPath: "/ws", folderExists: { _ in false })
+        }
+        XCTAssertTrue(runner.calls.isEmpty)
+    }
+
+    func testMissingGhGivesInstallHelp() async {
+        let runner = FakeRunner()
+        runner.on(["gh"], status: 127, errorOutput: "env: gh: No such file or directory")
+
+        await assertThrows(.notInstalled) { _ = try await GitHubProjects(runner: runner).owners() }
+        XCTAssertTrue(GitHubProjectsError.notInstalled.localizedDescription.contains("brew install gh"))
+    }
+
+    func testGhErrorKeepsItsText() async {
+        let runner = FakeRunner()
+        runner.on(["gh"], status: 4, errorOutput: "To get started with GitHub CLI, please run:  gh auth login")
+
+        do {
+            _ = try await GitHubProjects(runner: runner).repositories(owner: "cgrail")
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.hasPrefix("gh repo list failed with status 4"))
+            XCTAssertTrue(error.localizedDescription.contains("gh auth login"))
+        }
+    }
+
+    func testErrorTexts() {
+        XCTAssertEqual(GitHubProjectsError.folderExists("/ws/x").localizedDescription, "The folder /ws/x already exists.")
+        XCTAssertTrue(GitHubProjectsError.reservedName("worktrees").localizedDescription.contains("\"worktrees\""))
+    }
+
+    private func assertThrows(_ expected: GitHubProjectsError, _ body: () async throws -> Void,
+                              file: StaticString = #filePath, line: UInt = #line) async {
+        do {
+            try await body()
+            XCTFail("Expected \(expected)", file: file, line: line)
+        } catch {
+            XCTAssertEqual(error as? GitHubProjectsError, expected, file: file, line: line)
+        }
+    }
+}
