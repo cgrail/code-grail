@@ -17,7 +17,7 @@ struct ContentView: View {
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
-                if let path = model.selectedPath {
+                if let path = model.selectedTarget?.path {
                     WorkViewPicker(path: path)
                 }
             }
@@ -49,6 +49,9 @@ struct ContentView: View {
         .sheet(isPresented: $showsNewWorktree) {
             NewWorktreeSheet()
         }
+        .sheet(item: $model.newWorktreeRequest) { request in
+            NewWorktreeSheet(projectPath: request.projectPath, mode: request.mode)
+        }
         .sheet(isPresented: $showsCloneProject) {
             CloneProjectSheet()
         }
@@ -61,7 +64,7 @@ struct ContentView: View {
                                  command: AskClaude.command(prompt: question.prompt)) {}
         }
         .alert("Open Projects in VS Code or in the Terminal?",
-               isPresented: .constant(model.settings.defaultView == nil && model.selectedPath != nil)) {
+               isPresented: .constant(model.settings.defaultView == nil && model.selectedTarget != nil)) {
             ForEach(WorkView.openable, id: \.self) { view in
                 Button(view.title) { model.settings.defaultView = view }
             }
@@ -132,6 +135,8 @@ struct EditorArea: View {
                 Button("Clone from GitHub…") { showsCloneProject = true }
                 Button("Select Workspace Folder…") { model.chooseWorkspaceRoot() }
             }
+        } else if let project = model.selectedProject {
+            ProjectPage(project: project)
         } else if let target = model.selectedTarget,
                   model.terminals.shownView(for: target.path, default: model.settings.defaultView) == .history {
             HistoryView(path: target.path)

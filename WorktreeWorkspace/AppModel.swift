@@ -28,6 +28,8 @@ final class AppModel {
     /// The result of the last check of the tools on the Mac.
     private(set) var prerequisites: [Prerequisite] = []
     var showsPrerequisites = false
+    /// Opens the new worktree sheet for a project.
+    var newWorktreeRequest: NewWorktreeRequest?
     /// The question that a terminal asks Claude Code on the Mac.
     var claudeQuestion: ClaudeQuestion?
 

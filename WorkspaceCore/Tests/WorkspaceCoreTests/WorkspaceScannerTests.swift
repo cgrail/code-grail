@@ -93,4 +93,14 @@ final class WorkspaceScannerTests: XCTestCase {
         XCTAssertTrue(reader.isFolder(base.appendingPathComponent("visible").path))
         XCTAssertFalse(reader.isFolder(base.appendingPathComponent("file.txt").path))
     }
+
+    func testProjectSelectionDiffersFromTheMainCheckout() {
+        let project = Sample.project("project1")
+        let snapshot = WorkspaceSnapshot(rootPath: root, projects: [project])
+        let selection = WorkspaceSnapshot.selection(ofProject: project.path)
+        XCTAssertNotEqual(selection, project.mainCheckout.path)
+        XCTAssertEqual(snapshot.project(forSelection: selection), project)
+        XCTAssertNil(snapshot.target(withPath: selection))
+        XCTAssertNil(snapshot.project(forSelection: project.path))
+    }
 }

@@ -38,9 +38,16 @@ workspace/
 - The app lists the worktrees that git knows for each project.
 - New worktrees go to `worktrees/<project>-<branch>`. A `/` in the branch name becomes `-`.
 
+## Projects and worktrees
+
+Each project in the sidebar has its own row, above its main checkout and its worktrees.
+Select the project row to see its page: the worktrees and the history of the main checkout.
+The project page starts no container.
+Select the main checkout or a worktree to start VS Code and the terminal in its container.
+
 ## Add worktrees and delete projects
 
-Click the `…` button next to a project name in the sidebar, or right-click the name:
+Click the `…` button in the row of a project, or right-click the row:
 
 - **New Branch**: creates a branch from **Start from** in a new worktree.
 - **Check Out Branch**: checks out a local or remote branch in a new worktree. The app fetches first, so new remote branches show in the list.
@@ -88,7 +95,7 @@ If changes are in the way, the app tries again after the next fetch.
 2. Open `WorktreeWorkspace.xcodeproj` in Xcode.
 3. Select the scheme `WorktreeWorkspace` and run it.
 4. Select the workspace folder.
-5. Select a project or a worktree.
+5. Select the main checkout of a project or a worktree.
 
 The first start takes some minutes.
 The app installs the default Linux kernel of the `container` tool, builds the container image, and the container downloads the VS Code server once.

@@ -60,6 +60,16 @@ public struct WorkspaceSnapshot: Equatable, Sendable {
     /// Folder that holds all linked worktrees, for example `<root>/worktrees`.
     public var worktreesPath: String { rootPath + "/" + WorkspaceLayout.worktreesFolderName }
 
+    /// The sidebar selection of a project. The main checkout has the same path, so the project gets a prefix.
+    public static func selection(ofProject path: String) -> String { "project:" + path }
+
+    /// The project of a sidebar selection from `selection(ofProject:)`, else `nil`.
+    public func project(forSelection selection: String) -> Project? {
+        guard selection.hasPrefix("project:") else { return nil }
+        let path = String(selection.dropFirst("project:".count))
+        return projects.first { $0.path == path }
+    }
+
     public func target(withPath path: String) -> EditorTarget? {
         for project in projects {
             if project.mainCheckout.path == path { return project.mainCheckout }
