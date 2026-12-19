@@ -33,4 +33,15 @@ extension AppModel {
         }
         branchSyncs[target.path] = await gitSync.status(of: target)
     }
+
+    /// Fetches, then brings the branch of `target` up to date with the main branch with `action`.
+    func sync(_ target: EditorTarget, with main: String, _ action: MainSyncAction) async {
+        do {
+            try await gitSync.fetch(projectPath: target.projectPath)
+            try await gitSync.sync(target, with: main, action)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        branchSyncs[target.path] = await gitSync.status(of: target)
+    }
 }

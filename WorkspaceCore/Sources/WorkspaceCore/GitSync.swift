@@ -39,8 +39,8 @@ public struct GitSync: Sendable {
     }
 
     /// `nil` when the branch has no upstream branch or git fails.
-    public func status(of target: EditorTarget) async -> BranchSync? {
-        let arguments = HostGit.arguments(in: target.path, ["rev-list", "--left-right", "--count", "HEAD...@{upstream}"])
+    public func status(of target: EditorTarget, against other: String = "@{upstream}") async -> BranchSync? {
+        let arguments = HostGit.arguments(in: target.path, ["rev-list", "--left-right", "--count", "HEAD..." + other])
         guard let result = try? await runner.run("git", arguments), result.succeeded else { return nil }
         let counts = result.output.split(whereSeparator: \.isWhitespace).compactMap { Int($0) }
         guard counts.count == 2 else { return nil }
