@@ -1,7 +1,4 @@
 Todo
 
-- [x] create a readme and a AGENT.md with the most important repo rules
-- [x] make project overview similar to home view with only the last 3 commits of main with the option to show more and a centered layout. reuse the same view from branch/worktree
-- [x] current changed files (staged and unstaged) should appear as a list item on top of last commit where i see the diff like in a commit, but where i have the option to enter a commit message and commit the changes. i should also have the option to let claude cli generate a commit message
-- [x] when selecting something in the git commit list i can also select text which doesn't let me select the line item. don't allow text selection in commit list
-- [x] add option in diff view to enable/disable line break and show white space changes
+- [x] on Home also show last 3 projects from github where you have contributed or newly created and allow to clone them locally and start working
+- [ ] on project overview offer to create worktree based on last 3 prs which are online and not yet avaialble offline. allow to show 10 more or so with a load more button

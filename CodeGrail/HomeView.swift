@@ -2,11 +2,15 @@ import AppKit
 import SwiftUI
 import WorkspaceCore
 
-/// The start page: the newest branches and pull requests of all projects, and the last commits of each project.
+/// The start page: the newest branches and pull requests of all projects, the newest GitHub projects that are
+/// not cloned, and the last commits of each project.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var commits: [String: [Commit]] = [:]
     @State private var changes: [RecentChange] = []
+    @State private var repositories: [GitHubRepository] = []
+    @State private var cloningID: GitHubRepository.ID?
+    @State private var cloneMessage: String?
     @State private var isRefreshing = false
     /// Counts the clicks on Refresh, so that the page reads its lists again.
     @State private var reloads = 0
@@ -43,6 +47,7 @@ struct HomeView: View {
                         }
                     }
                 }
+                gitHubSection(projects: projects, now: context.date)
                 ForEach(projects) { project in
                     Section {
                         ForEach(commits[project.path] ?? []) { commit in
@@ -74,9 +79,55 @@ struct HomeView: View {
                     all += await feed.branches(of: project.path) + feed.pullRequests(of: project.path)
                 }
                 changes = HomeFeed.newest(all)
+                // Without the GitHub CLI or its sign-in, the page has no GitHub projects.
+                repositories = (try? await model.gitHub.recentRepositories()) ?? []
                 // Each project asks GitHub for its pull requests, so read less often than the history.
                 try? await Task.sleep(for: .seconds(120))
             }
+        }
+    }
+
+    /// The 3 newest GitHub projects that the account made or worked on, and that are not cloned.
+    @ViewBuilder
+    private func gitHubSection(projects: [Project], now: Date) -> some View {
+        let shown = model.workspaceRootPath.map {
+            GitHubProjects.newest(repositories, notIn: projects.map(\.path), rootPath: $0)
+        } ?? []
+        if !shown.isEmpty {
+            Section("Projects on GitHub") {
+                ForEach(shown) { repository in
+                    LabeledContent {
+                        if let pushedAt = repository.pushedAt { Text(Age.text(of: pushedAt, now: now)) }
+                        if cloningID == repository.id {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Button("Clone") { clone(repository) }
+                                .disabled(cloningID != nil)
+                                .help("Clone the project into the workspace folder and open it")
+                        }
+                    } label: {
+                        Label(repository.nameWithOwner, systemImage: repository.isPrivate ? "lock" : "book.closed")
+                        Text(cloningID == repository.id ? model.cloneLog.lastLine : repository.description ?? "")
+                            .lineLimit(1)
+                    }
+                }
+                if let cloneMessage {
+                    Text(cloneMessage).foregroundStyle(.red).textSelection(.enabled)
+                }
+            }
+        }
+    }
+
+    private func clone(_ repository: GitHubRepository) {
+        cloningID = repository.id
+        cloneMessage = nil
+        Task {
+            do {
+                try await model.cloneProject(repository)
+            } catch {
+                cloneMessage = error.localizedDescription
+            }
+            cloningID = nil
         }
     }
 

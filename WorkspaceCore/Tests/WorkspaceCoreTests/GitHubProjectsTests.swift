@@ -32,6 +32,33 @@ final class GitHubProjectsTests: XCTestCase {
         XCTAssertTrue(repositories[1].isArchived)
     }
 
+    func testRecentRepositoriesComeFromTheContributionsWithPushTimes() async throws {
+        let runner = FakeRunner()
+        runner.on(["gh", "api", "graphql"], output: """
+        [{"description":null,"isArchived":false,"isPrivate":false,"name":"kigo",\
+        "nameWithOwner":"cgrail/kigo","pushedAt":"2026-12-12T09:35:38Z"}]
+        """)
+
+        let repositories = try await GitHubProjects(runner: runner).recentRepositories()
+
+        XCTAssertEqual(repositories, [GitHubRepository(name: "kigo", nameWithOwner: "cgrail/kigo",
+                                                       pushedAt: Date(timeIntervalSince1970: 1_797_068_138))])
+        XCTAssertTrue(runner.calls[0].contains { $0.contains("includeUserRepositories: true") })
+    }
+
+    func testNewestLeavesOutClonedAndArchivedRepositories() {
+        func repository(_ name: String, day: Double, archived: Bool = false) -> GitHubRepository {
+            GitHubRepository(name: name, nameWithOwner: "me/" + name, isArchived: archived,
+                             pushedAt: Date(timeIntervalSince1970: day * 86_400))
+        }
+        let repositories = [repository("a", day: 1), repository("cloned", day: 9), repository("old", day: 8, archived: true),
+                            repository("b", day: 5), repository("c", day: 3), repository("d", day: 2)]
+
+        let newest = GitHubProjects.newest(repositories, notIn: ["/ws/cloned"], rootPath: "/ws")
+
+        XCTAssertEqual(newest.map(\.name), ["b", "c", "d"])
+    }
+
     func testFilterMatchesNameOrDescriptionWithoutCase() {
         let other = GitHubRepository(name: "notes", nameWithOwner: "cgrail/notes")
         let all = [repository, other]
