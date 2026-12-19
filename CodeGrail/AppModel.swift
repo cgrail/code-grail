@@ -81,7 +81,7 @@ final class AppModel {
     var gitSync: GitSync { GitSync(runner: runner) }
 
     /// The sidebar selection of the home page. The home page also shows when nothing else is selected.
-    static let homeSelection = "home"
+    nonisolated static let homeSelection = "home"
 
     var selectedTarget: EditorTarget? {
         selectedPath.flatMap { snapshot?.target(withPath: $0) }
