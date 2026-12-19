@@ -26,12 +26,14 @@ public struct WorkingChanges: Sendable {
     }
 
     /// The diff of `file` against the last commit. A new file shows all its lines as added.
-    public func diff(of file: ChangedFile, in path: String) async throws -> [DiffLine] {
+    /// With `ignoresWhitespace`, lines that differ only in spaces count as equal.
+    public func diff(of file: ChangedFile, in path: String, ignoresWhitespace: Bool = false) async throws -> [DiffLine] {
+        let options = GitHistory.plainDiffOptions + GitHistory.whitespaceOptions(ignoring: ignoresWhitespace)
         guard file.status == "?" else {
-            return GitDiff.parse(try await git(path, ["diff", "HEAD"] + GitHistory.plainDiffOptions
+            return GitDiff.parse(try await git(path, ["diff", "HEAD"] + options
                 + ["--"] + [file.oldPath, file.path].compactMap { $0 }))
         }
-        let arguments = HostGit.arguments(in: path, ["diff", "--no-index"] + GitHistory.plainDiffOptions
+        let arguments = HostGit.arguments(in: path, ["diff", "--no-index"] + options
             + ["--", "/dev/null", file.path])
         let result = try await runner.run("git", arguments)
         // With --no-index, git ends with 1 when the files differ.

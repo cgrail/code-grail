@@ -23,6 +23,16 @@ final class GitDiffTests: XCTestCase {
         XCTAssertEqual(Array(runner.calls[0].suffix(4)), ["abc", "--", "old.md", "new.md"])
     }
 
+    func testDiffsCanIgnoreWhitespace() async throws {
+        let runner = FakeRunner()
+        let file = ChangedFile(status: "M", path: "a.swift", oldPath: nil)
+        _ = try await GitHistory(runner: runner).diff(of: "abc", file: file, in: "/ws/p", ignoresWhitespace: true)
+        _ = try await WorkingChanges(runner: runner).diff(of: file, in: "/ws/p", ignoresWhitespace: true)
+        _ = try await GitHistory(runner: runner).diff(of: "abc", file: file, in: "/ws/p")
+
+        XCTAssertEqual(runner.calls.map { $0.contains("--ignore-all-space") }, [true, true, false])
+    }
+
     func testParsesHunksWithLineNumbers() {
         let output = """
         diff --git a/f b/f
