@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- The page of a project looks like **Home** and **Overview**. It shows the worktrees and the last 3 commits of the main checkout. **Show More** shows the last 200 commits.
 - Commits in the containers use the name of your GitHub profile, for example "Christian Grail", in place of the git name of the Mac. The GitHub CLI must be signed in to the git host from the settings. The email stays the git email of the Mac.
 - **Clone from GitHub** shows your account with the name of your profile, for example "Christian Grail (cgrail)".
 - **Network** is not a tab next to **VS Code** and **Terminal**, and not in the toolbar. Open it with **Show All** in **Overview**, or with **View > Show Network** (⇧⌘N). **Back** at the top left, or ⌘[, returns to the view before.

@@ -5,50 +5,40 @@ import WorkspaceCore
 struct ProjectPage: View {
     @Environment(AppModel.self) private var model
     let project: Project
+    @State private var commits: [Commit] = []
+    @State private var historyMessage: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(project.name).font(.largeTitle.weight(.semibold))
-                    Text(project.path).foregroundStyle(.secondary).textSelection(.enabled)
-                }
-                Spacer()
-                ForEach(NewWorktreeMode.allCases) { mode in
-                    Button(mode.menuTitle) {
-                        model.newWorktreeRequest = NewWorktreeRequest(projectPath: project.path, mode: mode)
-                    }
-                }
-            }
-            .padding(20)
-            section("Worktrees")
-            ForEach([project.mainCheckout] + project.worktrees) { target in
-                Button {
-                    model.selectedPath = target.path
-                } label: {
-                    HStack {
-                        Image(systemName: target.kind == .mainCheckout ? "folder" : "arrow.triangle.branch")
-                        Text(target.name)
-                        Text(target.branch ?? "detached").foregroundStyle(.secondary)
-                        if let sync = model.branchSyncs[target.path], !sync.label.isEmpty {
-                            Text(sync.label).monospacedDigit().foregroundStyle(.secondary)
+        Form {
+            Section {
+                LabeledContent("Folder") { Text(project.path).textSelection(.enabled) }
+                HStack {
+                    ForEach(NewWorktreeMode.allCases) { mode in
+                        Button(mode.menuTitle) {
+                            model.newWorktreeRequest = NewWorktreeRequest(projectPath: project.path, mode: mode)
                         }
-                        Spacer()
-                        Text("Open").foregroundStyle(.tint)
                     }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 20).padding(.vertical, 4)
+            } header: {
+                Text(project.name).font(.title.weight(.semibold))
             }
-            section("History of " + (project.mainCheckout.branch ?? "HEAD"))
-            HistoryView(path: project.path)
+            Section("Worktrees") {
+                ForEach([project.mainCheckout] + project.worktrees) { target in
+                    LabeledContent {
+                        Button("Open") { model.selectedPath = target.path }
+                    } label: {
+                        Label(target.name, systemImage: target.kind == .mainCheckout ? "folder" : "arrow.triangle.branch")
+                        Text([target.branch ?? "detached", model.branchSyncs[target.path]?.label ?? ""]
+                            .filter { !$0.isEmpty }.joined(separator: "  "))
+                            .monospacedDigit()
+                    }
+                }
+            }
+            // Show All would select the main checkout and start its container, so the section grows in place.
+            CommitsSection(branch: project.mainCheckout.branch, commits: commits, message: historyMessage)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .formStyle(.grouped)
         .background(.background)
-    }
-
-    private func section(_ title: String) -> some View {
-        Text(title).font(.headline).padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 6)
+        .readsHistory(of: project.path, runner: model.runner, into: $commits, message: $historyMessage)
     }
 }

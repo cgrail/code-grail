@@ -54,7 +54,8 @@ The app gets the pull requests with the GitHub CLI. Without the GitHub CLI or it
 ## Projects and worktrees
 
 Each project in the sidebar has its own row, above its main checkout and its worktrees.
-Select the project row to see its page: the worktrees and the history of the main checkout.
+Select the project row to see its page: the worktrees and the last 3 commits of the main checkout.
+**Show More** shows the last 200 commits.
 The project page starts no container.
 Select the main checkout or a worktree to start VS Code and the terminal in its container.
 The window title shows the selected project and, under it, the branch.

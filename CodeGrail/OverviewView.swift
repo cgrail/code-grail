@@ -48,17 +48,8 @@ struct OverviewView: View {
                     }
                 }
             }
-            Section {
-                if let historyMessage {
-                    Text(historyMessage).foregroundStyle(.secondary)
-                }
-                ForEach(commits.prefix(3)) { CommitRow(commit: $0) }
-            } header: {
-                HStack {
-                    Text("History of " + (target.branch ?? "HEAD"))
-                    Spacer()
-                    Button("Show All") { model.terminals.pickedViews[target.path] = .history }
-                }
+            CommitsSection(branch: target.branch, commits: commits, message: historyMessage) {
+                model.terminals.pickedViews[target.path] = .history
             }
             if session != nil, model.settings.firewallEnabled {
                 Section {
