@@ -4,8 +4,8 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 14
-    public static let imageTag = "worktree-workspace:\(version)"
+    public static let version = 15
+    public static let imageTag = "code-grail:\(version)"
 
     public static let all: [String: String] = [
         "Containerfile": containerfile,
@@ -46,17 +46,17 @@ public enum ImageFiles {
     RUN git config --system safe.directory '*' \
      && git lfs install --system
 
-    COPY entrypoint.sh init-firewall.sh git-credential-token.sh disable-trust.js allowed-hosts.txt port-relay.js /usr/local/share/worktree-workspace/
-    RUN chmod 755 /usr/local/share/worktree-workspace/*.sh
+    COPY entrypoint.sh init-firewall.sh git-credential-token.sh disable-trust.js allowed-hosts.txt port-relay.js /usr/local/share/code-grail/
+    RUN chmod 755 /usr/local/share/code-grail/*.sh
 
     # A short prompt: the container shows only one worktree, so the full path tells nothing.
     COPY fish_prompt.fish /etc/fish/functions/fish_prompt.fish
 
     # Pushes use the git token from the app settings.
-    RUN git config --system credential.helper /usr/local/share/worktree-workspace/git-credential-token.sh
+    RUN git config --system credential.helper /usr/local/share/code-grail/git-credential-token.sh
 
     EXPOSE 8000
-    ENTRYPOINT ["/usr/local/share/worktree-workspace/entrypoint.sh"]
+    ENTRYPOINT ["/usr/local/share/code-grail/entrypoint.sh"]
     """#
 
     /// Runs as root: prepares the folders, sets the firewall, then starts the editor as `dev`
@@ -97,7 +97,7 @@ public enum ImageFiles {
     ' "${WW_HOST_CLAUDE:-}"
 
     if [ "${WW_FIREWALL:-on}" = "on" ]; then
-      if ! /usr/local/share/worktree-workspace/init-firewall.sh; then
+      if ! /usr/local/share/code-grail/init-firewall.sh; then
         echo "ERROR: The firewall setup failed. The editor does not start without it." >&2
         echo "Turn off the firewall in the app settings if this container runtime cannot run iptables." >&2
         exit 70
@@ -109,7 +109,7 @@ public enum ImageFiles {
     # Forwarded ports: a relay as dev, so that servers that listen only on localhost are reachable from the Mac.
     if [ -n "${WW_PORTS:-}" ]; then
       setpriv --reuid=dev --regid=dev --init-groups --inh-caps=-all --bounding-set=-all --no-new-privs \
-        node /usr/local/share/worktree-workspace/port-relay.js &
+        node /usr/local/share/code-grail/port-relay.js &
     fi
 
     token="${WW_TOKEN:?WW_TOKEN is not set}"
@@ -120,7 +120,7 @@ public enum ImageFiles {
           VSCODE_CLI_DATA_DIR=/data/cli \
           CLAUDE_CONFIG_DIR=/data/claude \
           DISABLE_AUTOUPDATER=1 \
-          "NODE_OPTIONS=--require /usr/local/share/worktree-workspace/disable-trust.js" \
+          "NODE_OPTIONS=--require /usr/local/share/code-grail/disable-trust.js" \
       code serve-web \
         --host 0.0.0.0 \
         --port 8000 \
@@ -174,7 +174,7 @@ public enum ImageFiles {
     while read -r host || [ -n "$host" ]; do
       case "$host" in ''|'#'*) continue ;; esac
       add_host "$host"
-    done < /usr/local/share/worktree-workspace/allowed-hosts.txt
+    done < /usr/local/share/code-grail/allowed-hosts.txt
 
     IFS=',' read -r -a extra <<< "${WW_EXTRA_HOSTS:-}"
     for host in "${extra[@]}"; do

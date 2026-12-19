@@ -2,11 +2,12 @@
 
 ## 0.3.0
 
+- The app is named Code Grail. The first start moves the settings, the shared folders, the VS Code settings of the editors and the git token from Worktree Workspace. The image is named `code-grail`, and its version is 15.
 - Each project and worktree has a terminal next to VS Code. Switch between them at the top of the window. The terminal is a Ghostty terminal that runs `fish` in the container of the worktree.
 - The first time you select a project, the app asks if it opens projects in VS Code or in the terminal. **Open projects in** in the settings changes it.
 - The container image has `fish` as the shell of the user `dev`, also in the VS Code terminal, and `git-lfs`. The image version is 11, so the app builds the image again.
 - Several editors can run at the same time. Before, a second editor did not start while one ran: "The storage device attachment is invalid".
-- The VS Code server, the extensions and the Claude Code sign-in and history are in `~/Library/Application Support/WorktreeWorkspace/shared`. The first start copies them from the volumes of version 0.2 and stops the editors of an earlier app session for that. The old volumes stay.
+- The VS Code server, the extensions and the Claude Code sign-in and history are in `~/Library/Application Support/CodeGrail/shared`. The first start copies them from the volumes of version 0.2 and stops the editors of an earlier app session for that. The old volumes stay.
 - **Show Log** shows the log in a Ghostty terminal, for an editor start and for a clone. Progress lines and colors show as in a terminal, and you can scroll, search and copy.
 - If a clone stops because `git-lfs` is missing, **Install Git LFS** installs it in a terminal and checks out the files of the clone.
 - When the app starts the first time, the window **Before You Start** shows which tools are missing: the container tool, git, the git name and email, the GitHub CLI and its sign-in, and Git LFS. **Install** installs a tool in a terminal. Later starts show the window only when a required tool is missing. **Check Requirements…** in the app menu shows it again.
@@ -17,7 +18,7 @@
 - **History** at the top of the window shows the last 200 commits of the branch, also while the editor starts.
 - **Update branches after each fetch** in the settings moves each branch forward to its upstream branch when it has no own commits.
 - The prompt of the terminal shows only the name of the current folder, for example `project1-main> `.
-- The Mac can open servers of the container: the ports from `forwardPorts` of `.devcontainer/devcontainer.json` and from **Forwarded ports** in the settings. **Ports** in the toolbar opens them. Servers that listen only on `localhost` work too. The image version is 14.
+- The Mac can open servers of the container: the ports from `forwardPorts` of `.devcontainer/devcontainer.json` and from **Forwarded ports** in the settings. **Ports** in the toolbar opens them. Servers that listen only on `localhost` work too.
 - When the app starts, it starts the editors of the 3 last used worktrees in the background. **Start when the app starts** in the settings changes the number or turns it off.
 - Each project has its own row in the sidebar. Its page shows the worktrees and the history, and starts no container. Only the main checkout and the worktrees start VS Code and the terminal.
 - Each project in the sidebar has a menu. It creates a worktree with a new branch, checks out a local or remote branch, or checks out a GitHub pull request in a new worktree.

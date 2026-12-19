@@ -8,7 +8,7 @@ public final class EditorProxy: @unchecked Sendable {
     public static let standardPort: UInt16 = 47800
 
     private let requestedPort: UInt16
-    private let queue = DispatchQueue(label: "WorktreeWorkspace.EditorProxy")
+    private let queue = DispatchQueue(label: "CodeGrail.EditorProxy")
     private let lock = NSLock()
     private var routes: [String: UInt16] = [:]
     private var listener: NWListener?

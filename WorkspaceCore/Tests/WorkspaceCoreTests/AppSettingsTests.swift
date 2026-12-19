@@ -76,6 +76,6 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testStandardStoreIsInApplicationSupport() {
-        XCTAssertTrue(SettingsStore.standard().fileURL.path.hasSuffix("WorktreeWorkspace/settings.json"))
+        XCTAssertTrue(SettingsStore.standard().fileURL.path.hasSuffix("CodeGrail/settings.json"))
     }
 }
