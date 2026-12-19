@@ -152,6 +152,9 @@ struct EditorArea: View {
         } else if let target = model.selectedTarget,
                   model.terminals.shownView(for: target.path, default: model.settings.defaultView) == .history {
             HistoryView(path: target.path)
+        } else if let target = model.selectedTarget,
+                  model.terminals.shownView(for: target.path, default: model.settings.defaultView) == .overview {
+            OverviewView(target: target)
         } else if let target = model.selectedTarget {
             let session = model.sessions[target.path]
             switch session?.state {

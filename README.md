@@ -117,8 +117,8 @@ Claude Code must be installed on the Mac. The window **Before You Start** can in
 
 ## VS Code and the terminal
 
-At the top of the window, switch between **VS Code**, **Terminal**, **History** and **Network**.
-Both run in the container of the selected project or worktree.
+At the top of the window, switch between **Overview**, **VS Code**, **Terminal**, **History** and **Network**.
+VS Code and the terminal run in the container of the selected project or worktree.
 
 - The terminal is a Ghostty terminal. It uses your Ghostty settings from `~/.config/ghostty/config`, for example the font and the theme.
 - The terminal runs `fish` as the user `dev` in the folder of the worktree. `claude` and `git-lfs` are installed.
@@ -139,6 +139,12 @@ The Mac can reach servers in the container, for example a web app on port 3000.
 The server can listen only on `localhost`: a relay in the container forwards to it.
 If another program on the Mac uses the port, the app selects a free port. The **Ports** menu shows it.
 `forwardPorts` entries of other containers, such as `db:5432`, stay out.
+
+## See the overview of a worktree
+
+Switch to **Overview** at the top of the window.
+The overview shows the branch, the commits behind and ahead of the upstream branch, the folder, the status of the container and the forwarded ports.
+**Open VS Code** and **Open Terminal** switch to that view. **Restart** starts the container again.
 
 ## See the git history
 
