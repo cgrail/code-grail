@@ -32,7 +32,8 @@ struct OverviewView: View {
                         .help("Read the projects and worktrees again, and fetch all projects")
                 }
             }
-            if let mainStatus, mainStatus.main != "origin/" + (target.branch ?? "") {
+            // Also for the main branch itself: its local commits can differ from those of origin.
+            if let mainStatus {
                 mainSection(mainStatus)
             }
             Section("Container") {
