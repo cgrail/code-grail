@@ -22,7 +22,7 @@ struct NetworkView: View {
                     Table(connections) {
                         TableColumn("Time") { connection in
                             if let lastSeen = connection.lastSeen {
-                                Text(lastSeen < context.date.addingTimeInterval(-60) ? lastSeen.formatted(.relative(presentation: .named)) : "just now")
+                                Text(Age.text(of: lastSeen, now: context.date))
                                     .help(lastSeen.formatted(date: .abbreviated, time: .standard))
                             }
                         }

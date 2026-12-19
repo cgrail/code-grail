@@ -149,7 +149,7 @@ struct EditorArea: View {
                 EmptyView()
             }
         } else {
-            ContentUnavailableView("Select a Project or Worktree", systemImage: "sidebar.left")
+            HomeView()
         }
     }
 }

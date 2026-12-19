@@ -23,11 +23,11 @@ public struct GitHistory: Sendable {
         self.runner = runner
     }
 
-    /// The last `limit` commits of HEAD in `path`, the newest first.
-    public func commits(in path: String, limit: Int = 200) async throws -> [Commit] {
+    /// The last `limit` commits of `revision` in `path`, the newest first.
+    public func commits(in path: String, limit: Int = 200, of revision: String = "HEAD") async throws -> [Commit] {
         let format = ["%H", "%h", "%an", "%at", "%s", "%D"].joined(separator: Self.separator)
         let result = try await runner.runChecked("git", HostGit.arguments(in: path, [
-            "log", "--max-count=\(limit)", "--format=" + format]))
+            "log", "--max-count=\(limit)", "--format=" + format, revision]))
         return Self.parse(result.output)
     }
 
