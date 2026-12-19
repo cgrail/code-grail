@@ -48,9 +48,8 @@ struct NetworkView: View {
         .background(.background)
         .task(id: path) {
             while !Task.isCancelled {
-                if let name = model.sessions[path]?.containerName,
-                   let output = await model.containers.output(containerName: name) {
-                    connections = NetworkLog.connections(in: output)
+                if let latest = await model.connections(path: path) {
+                    connections = latest
                     for address in Set(connections.filter { $0.host == nil }.map(\.address)) where owners[address] == nil {
                         owners[address] = await AddressOwner.lookUp(address) ?? ""
                     }
@@ -58,5 +57,14 @@ struct NetworkView: View {
                 try? await Task.sleep(for: .seconds(3))
             }
         }
+    }
+}
+
+extension AppModel {
+    /// The connections of the container of `path`, the most recent first, or `nil` while it has no container.
+    func connections(path: String) async -> [NetworkConnection]? {
+        guard let name = sessions[path]?.containerName,
+              let output = await containers.output(containerName: name) else { return nil }
+        return NetworkLog.connections(in: output)
     }
 }

@@ -5,7 +5,6 @@ public enum WorkView: String, Codable, CaseIterable, Sendable {
     case overview
     case editor
     case terminal
-    case history
     case network
 
     /// The views that a project can open in. The others are for a look at the container.
@@ -16,7 +15,6 @@ public enum WorkView: String, Codable, CaseIterable, Sendable {
         case .overview: return "Overview"
         case .editor: return "VS Code"
         case .terminal: return "Terminal"
-        case .history: return "History"
         case .network: return "Network"
         }
     }
