@@ -85,8 +85,9 @@ The first start takes some minutes.
 The app installs the default Linux kernel of the `container` tool, builds the container image, and the container downloads the VS Code server once.
 If the `container` tool is not installed, the editor area shows a link to its download page.
 
-While an editor starts, the editor area shows the step and the time since the start.
-Click **Show Log** to see the output of the commands and of the container while they run, in a Ghostty terminal.
+While an editor starts, the editor area shows all steps of the start, the time since the start and the last line of output.
+A small Ghostty terminal under the steps shows the output of the commands and of the container while they run.
+Click **Make Log Large** to show the log in the full editor area. Click **Make Log Small** to show the steps again.
 Click **Copy Log** to copy it, for example for a bug report.
 If a start fails, the log stays open. If the container stopped, the log shows its output and its boot log.
 
