@@ -32,14 +32,17 @@ struct ContainerSection: View {
                 }
                 Button(session == nil ? "Start" : "Restart") { model.restartEditor(for: target) }
             }
-            if let name = session?.containerName, let samples = model.usage.samples[name], let stats = samples.last {
+            // The row shows as soon as the container has a session; the first stats come some seconds later.
+            if let name = session?.containerName {
+                let samples = model.usage.samples[name] ?? []
+                let stats = samples.last
                 HStack(alignment: .top, spacing: 16) {
-                    graph(stats.cpu.formatted(.percent.precision(.fractionLength(0...1))) + " CPU",
+                    graph(stats.map { $0.cpu.formatted(.percent.precision(.fractionLength(0...1))) + " CPU" },
                           values: samples.map(\.cpu), maximum: max(samples.map(\.cpu).max() ?? 0, 0.1))
                         .help("CPU use in the last minutes, where 100% is one full CPU")
-                    graph(stats.memoryBytes.formatted(.byteCount(style: .memory)) + " of "
-                          + stats.memoryLimitBytes.formatted(.byteCount(style: .memory)),
-                          values: samples.map { Double($0.memoryBytes) }, maximum: Double(max(stats.memoryLimitBytes, 1)))
+                    graph(stats.map { $0.memoryBytes.formatted(.byteCount(style: .memory)) + " of "
+                          + $0.memoryLimitBytes.formatted(.byteCount(style: .memory)) },
+                          values: samples.map { Double($0.memoryBytes) }, maximum: Double(max(stats?.memoryLimitBytes ?? 1, 1)))
                         .help("Memory use in the last minutes")
                     VStack(alignment: .leading, spacing: 6) {
                         let today = model.usage.today[name] ?? ContainerUsage.Traffic()
@@ -60,10 +63,10 @@ struct ContainerSection: View {
         }
     }
 
-    /// A value with a small area graph of its recent samples, from 0 to `maximum`.
-    private func graph(_ title: String, values: [Double], maximum: Double) -> some View {
+    /// A value with a small area graph of its recent samples, from 0 to `maximum`. A `nil` title shows "Loading…".
+    private func graph(_ title: String?, values: [Double], maximum: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title)
+            Text(title ?? "Loading…")
             Chart(Array(values.enumerated()), id: \.offset) { sample in
                 // The newest sample is at the right edge.
                 AreaMark(x: .value("Sample", ContainerUsage.sampleCount - values.count + sample.offset), y: .value("Use", sample.element))
