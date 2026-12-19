@@ -21,7 +21,7 @@ To check again, select **Code Grail > Check Requirements…**.
 
 ## Workspace layout
 
-Select one workspace folder. The app expects this layout:
+Select one workspace folder. To select another folder later, open **Code Grail > Settings**. The app expects this layout:
 
 ```
 workspace/
@@ -54,7 +54,7 @@ Click the `…` button in the row of a project, or right-click the row:
 - **Check Out Pull Request**: fetches a GitHub pull request from `origin` to the branch `pr-<number>` and checks it out in a new worktree. This branch has no upstream branch, so **Update Branch** does not work for it.
 - **Delete Project**: stops the editors of the project and moves the project folder and its worktrees to the Trash.
 
-The **New Worktree** button in the toolbar opens the same window.
+The same buttons are on the page of the project.
 
 ## Clone projects from GitHub
 

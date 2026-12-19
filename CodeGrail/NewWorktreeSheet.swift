@@ -38,7 +38,7 @@ struct NewWorktreeSheet: View {
     @State private var isWorking = false
     @State private var message: String?
 
-    init(projectPath: String = "", mode: NewWorktreeMode = .newBranch) {
+    init(projectPath: String, mode: NewWorktreeMode) {
         _projectPath = State(initialValue: projectPath)
         _mode = State(initialValue: mode)
     }
