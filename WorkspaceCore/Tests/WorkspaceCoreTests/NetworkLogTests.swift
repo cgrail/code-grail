@@ -18,6 +18,14 @@ final class NetworkLogTests: XCTestCase {
         ])
     }
 
+    func testReadsTheTimeOfTheLastConnection() {
+        let output = """
+            2026-12-19T10:22:33,123456+00:00 ww-net block IN= OUT=eth0 DST=93.184.215.14 DPT=443
+            2026-12-19T10:25:00,000001+00:00 ww-net block IN= OUT=eth0 DST=93.184.215.14 DPT=443
+            """
+        XCTAssertEqual(NetworkLog.connections(in: output).first?.lastSeen, Date(timeIntervalSince1970: 1_797_675_900))
+    }
+
     func testStartLogLeavesOutTheNetworkLog() async {
         let runner = FakeRunner()
         runner.on(["container", "logs"], output: "ww-net host 1.2.3.4 a.example\nFirewall is active.\n")

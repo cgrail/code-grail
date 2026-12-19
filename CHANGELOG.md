@@ -2,6 +2,9 @@
 
 ## 0.3.0
 
+- **Network** shows the time of the last connection of each host, for example "just now" or "5 minutes ago". The newest connections are at the top. Hold the pointer over the time to see the exact time.
+- **Network** shows the host name also for blocked addresses, for example `mobile.events.data.microsoft.com` in place of `20.184.175.20`. The container keeps a small DNS cache that logs the name of each address.
+- **About** in **Network** tells what a known host is, and if the container needs it. For example: "VS Code usage data (telemetry). Not needed. Blocking it is fine." The image version is 17, so the app builds the image again.
 - **Overview** at the top of the window, in front of **VS Code** and **Terminal**, shows the branch, the folder, the status of the container and the forwarded ports of the worktree. Its buttons open VS Code or the terminal, and start the container again.
 - The app reloads an editor that was hidden for 15 minutes, so that it uses the newest VS Code server and the updated extensions. A Claude Code session in the VS Code panel of that editor starts again.
 - If the VS Code server shows its download page after a reload, the editor loads again until VS Code is there.
