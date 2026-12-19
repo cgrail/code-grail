@@ -12,6 +12,7 @@
 - Each project in the sidebar has a menu. It creates a worktree with a new branch, checks out a local or remote branch, or checks out a GitHub pull request in a new worktree.
 - **Delete Project** in the project menu stops the editors of the project and moves the project and its worktrees to the Trash.
 - While an editor starts, the editor area shows all steps with a check mark for each finished step, and a small live log. **Make Log Large** shows the log in the full editor area.
+- While the VS Code server downloads, the editor area shows the start steps and the log. Before, it showed a plain page of the server with no status, and the sidebar showed the editor as running.
 
 ## 0.2.0
 

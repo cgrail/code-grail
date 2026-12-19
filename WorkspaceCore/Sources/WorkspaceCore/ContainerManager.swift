@@ -20,6 +20,14 @@ public enum EditorWait: Equatable, Sendable {
     case timedOut
 }
 
+extension EditorWait {
+    /// Tells if an answer of the editor address is the editor. While `code serve-web` downloads
+    /// the VS Code server, it answers with status 200 and a short page that only says so.
+    public static func isEditorPage(status: Int, body: String) -> Bool {
+        status < 500 && !body.contains("Code Server is downloading")
+    }
+}
+
 /// Controls editor containers with the `container` tool of Apple.
 public actor ContainerManager {
     public static let tool = "container"

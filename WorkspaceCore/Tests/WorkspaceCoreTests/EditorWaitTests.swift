@@ -75,6 +75,12 @@ final class EditorWaitTests: XCTestCase {
         let result = await wait(FakeRunner(), timeout: 0)
         XCTAssertEqual(result, .timedOut)
     }
+    func testDownloadPageIsNotTheEditor() {
+        let downloading = "The latest version of the Visual Studio Code Server is downloading, please wait a moment..."
+        XCTAssertFalse(EditorWait.isEditorPage(status: 200, body: downloading))
+        XCTAssertFalse(EditorWait.isEditorPage(status: 502, body: ""))
+        XCTAssertTrue(EditorWait.isEditorPage(status: 200, body: "<!DOCTYPE html><html>workbench</html>"))
+    }
 }
 
 final class ContainerRunStateTests: XCTestCase {
