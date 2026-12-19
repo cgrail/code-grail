@@ -54,7 +54,6 @@ struct CommitRow: View {
             .foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
-        .textSelection(.enabled)
         // The commit id is a detail, so it shows only on hover and in the context menu.
         .help("Commit \(commit.shortHash)")
         .contextMenu {
