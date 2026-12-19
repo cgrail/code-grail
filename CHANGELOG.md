@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Assistant in VS Code** in the settings picks Claude Code or Copilot. Claude Code, the default, turns off the chat and the AI features that VS Code has built in. The image version is 22, so the app builds the image again.
 - **GitHub** at the top of the window, after **Git**, shows the pull request of the branch, or else its branch page, in the window. **View > Show GitHub** (⇧⌘H) also opens it.
 - In the terminal, `ls` shows one entry per line, sizes like `4.0K`, and `/` after folders, like `ls -1hF`. The image version is 21, so the app builds the image again.
 - The page of a project lists the 3 newest open pull requests that have no worktree yet. **Check Out** opens one in a new worktree. **Load More** shows 10 more.

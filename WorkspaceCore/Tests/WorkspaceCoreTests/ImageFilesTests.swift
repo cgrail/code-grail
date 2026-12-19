@@ -30,6 +30,13 @@ final class ImageFilesTests: XCTestCase {
         XCTAssertTrue(ImageFiles.fishPrompt.contains("path basename $PWD"))
     }
 
+    func testEntrypointSetsTheAIFeaturesInTheMachineSettings() {
+        XCTAssertEqual(ImageFiles.all["machine-settings.js"], ImageFiles.machineSettings)
+        XCTAssertTrue(ImageFiles.containerfile.contains(" machine-settings.js /usr/local/share/code-grail/"))
+        XCTAssertTrue(ImageFiles.entrypoint.contains(#"node /usr/local/share/code-grail/machine-settings.js "${WW_AI_FEATURES:-on}""#))
+        XCTAssertTrue(ImageFiles.machineSettings.contains(#"settings["chat.disableAIFeatures"] = true"#))
+    }
+
     func testLsListsOneEntryPerLineWithSizesAndMarks() {
         XCTAssertEqual(ImageFiles.all["ls.fish"], ImageFiles.fishLs)
         XCTAssertTrue(ImageFiles.fishLs.contains("command ls --color=auto -1hF $argv"))

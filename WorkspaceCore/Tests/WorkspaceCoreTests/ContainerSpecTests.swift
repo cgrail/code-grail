@@ -62,6 +62,13 @@ final class ContainerSpecTests: XCTestCase {
         XCTAssertTrue(values(after: "--env", in: args).contains("WW_FIREWALL=off"))
     }
 
+    func testClaudeCodeTurnsOffTheAIFeaturesOfVSCode() {
+        var settings = AppSettings.defaults
+        XCTAssertTrue(values(after: "--env", in: spec(worktree, settings: settings).runArguments).contains("WW_AI_FEATURES=off"))
+        settings.editorAssistant = .copilot
+        XCTAssertTrue(values(after: "--env", in: spec(worktree, settings: settings).runArguments).contains("WW_AI_FEATURES=on"))
+    }
+
     func testEnvironment() {
         var settings = AppSettings.defaults
         settings.extraAllowedHosts = ["registry.npmjs.org", "pypi.org"]
