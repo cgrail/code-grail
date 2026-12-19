@@ -10,6 +10,9 @@ struct OverviewView: View {
     @State private var connections: [NetworkConnection] = []
     @State private var commits: [Commit] = []
     @State private var historyMessage: String?
+    @State private var mainStatus: MainStatus?
+    @State private var isSyncing = false
+    @State private var confirmsReset = false
 
     var body: some View {
         let session = model.sessions[target.path]
@@ -22,6 +25,9 @@ struct OverviewView: View {
                 LabeledContent("Folder") { Text(target.path).textSelection(.enabled) }
             } header: {
                 Text(target.name).font(.title.weight(.semibold))
+            }
+            if let mainStatus, mainStatus.main != "origin/" + (target.branch ?? "") {
+                mainSection(mainStatus)
             }
             Section("Container") {
                 LabeledContent("Status", value: statusText(session?.state))
@@ -82,10 +88,54 @@ struct OverviewView: View {
         .background(.background)
         .readsHistory(of: target.path, runner: model.runner, into: $commits, message: $historyMessage)
         .task(id: target.path) {
+            // The container can commit or change files at any time.
+            while !Task.isCancelled {
+                if !isSyncing { mainStatus = await model.gitSync.mainStatus(of: target) }
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
+        .task(id: target.path) {
             while !Task.isCancelled {
                 connections = await model.connections(path: target.path) ?? []
                 try? await Task.sleep(for: .seconds(3))
             }
+        }
+    }
+
+    private func mainSection(_ status: MainStatus) -> some View {
+        Section("Main Branch") {
+            LabeledContent(status.main) {
+                Text(status.sync.label.isEmpty ? "Up to date" : status.sync.label).monospacedDigit()
+            }
+            if status.hasChanges {
+                Text("The worktree has changes that are not committed. Commit them to update the branch.")
+                    .foregroundStyle(.secondary)
+            }
+            if !status.actions.isEmpty {
+                HStack {
+                    ForEach(status.actions, id: \.self) { action in
+                        Button(action.title(main: status.main)) {
+                            if action == .reset { confirmsReset = true } else { run(action, main: status.main) }
+                        }
+                    }
+                    if isSyncing { ProgressView().controlSize(.small) }
+                }
+                .disabled(isSyncing)
+            }
+        }
+        .confirmationDialog("Reset \(target.branch ?? "the branch") to \(status.main)?", isPresented: $confirmsReset) {
+            Button("Reset", role: .destructive) { run(.reset, main: status.main) }
+        } message: {
+            Text("The branch loses its \(status.sync.ahead) own commits. Commits that you pushed stay on the remote.")
+        }
+    }
+
+    private func run(_ action: MainSyncAction, main: String) {
+        isSyncing = true
+        Task {
+            await model.sync(target, with: main, action)
+            mainStatus = await model.gitSync.mainStatus(of: target)
+            isSyncing = false
         }
     }
 

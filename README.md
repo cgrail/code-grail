@@ -148,6 +148,16 @@ The overview shows the branch, the commits behind and ahead of the upstream bran
 
 The overview also shows the last 3 network connections of the container. **Show All** switches to **Network**.
 
+**Main Branch** in the overview compares the branch with the default branch of `origin`, for example `origin/main`.
+The app fetches first. Then:
+
+- If the branch has no own commits, **Update to origin/main** moves it forward.
+- If the branch has own commits, **Rebase on origin/main** or **Merge origin/main** brings in the new commits of the main branch.
+- **Reset to origin/main** moves the branch to the main branch. The own commits leave the branch. Pushed commits stay on the remote.
+
+If the worktree has changes that are not committed, the buttons do not show.
+If a rebase or a merge stops on a conflict, the app undoes it and shows the error. Then rebase or merge in the terminal.
+
 ## See the git history
 
 The history is at the bottom of **Overview**.
@@ -232,7 +242,7 @@ Shared between all containers: the VS Code server download, the extensions and t
 They are in `~/Library/Application Support/CodeGrail/shared` on the Mac, so that several containers can use them at the same time.
 A container can change the Claude Code settings of the other containers.
 
-The app runs git on the Mac only to list, add and remove worktrees, and to fetch and update branches.
+The app runs git on the Mac only to list, add and remove worktrees, and to fetch, update, rebase, merge and reset branches.
 For these commands, the app turns off git hooks, because a container can change the hooks in the `.git` folder.
 
 ## Push from the containers

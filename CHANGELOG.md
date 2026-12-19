@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Main Branch** in **Overview** compares the branch with `origin/main` and brings it up to date: update, rebase, merge or reset. If a rebase or a merge stops on a conflict, the app undoes it.
 - **Overview** shows the git history of the branch and the last 3 network connections of the container. **Show All** opens **Network** with all connections. The **History** tab is gone.
 - **Network** shows the time of the last connection of each host, for example "just now" or "5 minutes ago". The newest connections are at the top. Hold the pointer over the time to see the exact time.
 - **Network** shows the host name also for blocked addresses, for example `mobile.events.data.microsoft.com` in place of `20.184.175.20`. The container keeps a small DNS cache that logs the name of each address.
