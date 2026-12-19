@@ -24,14 +24,15 @@ enum LogFile {
 /// as a terminal does.
 struct LogTerminal: View {
     let path: String
-    var height: CGFloat = 300
+    /// `nil` fills the space that the view gets.
+    var height: CGFloat? = 300
     @State private var terminal: TerminalSurfaceView?
 
     var body: some View {
         ZStack {
             if let terminal { KeptAliveView(view: terminal) }
         }
-        .frame(maxWidth: 820)
+        .frame(maxWidth: height == nil ? .infinity : 820, maxHeight: height == nil ? .infinity : nil)
         .frame(height: height)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .task(id: path) {

@@ -2,32 +2,85 @@ import AppKit
 import SwiftUI
 import WorkspaceCore
 
-/// Shows the step of a start, the time since the start and, on request, the log.
+/// Shows the steps of a start and a small live log. The log can fill the editor area.
 struct StartingView: View {
     let step: StartStep
     let session: EditorSession
-    @AppStorage("showsStartLog") private var showsLog = false
+    @AppStorage("expandsStartLog") private var isExpanded = false
 
     var body: some View {
-        VStack(spacing: 10) {
-            ProgressView()
-            Text(step.label).font(.headline)
-            if !step.detail.isEmpty {
-                Text(step.detail).foregroundStyle(.secondary)
+        VStack(spacing: 16) {
+            if !isExpanded {
+                Spacer(minLength: 0)
+                Image(systemName: "shippingbox")
+                    .font(.system(size: 44))
+                    .foregroundStyle(.tint)
+                    .symbolEffect(.pulse)
+                Text("Setting Up the Container").font(.title2.weight(.semibold))
+                StartStepList(current: step)
             }
-            TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
-                Text("Time: " + StartLog.elapsedText(seconds: context.date.timeIntervalSince(session.startedAt)))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                if isExpanded { Text(step.label).font(.headline) }
+                TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
+                    Text(StartLog.elapsedText(seconds: context.date.timeIntervalSince(session.startedAt)))
+                        .monospacedDigit()
+                }
+                Text(session.log.lastLine)
+                    .font(.caption.monospaced())
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer()
+                CopyLogButton(log: session.log.text)
+                Button {
+                    isExpanded.toggle()
+                } label: {
+                    Label(isExpanded ? "Make Log Small" : "Make Log Large",
+                          systemImage: isExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                }
             }
-            LogControls(log: session.log.text, showsLog: $showsLog)
-            if showsLog {
-                LogTerminal(path: session.logPath)
-            }
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: isExpanded ? .infinity : 820)
+            // The same LogTerminal in both sizes, so that its terminal does not start again.
+            LogTerminal(path: session.logPath, height: isExpanded ? nil : 160)
+                .opacity(isExpanded ? 1 : 0.85)
+            if !isExpanded { Spacer(minLength: 0) }
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
+        .animation(.smooth, value: isExpanded)
+        .animation(.smooth, value: step)
+    }
+}
+
+/// All steps of a start: done steps get a check mark, the next steps are dim.
+private struct StartStepList: View {
+    let current: StartStep
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(StartStep.allCases, id: \.self) { step in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    ZStack {
+                        if step == current {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: step.rawValue < current.rawValue ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(step.rawValue < current.rawValue ? .green : .secondary)
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                    .frame(width: 18)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(step.title).fontWeight(step == current ? .semibold : .regular)
+                        if step == current, !step.detail.isEmpty {
+                            Text(step.detail).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .opacity(step.rawValue > current.rawValue ? 0.45 : 1)
+            }
+        }
     }
 }
 
@@ -66,7 +119,7 @@ struct LogControls: View {
     }
 }
 
-private struct CopyLogButton: View {
+struct CopyLogButton: View {
     let log: String
 
     var body: some View {

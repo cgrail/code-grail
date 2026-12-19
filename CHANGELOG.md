@@ -11,6 +11,7 @@
 - If a clone stops because `git-lfs` is missing, **Install Git LFS** installs it in a terminal and checks out the files of the clone.
 - Each project in the sidebar has a menu. It creates a worktree with a new branch, checks out a local or remote branch, or checks out a GitHub pull request in a new worktree.
 - **Delete Project** in the project menu stops the editors of the project and moves the project and its worktrees to the Trash.
+- While an editor starts, the editor area shows all steps with a check mark for each finished step, and a small live log. **Make Log Large** shows the log in the full editor area.
 
 ## 0.2.0
 
