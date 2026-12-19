@@ -13,6 +13,7 @@ struct DiffView: View {
     /// The view that reads the diff also reads this setting, because git leaves out the whitespace changes.
     static let whitespaceKey = "showsWhitespaceChanges"
     @AppStorage(DiffView.whitespaceKey) private var showsWhitespace = true
+    @State private var sync = ScrollSync()
     /// The width of one character of the diff font.
     private static let characterWidth = ("M" as NSString).size(withAttributes: [.font: NSFont.monospacedSystemFont(
         ofSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .regular)]).width
@@ -57,14 +58,23 @@ struct DiffView: View {
                 : "The file is binary, empty, or only its mode or whitespace changed."))
         } else if let lines {
             GeometryReader { proxy in
-                ScrollView(wraps ? .vertical : [.vertical, .horizontal]) {
-                    rows(lines, width: wraps ? nil : textWidth(lines, viewWidth: proxy.size.width))
-                        .font(.system(.callout, design: .monospaced))
-                        .textSelection(.enabled)
-                        .background { if !wraps { VisibleScrollBars() } }
+                if wraps {
+                    ScrollView { styled(rows(lines, width: nil)) }
+                } else if splits {
+                    let rows = GitDiff.splitRows(lines)
+                    let width = textWidth(lines, viewWidth: proxy.size.width)
+                    HStack(spacing: 0) {
+                        column(rows, \.left, number: \.oldNumber, width: width)
+                            .scrollIndicators(.hidden, axes: .vertical)
+                        Divider()
+                        column(rows, \.right, number: \.newNumber, width: width)
+                    }
+                } else {
+                    ScrollView([.vertical, .horizontal]) {
+                        styled(rows(lines, width: textWidth(lines, viewWidth: proxy.size.width)))
+                            .background(VisibleScrollBars())
+                    }
                 }
-                // A new scroll view when the option changes, so that wrapped lines get the usual scroll bars again.
-                .id(wraps)
             }
         } else if !title.isEmpty {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -75,13 +85,33 @@ struct DiffView: View {
 }
 
 extension DiffView {
-    /// `textWidth` is the width of each text column when lines do not wrap, else `nil`.
+    private func styled(_ rows: some View) -> some View {
+        rows.font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+    }
+
+    /// One side of the split diff when lines do not wrap. It scrolls to the side on its own,
+    /// and up and down with the other side.
+    private func column(_ rows: [SplitRow], _ side: KeyPath<SplitRow, DiffLine?>, number: KeyPath<DiffLine, Int?>,
+                        width: CGFloat) -> some View {
+        ScrollView([.vertical, .horizontal]) {
+            styled(LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    let line = row[keyPath: side]
+                    DiffLineRow(line: line, numbers: [line?[keyPath: number]], textWidth: width)
+                }
+            })
+            .background(VisibleScrollBars(sync: sync))
+        }
+    }
+
+    /// The rows of the unified diff, or of the split diff when lines wrap.
+    /// `textWidth` is the width of the text when lines do not wrap, else `nil`.
     private func rows(_ lines: [DiffLine], width textWidth: CGFloat?) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             if splits {
                 ForEach(Array(GitDiff.splitRows(lines).enumerated()), id: \.offset) { _, row in
                     if let hunk = row.left, hunk.kind == .hunk {
-                        DiffLineRow(line: hunk, numbers: [nil], textWidth: textWidth.map { 2 * $0 + DiffLineRow.gutter(1) + 1 })
+                        DiffLineRow(line: hunk, numbers: [nil], textWidth: textWidth)
                     } else {
                         HStack(spacing: 0) {
                             DiffLineRow(line: row.left, numbers: [row.left?.oldNumber], textWidth: textWidth)
@@ -98,31 +128,15 @@ extension DiffView {
         }
     }
 
-    /// The longest line, or the free space of the view if it is wider. All rows then have the same width.
+    /// The longest line, or the free space of a column if it is wider. All rows then have the same width.
     // shortcut: counts a tab as 8 characters and each character as one font width. Measure the text if wide characters look cut.
     private func textWidth(_ lines: [DiffLine], viewWidth: CGFloat) -> CGFloat {
         let longest = lines.lazy.filter { $0.kind != .hunk }
             .map { $0.text.count + $0.text.filter { $0 == "\t" }.count * 7 }.max() ?? 0
         let columns: CGFloat = splits ? 2 : 1
-        let free = (viewWidth - (splits ? 1 : 0)) / columns - DiffLineRow.gutter(splits ? 1 : 2)
+        let scrollBar = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+        let free = (viewWidth - scrollBar - (splits ? 1 : 0)) / columns - DiffLineRow.gutter(splits ? 1 : 2)
         return max(CGFloat(longest) * Self.characterWidth + 8, free)
-    }
-}
-
-/// Keeps the scroll bars of the scroll view around it visible, so that the reader sees that long lines go on.
-/// Overlay scroll bars of macOS show only while the view scrolls.
-// shortcut: reaches into the AppKit scroll view of SwiftUI. Use a SwiftUI option if one can force scroll bars on macOS.
-private struct VisibleScrollBars: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { Probe() }
-    func updateNSView(_ nsView: NSView, context: Context) {}
-
-    final class Probe: NSView {
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard let scrollView = enclosingScrollView else { return }
-            scrollView.scrollerStyle = .legacy
-            scrollView.autohidesScrollers = false
-        }
     }
 }
 
@@ -145,7 +159,8 @@ private struct DiffLineRow: View {
                     .foregroundStyle(.secondary)
             }
             Text(marker).frame(width: 14)
-            Text(line?.text ?? "")
+            // A space keeps the height of an empty line, so that the columns of the split diff stay level.
+            Text(line.map { $0.text.isEmpty ? " " : $0.text } ?? " ")
                 .foregroundStyle(line?.kind == .hunk ? .secondary : .primary)
                 .fixedSize(horizontal: textWidth != nil, vertical: false)
                 .frame(width: textWidth, alignment: .leading)

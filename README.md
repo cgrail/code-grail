@@ -189,7 +189,7 @@ Select a commit to see the files that it changed. Select a file to see its diff.
 **Unified** shows the old and new lines in one column. **Split** shows the old lines on the left and the new lines on the right.
 The `…` menu next to them has two options:
 
-- **Wrap Lines**: long lines wrap. Turn it off to scroll long lines to the side.
+- **Wrap Lines**: long lines wrap. Turn it off to scroll long lines to the side. In **Split**, each side scrolls to the side on its own.
 - **Show Whitespace Changes**: turn it off to hide lines that changed only in spaces or tabs.
 
 The app keeps your choices.
