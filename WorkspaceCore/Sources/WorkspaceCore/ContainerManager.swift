@@ -34,7 +34,7 @@ public actor ContainerManager {
     /// The releases page with the signed installer package of the `container` tool.
     public static let downloadURL = URL(string: "https://github.com/apple/container/releases")!
 
-    private let runner: CommandRunner
+    let runner: CommandRunner
     private let buildFolder: URL
     private let sharedFolders: SharedFolders
     /// The first preparation. Later editors wait for it and do not build the image again.

@@ -36,28 +36,8 @@ struct OverviewView: View {
             if let mainStatus {
                 mainSection(mainStatus)
             }
-            Section("Container") {
-                LabeledContent("Status", value: statusText(session?.state))
-                if let session {
-                    LabeledContent("Name") { Text(session.containerName).textSelection(.enabled) }
-                }
-                HStack {
-                    ForEach(WorkView.openable, id: \.self) { view in
-                        Button { model.terminals.pickedViews[target.path] = view } label: {
-                            if view == .editor {
-                                // The brand rules of VS Code allow its blue icon, unchanged, with the words "Open in VS Code".
-                                Label { Text("Open in VS Code") } icon: {
-                                    Image("VSCodeIcon").resizable().scaledToFit().frame(width: 14, height: 14)
-                                }
-                            } else {
-                                Text("Open \(view.title)")
-                            }
-                        }
-                    }
-                    Spacer()
-                    Button(session == nil ? "Start" : "Restart") { model.restartEditor(for: target) }
-                }
-            }
+            ContainerSection(target: target,
+                             blocked: model.settings.firewallEnabled ? connections.filter { !$0.isAllowed }.reduce(0) { $0 + $1.count } : nil)
             if let ports = session?.ports, !ports.isEmpty {
                 Section("Ports") {
                     ForEach(ports) { port in
@@ -193,16 +173,6 @@ struct OverviewView: View {
             await model.sync(target, with: main, action)
             mainStatus = await model.gitSync.mainStatus(of: target)
             isSyncing = false
-        }
-    }
-
-    private func statusText(_ state: EditorState?) -> String {
-        switch state {
-        case .starting(let step): return step.label
-        case .running: return "Running"
-        case .failed(let message): return "Failed: " + message
-        case .missingContainerTool: return "The container tool is missing"
-        case nil: return "Stopped"
         }
     }
 }
