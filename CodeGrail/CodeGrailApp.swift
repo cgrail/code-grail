@@ -23,7 +23,7 @@ struct CodeGrailApp: App {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .toolbar) {
                 Button("Show Network") {
-                    if let path = model.selectedTarget?.path { model.terminals.pickedViews[path] = .network }
+                    if let path = model.selectedTarget?.path { model.terminals.showNetwork(path: path, default: model.settings.defaultView) }
                 }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(model.selectedTarget == nil)

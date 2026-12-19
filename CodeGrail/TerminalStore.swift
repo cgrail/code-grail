@@ -9,12 +9,24 @@ import WorkspaceCore
 final class TerminalStore {
     /// The view that the user picked for a target, by path. Other targets show the default view.
     var pickedViews: [String: WorkView] = [:]
+    /// The view that the back button of the network log returns to, by path.
+    private var viewsBeforeNetwork: [String: WorkView] = [:]
     /// Targets whose shell ended. They show a button that starts a new shell.
     private(set) var endedPaths: Set<String> = []
     @ObservationIgnored private var terminals: [String: TerminalSurfaceView] = [:]
 
     func shownView(for path: String, default defaultView: WorkView?) -> WorkView {
         pickedViews[path] ?? defaultView ?? .editor
+    }
+
+    func showNetwork(path: String, default defaultView: WorkView?) {
+        let current = shownView(for: path, default: defaultView)
+        if current != .network { viewsBeforeNetwork[path] = current }
+        pickedViews[path] = .network
+    }
+
+    func leaveNetwork(path: String) {
+        pickedViews[path] = viewsBeforeNetwork.removeValue(forKey: path)
     }
 
     func hasTerminal(for path: String) -> Bool { terminals[path] != nil }
