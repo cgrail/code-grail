@@ -24,6 +24,23 @@ public struct RecentChange: Equatable, Identifiable, Sendable {
     public var id: String { "\(projectPath) \(kind) \(title)" }
 }
 
+/// An open pull request on GitHub, as `gh pr list --json` gives it.
+public struct PullRequest: Decodable, Equatable, Identifiable, Sendable {
+    public struct Author: Decodable, Equatable, Sendable {
+        public let login: String
+    }
+
+    public let number: Int
+    public let title: String
+    public let createdAt: Date
+    public let url: URL
+    /// The branch of the pull request, for example `fix-login`.
+    public let headRefName: String
+    public let author: Author
+
+    public var id: Int { number }
+}
+
 /// The age of a time in words, for example "just now", "5 minutes ago" or "yesterday".
 public enum Age {
     public static func text(of date: Date, now: Date = .now) -> String {
@@ -32,7 +49,7 @@ public enum Age {
     }
 }
 
-/// What the home page shows for each project: the last commits of the main branch,
+/// What the home page and the page of a project show: the last commits of the main branch,
 /// the newest branches and the open pull requests.
 public struct HomeFeed: Sendable {
     let runner: CommandRunner
@@ -70,23 +87,31 @@ public struct HomeFeed: Sendable {
     /// The newest open pull requests on GitHub. Empty when the project is not on GitHub
     /// or the GitHub CLI is missing or not signed in.
     public func pullRequests(of projectPath: String, limit: Int = 5) async -> [RecentChange] {
-        struct PullRequest: Decodable {
-            let number: Int
-            let title: String
-            let createdAt: Date
-            let url: URL
+        await openPullRequests(of: projectPath, limit: limit).map {
+            RecentChange(projectPath: projectPath, title: $0.title, date: $0.createdAt,
+                         kind: .pullRequest(number: $0.number, url: $0.url))
         }
+    }
+
+    /// The newest `limit` open pull requests on GitHub, the newest first. Empty when the project is not on GitHub
+    /// or the GitHub CLI is missing or not signed in.
+    public func openPullRequests(of projectPath: String, limit: Int) async -> [PullRequest] {
         guard let remote = try? await runner.run("git", HostGit.arguments(in: projectPath, ["config", "--get", "remote.origin.url"])),
               let repository = Self.gitHubRepository(remoteURL: remote.output),
               let result = try? await runner.run(GitHubProjects.tool, [
-                "pr", "list", "--repo", repository, "--limit", String(limit), "--json", "number,title,createdAt,url"]),
+                "pr", "list", "--repo", repository, "--limit", String(limit),
+                "--json", "number,title,createdAt,url,headRefName,author"]),
               result.succeeded else { return [] }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        let pullRequests = (try? decoder.decode([PullRequest].self, from: Data(result.output.utf8))) ?? []
-        return pullRequests.map {
-            RecentChange(projectPath: projectPath, title: $0.title, date: $0.createdAt,
-                         kind: .pullRequest(number: $0.number, url: $0.url))
+        return (try? decoder.decode([PullRequest].self, from: Data(result.output.utf8))) ?? []
+    }
+
+    /// The pull requests that no worktree has: neither on its `pr-<number>` branch nor on its own branch.
+    public static func notCheckedOut(_ pullRequests: [PullRequest], branches: [String?]) -> [PullRequest] {
+        let used = Set(branches.compactMap { $0 })
+        return pullRequests.filter {
+            !used.contains(GitSync.pullRequestBranch($0.number)) && !used.contains($0.headRefName)
         }
     }
 

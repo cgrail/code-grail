@@ -57,6 +57,9 @@ The app gets the pull requests and the GitHub projects with the GitHub CLI. With
 Each project in the sidebar has its own row, above its main checkout and its worktrees.
 Select the project row to see its page: the worktrees and the last 3 commits of the main checkout.
 **Show More** shows the last 200 commits.
+**Pull Requests** on the page lists the 3 newest open pull requests that no worktree has yet. **Load More** shows 10 more.
+**Check Out** fetches a pull request to the branch `pr-<number>` and opens it in a new worktree.
+A pull request has a worktree when a worktree is on its `pr-<number>` branch or on its own branch.
 The project page starts no container.
 Select the main checkout or a worktree to start VS Code and the terminal in its container.
 The window title shows the selected project and, under it, the branch.
