@@ -6,7 +6,7 @@ struct CloneProjectSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
-    @State private var owners: [String] = []
+    @State private var owners: [GitHubOwner] = []
     @State private var owner = ""
     @State private var repositories: [GitHubRepository] = []
     @State private var query = ""
@@ -27,7 +27,7 @@ struct CloneProjectSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Picker("Owner", selection: $owner) {
-                    ForEach(owners, id: \.self) { Text($0).tag($0) }
+                    ForEach(owners, id: \.login) { Text($0.title).tag($0.login) }
                 }
                 .disabled(owners.isEmpty)
                 TextField("Search", text: $query, prompt: Text("Name or description"))
@@ -131,7 +131,7 @@ struct CloneProjectSheet: View {
         defer { isLoading = false }
         do {
             owners = try await model.gitHub.owners()
-            if owner.isEmpty, let first = owners.first { owner = first }
+            if owner.isEmpty, let first = owners.first { owner = first.login }
         } catch {
             message = error.localizedDescription
         }

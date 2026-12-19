@@ -7,12 +7,12 @@ final class GitHubProjectsTests: XCTestCase {
 
     func testOwnersAreTheAccountThenItsOrganizations() async throws {
         let runner = FakeRunner()
-        runner.on(["gh", "api", "user", "--jq"], output: "cgrail\n")
+        runner.on(["gh", "api", "user", "--jq"], output: "cgrail\tChristian Grail\n")
         runner.on(["gh", "api", "user/orgs"], output: "grails-team\ncgrail\n\nopen-tools\n")
 
         let owners = try await GitHubProjects(runner: runner).owners()
 
-        XCTAssertEqual(owners, ["cgrail", "grails-team", "open-tools"])
+        XCTAssertEqual(owners.map(\.title), ["Christian Grail (cgrail)", "grails-team", "open-tools"])
     }
 
     func testRepositoriesComeFromTheJSONOfGh() async throws {

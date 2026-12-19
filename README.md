@@ -82,7 +82,7 @@ The app clones the repository to `<workspace>/<repository name>` and selects it.
 While the clone runs, the window shows the progress in percent and the time. Click **Show Log** to see all output of git.
 If a repository uses Git LFS and `git-lfs` is not installed, the clone stops with an error.
 Click **Install Git LFS**: a terminal runs `brew install git-lfs` and then checks out the files of the clone.
-The owner list shows your GitHub account and its organizations.
+The owner list shows your GitHub account and its organizations. Your account shows with the name of your profile, for example "Christian Grail (cgrail)".
 
 ## Fetch and update branches
 
