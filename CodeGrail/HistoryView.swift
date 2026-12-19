@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import WorkspaceCore
 
@@ -37,7 +38,6 @@ struct CommitRow: View {
                 }
             }
             HStack(spacing: 6) {
-                Text(commit.shortHash).monospaced()
                 Text(commit.author)
                 Text(commit.date, format: .relative(presentation: .named))
             }
@@ -46,6 +46,14 @@ struct CommitRow: View {
         }
         .padding(.vertical, 2)
         .textSelection(.enabled)
+        // The commit id is a detail, so it shows only on hover and in the context menu.
+        .help("Commit \(commit.shortHash)")
+        .contextMenu {
+            Button("Copy Commit ID") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(commit.hash, forType: .string)
+            }
+        }
     }
 }
 
