@@ -192,6 +192,8 @@ For such an address, **About** shows the company that owns the network, for exam
 The app asks the public address registry at `rdap.org` for it, and sends only the address.
 **Allow** adds a blocked host to **More allowed hosts** in the settings. For an address without a host name, it adds the address.
 **Block** removes a host that you added there. The built-in hosts have no button.
+You can also right-click a connection and select **Allow** or **Block**.
+Blocked connections show on a red background.
 The firewall uses the changed hosts when the editor starts again. Click **Restart Editor** above the list.
 The list does not show the content of the connections, because HTTPS encrypts it.
 The firewall writes this log, so the list is empty when the firewall is off.
