@@ -169,8 +169,8 @@ If a rebase or a merge stops on a conflict, the app undoes it and shows the erro
 
 ## See the git history
 
-The history is at the bottom of **Overview**.
-The list shows the last 200 commits of the branch, with their branches and tags.
+The history is in **Overview**, above the network connections.
+It shows the last 3 commits of the branch, with their branches and tags. **Show All** shows the last 200 commits.
 Git runs on the Mac, so the history shows also while the editor starts.
 
 ## See the network connections of a container

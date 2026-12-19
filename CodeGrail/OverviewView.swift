@@ -10,6 +10,7 @@ struct OverviewView: View {
     @State private var connections: [NetworkConnection] = []
     @State private var commits: [Commit] = []
     @State private var historyMessage: String?
+    @State private var showsAllCommits = false
     @State private var mainStatus: MainStatus?
     @State private var isSyncing = false
     @State private var confirmsReset = false
@@ -67,6 +68,20 @@ struct OverviewView: View {
                     }
                 }
             }
+            Section {
+                if let historyMessage {
+                    Text(historyMessage).foregroundStyle(.secondary)
+                }
+                ForEach(showsAllCommits ? commits : Array(commits.prefix(3))) { CommitRow(commit: $0) }
+            } header: {
+                HStack {
+                    Text("History of " + (target.branch ?? "HEAD"))
+                    Spacer()
+                    if commits.count > 3 {
+                        Button(showsAllCommits ? "Show Less" : "Show All") { showsAllCommits.toggle() }
+                    }
+                }
+            }
             if session != nil, model.settings.firewallEnabled {
                 Section {
                     if connections.isEmpty {
@@ -90,12 +105,6 @@ struct OverviewView: View {
                         Button("Show All") { model.terminals.pickedViews[target.path] = .network }
                     }
                 }
-            }
-            Section("History of " + (target.branch ?? "HEAD")) {
-                if let historyMessage {
-                    Text(historyMessage).foregroundStyle(.secondary)
-                }
-                ForEach(commits) { CommitRow(commit: $0) }
             }
         }
         .formStyle(.grouped)
