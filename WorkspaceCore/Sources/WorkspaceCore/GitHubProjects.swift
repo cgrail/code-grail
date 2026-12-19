@@ -20,6 +20,16 @@ public struct GitHubRepository: Decodable, Hashable, Identifiable, Sendable {
     }
 }
 
+/// An account or organization that owns repositories on GitHub.
+public struct GitHubOwner: Hashable, Sendable {
+    public let login: String
+    /// The name of the profile, for example `Christian Grail`. `nil` when the profile has none.
+    public let name: String?
+
+    /// The name first, because enterprise logins are often only numbers and letters.
+    public var title: String { name.map { "\($0) (\(login))" } ?? login }
+}
+
 public enum GitHubProjectsError: Error, Equatable, LocalizedError {
     case notInstalled
     case folderExists(String)
@@ -53,12 +63,14 @@ public struct GitHubProjects: Sendable {
     }
 
     /// The account of the `gh` sign-in first, then its organizations.
-    public func owners() async throws -> [String] {
-        let user = try await run(["api", "user", "--jq", ".login"])
+    public func owners() async throws -> [GitHubOwner] {
+        let user = try await run(["api", "user", "--jq", #".login + "\t" + (.name // "")"#])
         let organizations = try await run(["api", "user/orgs", "--paginate", "--jq", ".[].login"])
-        var result: [String] = []
-        for login in Self.lines(user) + Self.lines(organizations) where !result.contains(login) {
-            result.append(login)
+        var result: [GitHubOwner] = []
+        for line in Self.lines(user) + Self.lines(organizations) {
+            let fields = line.split(separator: "\t", maxSplits: 1).map(String.init)
+            let owner = GitHubOwner(login: fields[0], name: fields.count > 1 ? fields[1] : nil)
+            if !result.contains(where: { $0.login == owner.login }) { result.append(owner) }
         }
         return result
     }
