@@ -156,7 +156,10 @@ Git runs on the Mac, so the history shows also while the editor starts.
 
 Switch to **Network** at the top of the window.
 The list shows each address and port that the container connects to, and if the firewall allowed or blocked it.
-Allowed addresses show their host name. Blocked addresses show only the address.
+The **Time** column shows when the container last connected, for example "5 minutes ago". The newest connections are at the top.
+Each address shows the host name that the container looked up. A small DNS cache in the container logs these names.
+**About** tells what a known host is, and if the container needs it.
+An address shows without a name if the container connected without a DNS lookup.
 The list does not show the content of the connections, because HTTPS encrypts it.
 The firewall writes this log, so the list is empty when the firewall is off.
 The container can write the same lines, so use the list to see what happens, not as proof.

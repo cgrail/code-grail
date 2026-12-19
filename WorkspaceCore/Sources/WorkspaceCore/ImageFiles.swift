@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 15
+    public static let version = 17
     public static let imageTag = "code-grail:\(version)"
 
     public static let all: [String: String] = [
@@ -25,7 +25,7 @@ public enum ImageFiles {
 
     RUN apt-get update \
      && apt-get install -y --no-install-recommends \
-        git git-lfs fish ca-certificates curl iptables ipset dnsutils iproute2 jq procps less ripgrep util-linux \
+        git git-lfs fish ca-certificates curl iptables ipset dnsutils dnsmasq-base iproute2 jq procps less ripgrep util-linux \
      && rm -rf /var/lib/apt/lists/*
 
     # The node image has a user "node" with uid 1000. Replace it with "dev" that has the host uid.
@@ -103,7 +103,21 @@ public enum ImageFiles {
         exit 70
       fi
       # The kernel writes the log lines of the firewall. This copies them to the container output for the app.
-      dmesg --follow --notime 2>/dev/null | grep --line-buffered "ww-net " &
+      dmesg --follow --time-format iso 2>/dev/null | grep --line-buffered "ww-net " &
+      # A local DNS cache logs the host name of each address, so that the log names blocked addresses too.
+      servers="$(awk '/^nameserver/ {print "--server=" $2}' /etc/resolv.conf)"
+      dnsmasq --keep-in-foreground --no-resolv $servers --listen-address=127.0.0.1 --bind-interfaces \
+        --user=nobody --log-queries=extra --log-facility=- 2>&1 \
+        | mawk -W interactive '$4 ~ /^query\[/ { name[$2] = $5 }
+               ($4 == "reply" || $4 == "cached") && $6 == "is" && $7 ~ /^[0-9.]+$/ && ($2 in name) { print "ww-net host " $7 " " name[$2] }' &
+      # Only a working cache replaces the DNS server, so that DNS keeps working without it.
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        if dig @127.0.0.1 +short +time=1 +tries=1 localhost >/dev/null 2>&1; then
+          echo "nameserver 127.0.0.1" > /etc/resolv.conf
+          break
+        fi
+        sleep 0.2
+      done
     fi
 
     # Forwarded ports: a relay as dev, so that servers that listen only on localhost are reachable from the Mac.

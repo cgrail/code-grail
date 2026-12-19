@@ -9,6 +9,8 @@ public struct NetworkConnection: Equatable, Identifiable, Sendable {
     public let isAllowed: Bool
     /// How many connections the container opened.
     public let count: Int
+    /// The time of the last connection, or `nil` when the log line has no time.
+    public var lastSeen: Date? = nil
 
     public var id: String { "\(address):\(port):\(isAllowed)" }
 }
@@ -22,6 +24,7 @@ public enum NetworkLog {
     public static func connections(in output: String) -> [NetworkConnection] {
         var names: [String: String] = [:]
         var counts: [String: Int] = [:]
+        var times: [String: Date] = [:]
         var order: [(address: String, port: Int, isAllowed: Bool)] = []
         for line in output.split(separator: "\n") {
             guard let range = line.range(of: marker) else { continue }
@@ -41,13 +44,20 @@ public enum NetworkLog {
             let key = (address: address, port: port, isAllowed: kind == "allow")
             let id = "\(address):\(port):\(key.isAllowed)"
             counts[id, default: 0] += 1
+            times[id] = time(line[..<range.lowerBound])
             order.removeAll { "\($0.address):\($0.port):\($0.isAllowed)" == id }
             order.append(key)
         }
         return order.reversed().map { key in
             let id = "\(key.address):\(key.port):\(key.isAllowed)"
             return NetworkConnection(host: names[key.address], address: key.address, port: key.port,
-                                     isAllowed: key.isAllowed, count: counts[id] ?? 0)
+                                     isAllowed: key.isAllowed, count: counts[id] ?? 0, lastSeen: times[id])
         }
+    }
+
+    /// The time that `dmesg --time-format iso` writes before a line, for example `2026-12-19T10:22:33,123456+00:00`.
+    static func time(_ prefix: Substring) -> Date? {
+        let text = prefix.trimmingCharacters(in: .whitespaces).replacing(#/,\d+/#, with: "")
+        return ISO8601DateFormatter().date(from: text)
     }
 }
