@@ -29,7 +29,8 @@ public struct SplitRow: Equatable, Sendable {
 extension GitHistory {
     /// Options for diffs. The containers can write the `.git` folder of a project, so external diff
     /// and text conversion programs from its config must not run on the Mac.
-    static let diffOptions = ["--format=", "--no-color", "--no-ext-diff", "--no-textconv", "-M", "--diff-merges=first-parent"]
+    static let plainDiffOptions = ["--no-color", "--no-ext-diff", "--no-textconv", "-M"]
+    static let diffOptions = ["--format=", "--diff-merges=first-parent"] + plainDiffOptions
 
     /// The files that `hash` changed. For a merge, the changes against its first parent.
     public func changedFiles(of hash: String, in path: String) async throws -> [ChangedFile] {

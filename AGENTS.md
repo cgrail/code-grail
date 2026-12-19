@@ -6,14 +6,15 @@ Code Grail is a macOS app. It shows git projects and worktrees, and runs VS Code
 
 - `WorkspaceCore/` is a Swift package. It holds all logic: git, containers, settings, parsers. Its tests are in `WorkspaceCore/Tests/WorkspaceCoreTests/`.
 - `CodeGrail/` is the app target: SwiftUI views and `AppModel`. Views stay thin and call `WorkspaceCore`. If a view needs a decision, put the decision in `WorkspaceCore` and test it there.
-- The Xcode project uses synchronized folders. A new file in `CodeGrail/` is part of the build without a project file edit.
+- The Xcode project uses synchronized folders. A new file in `CodeGrail/` is part of the build without a project file edit. If the first build cannot find the new file, build again.
 - Each source file stays under 300 lines. If a change makes a file longer, split it along a feature seam in the same change, like `AppModel+BranchSync.swift`.
 
 ## Checks
 
 Run both before each commit. Both must be green.
 
-1. Tests with coverage: `cd WorkspaceCore && swift test --enable-code-coverage`. Each logic file keeps 90% or more line coverage.
+1. Tests with coverage: `cd WorkspaceCore && swift test --enable-code-coverage`. Each logic file keeps 90% or more line coverage. To see it per file:
+   `xcrun llvm-cov report "$(swift build --show-bin-path)/WorkspaceCoreTests.xctest/Contents/MacOS/WorkspaceCoreTests" -instr-profile "$(swift build --show-bin-path)/codecov/default.profdata"`
 2. App build: build the scheme `CodeGrail` with the Xcode tools. The build needs `Vendor/GhosttyKit/GhosttyKit.xcframework`. If it is missing, run `scripts/build-ghostty.sh`.
 
 A new or changed behavior gets one test that fails without the change. Git and container calls go through `FakeRunner` in the tests.
@@ -26,6 +27,8 @@ The developer runs the app and judges how it looks and feels. End each change wi
 - **Saved data:** `AppSettings` keys keep their names and meaning. A new key decodes with a default, so old settings files keep loading.
 - **Old app name:** up to version 0.3 the app was Worktree Workspace. Keep the data move from `WorktreeWorkspace` and the container prefix `ww-`.
 - **VS Code icon:** use the icon only with the words "Open in VS Code". It is a trademark of Microsoft.
+- **Git on the Mac:** the containers can write the `.git` folder. Run git through `HostGit.arguments`, so the hooks of the project do not run on the Mac. Diffs use the options in `GitDiff.swift` without external programs.
+- **Claude on the Mac:** text from a worktree can hold instructions. Give Claude no tools for it, like `WorkingChanges.claudeScript`.
 - **Privacy:** a call to a public service sends only the data it needs, like the address for `rdap.org`.
 
 ## Words

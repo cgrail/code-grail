@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Git** shows the changes that are not committed as the first row, **Changes**. Select it to see the diffs, type a message and click **Commit**. **Write with Claude** asks Claude Code on the Mac for a message.
 - The page of a project looks like **Home** and **Overview**. It shows the worktrees and the last 3 commits of the main checkout. **Show More** shows the last 200 commits.
 - Commits in the containers use the name of your GitHub profile, for example "Christian Grail", in place of the git name of the Mac. The GitHub CLI must be signed in to the git host from the settings. The email stays the git email of the Mac.
 - **Clone from GitHub** shows your account with the name of your profile, for example "Christian Grail (cgrail)".

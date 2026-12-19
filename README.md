@@ -189,6 +189,18 @@ Select a commit to see the files that it changed. Select a file to see its diff.
 **Unified** shows the old and new lines in one column. **Split** shows the old lines on the left and the new lines on the right.
 The app keeps your choice.
 
+## Commit changes
+
+If the worktree has changes that are not committed, **Changes** is the first row in **Git**.
+Select it to see the changed and new files and their diffs.
+Type a message and click **Commit** (⌘↩). The app stages all changes and new files, and commits them.
+The commit has the same name and email as the commits in the container.
+Git runs on the Mac without the git hooks of the project.
+
+Click **Write with Claude** to get a message from Claude Code on the Mac.
+Claude gets the diff and the names of the new files, but no tools.
+It must be signed in on the Mac.
+
 ## See the network connections of a container
 
 Click **Show All** under the network connections in **Overview**, or select **View > Show Network** (⇧⌘N). To return to the view before, click **Back** at the top left or press ⌘[.
