@@ -160,6 +160,8 @@ The **Time** column shows when the container last connected, for example "5 minu
 Each address shows the host name that the container looked up. A small DNS cache in the container logs these names.
 **About** tells what a known host is, and if the container needs it.
 An address shows without a name if the container connected without a DNS lookup.
+For such an address, **About** shows the company that owns the network, for example Microsoft.
+The app asks the public address registry at `rdap.org` for it, and sends only the address.
 The list does not show the content of the connections, because HTTPS encrypts it.
 The firewall writes this log, so the list is empty when the firewall is off.
 The container can write the same lines, so use the list to see what happens, not as proof.
