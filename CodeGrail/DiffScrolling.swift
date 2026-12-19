@@ -5,8 +5,8 @@ import SwiftUI
 // on macOS, and can tie two scroll positions together only from macOS 15. Use SwiftUI when the app needs macOS 15.
 
 /// Keeps the scroll bars of the scroll view around it visible, so that the reader sees that long lines go on.
-/// Overlay scroll bars of macOS show only while the view scrolls. With a `sync`, the scroll view also scrolls up
-/// and down with the other scroll views of the sync.
+/// Overlay scroll bars of macOS show only while the view scrolls. With a `sync`, the scroll view also scrolls
+/// with the other scroll views of the sync.
 struct VisibleScrollBars: NSViewRepresentable {
     var sync: ScrollSync?
 
@@ -33,7 +33,7 @@ struct VisibleScrollBars: NSViewRepresentable {
     }
 }
 
-/// Scrolls the columns of the split diff up and down together. Each column scrolls to the side on its own.
+/// Scrolls the columns of the split diff together, up and down and to the side.
 @MainActor
 final class ScrollSync: NSObject {
     private let scrollViews = NSHashTable<NSScrollView>.weakObjects()
@@ -53,11 +53,12 @@ final class ScrollSync: NSObject {
         isMoving = true
         defer { isMoving = false }
         for scrollView in scrollViews.allObjects where scrollView.contentView !== source {
-            var origin = scrollView.contentView.bounds.origin
-            guard origin.y != source.bounds.origin.y else { continue }
-            origin.y = source.bounds.origin.y
-            scrollView.contentView.scroll(to: origin)
-            scrollView.reflectScrolledClipView(scrollView.contentView)
+            let clip = scrollView.contentView
+            // A column with shorter lines stops at its edge.
+            let origin = clip.constrainBoundsRect(NSRect(origin: source.bounds.origin, size: clip.bounds.size)).origin
+            guard origin != clip.bounds.origin else { continue }
+            clip.scroll(to: origin)
+            scrollView.reflectScrolledClipView(clip)
         }
     }
 }
