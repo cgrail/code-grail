@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import WorkspaceCore
 
@@ -8,6 +9,13 @@ struct DiffView: View {
     let lines: [DiffLine]?
     let message: String?
     @AppStorage("splitsDiff") private var splits = false
+    @AppStorage("wrapsDiff") private var wraps = true
+    /// The view that reads the diff also reads this setting, because git leaves out the whitespace changes.
+    static let whitespaceKey = "showsWhitespaceChanges"
+    @AppStorage(DiffView.whitespaceKey) private var showsWhitespace = true
+    /// The width of one character of the diff font.
+    private static let characterWidth = ("M" as NSString).size(withAttributes: [.font: NSFont.monospacedSystemFont(
+        ofSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .regular)]).width
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,6 +30,16 @@ struct DiffView: View {
                 .labelsHidden()
                 .fixedSize()
                 .help("Show the old and new lines in one column, or side by side")
+                Menu {
+                    Toggle("Wrap Lines", isOn: $wraps)
+                    Toggle("Show Whitespace Changes", isOn: $showsWhitespace)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("Options of the diff")
             }
             .padding(8)
             Divider()
@@ -34,31 +52,16 @@ struct DiffView: View {
         if let message {
             ContentUnavailableView("No Diff", systemImage: "doc.text", description: Text(message))
         } else if let lines, lines.isEmpty {
-            ContentUnavailableView("No Text Changes", systemImage: "doc",
-                                   description: Text("The file is binary, empty, or only its mode changed."))
+            ContentUnavailableView("No Text Changes", systemImage: "doc", description: Text(showsWhitespace
+                ? "The file is binary, empty, or only its mode changed."
+                : "The file is binary, empty, or only its mode or whitespace changed."))
         } else if let lines {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if splits {
-                        ForEach(Array(GitDiff.splitRows(lines).enumerated()), id: \.offset) { _, row in
-                            if let hunk = row.left, hunk.kind == .hunk {
-                                DiffLineRow(line: hunk, numbers: [nil])
-                            } else {
-                                HStack(spacing: 0) {
-                                    DiffLineRow(line: row.left, numbers: [row.left?.oldNumber])
-                                    Divider()
-                                    DiffLineRow(line: row.right, numbers: [row.right?.newNumber])
-                                }
-                            }
-                        }
-                    } else {
-                        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                            DiffLineRow(line: line, numbers: [line.oldNumber, line.newNumber])
-                        }
-                    }
+            GeometryReader { proxy in
+                ScrollView(wraps ? .vertical : [.vertical, .horizontal]) {
+                    rows(lines, width: wraps ? nil : textWidth(lines, viewWidth: proxy.size.width))
+                        .font(.system(.callout, design: .monospaced))
+                        .textSelection(.enabled)
                 }
-                .font(.system(.callout, design: .monospaced))
-                .textSelection(.enabled)
             }
         } else if !title.isEmpty {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -68,10 +71,50 @@ struct DiffView: View {
     }
 }
 
+extension DiffView {
+    /// `textWidth` is the width of each text column when lines do not wrap, else `nil`.
+    private func rows(_ lines: [DiffLine], width textWidth: CGFloat?) -> some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            if splits {
+                ForEach(Array(GitDiff.splitRows(lines).enumerated()), id: \.offset) { _, row in
+                    if let hunk = row.left, hunk.kind == .hunk {
+                        DiffLineRow(line: hunk, numbers: [nil], textWidth: textWidth.map { 2 * $0 + DiffLineRow.gutter(1) + 1 })
+                    } else {
+                        HStack(spacing: 0) {
+                            DiffLineRow(line: row.left, numbers: [row.left?.oldNumber], textWidth: textWidth)
+                            Divider()
+                            DiffLineRow(line: row.right, numbers: [row.right?.newNumber], textWidth: textWidth)
+                        }
+                    }
+                }
+            } else {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    DiffLineRow(line: line, numbers: [line.oldNumber, line.newNumber], textWidth: textWidth)
+                }
+            }
+        }
+    }
+
+    /// The longest line, or the free space of the view if it is wider. All rows then have the same width.
+    // shortcut: counts a tab as 8 characters and each character as one font width. Measure the text if wide characters look cut.
+    private func textWidth(_ lines: [DiffLine], viewWidth: CGFloat) -> CGFloat {
+        let longest = lines.lazy.filter { $0.kind != .hunk }
+            .map { $0.text.count + $0.text.filter { $0 == "\t" }.count * 7 }.max() ?? 0
+        let columns: CGFloat = splits ? 2 : 1
+        let free = (viewWidth - (splits ? 1 : 0)) / columns - DiffLineRow.gutter(splits ? 1 : 2)
+        return max(CGFloat(longest) * Self.characterWidth + 8, free)
+    }
+}
+
 /// One line of a diff with its line numbers. An empty `line` fills the space next to a lone change in the split diff.
 private struct DiffLineRow: View {
     let line: DiffLine?
     let numbers: [Int?]
+    /// The width of the text when lines do not wrap, else `nil`.
+    let textWidth: CGFloat?
+
+    /// The width of the line numbers and the marker in front of the text.
+    static func gutter(_ numbers: Int) -> CGFloat { CGFloat(numbers) * 50 + 14 }
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -84,7 +127,9 @@ private struct DiffLineRow: View {
             Text(marker).frame(width: 14)
             Text(line?.text ?? "")
                 .foregroundStyle(line?.kind == .hunk ? .secondary : .primary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: textWidth != nil, vertical: false)
+                .frame(width: textWidth, alignment: .leading)
+                .frame(maxWidth: textWidth == nil ? .infinity : nil, alignment: .leading)
         }
         .padding(.vertical, 1)
         .background(background)

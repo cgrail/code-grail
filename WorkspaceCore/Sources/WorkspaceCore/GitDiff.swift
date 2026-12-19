@@ -32,6 +32,8 @@ extension GitHistory {
     static let plainDiffOptions = ["--no-color", "--no-ext-diff", "--no-textconv", "-M"]
     static let diffOptions = ["--format=", "--diff-merges=first-parent"] + plainDiffOptions
 
+    static func whitespaceOptions(ignoring: Bool) -> [String] { ignoring ? ["--ignore-all-space"] : [] }
+
     /// The files that `hash` changed. For a merge, the changes against its first parent.
     public func changedFiles(of hash: String, in path: String) async throws -> [ChangedFile] {
         let result = try await runner.runChecked("git", HostGit.arguments(in: path,
@@ -39,10 +41,10 @@ extension GitHistory {
         return GitDiff.parseChangedFiles(result.output)
     }
 
-    /// The diff of `file` in `hash`.
-    public func diff(of hash: String, file: ChangedFile, in path: String) async throws -> [DiffLine] {
+    /// The diff of `file` in `hash`. With `ignoresWhitespace`, lines that differ only in spaces count as equal.
+    public func diff(of hash: String, file: ChangedFile, in path: String, ignoresWhitespace: Bool = false) async throws -> [DiffLine] {
         let result = try await runner.runChecked("git", HostGit.arguments(in: path,
-            ["show"] + Self.diffOptions + [hash, "--"] + [file.oldPath, file.path].compactMap { $0 }))
+            ["show"] + Self.diffOptions + Self.whitespaceOptions(ignoring: ignoresWhitespace) + [hash, "--"] + [file.oldPath, file.path].compactMap { $0 }))
         return GitDiff.parse(result.output)
     }
 }

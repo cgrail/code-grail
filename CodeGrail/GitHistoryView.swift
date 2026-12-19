@@ -15,6 +15,7 @@ struct GitHistoryView: View {
     @State private var selectedFile: ChangedFile.ID?
     @State private var lines: [DiffLine]?
     @State private var diffMessage: String?
+    @AppStorage(DiffView.whitespaceKey) private var showsWhitespace = true
 
     private var showsChanges: Bool { selectedHash == WorkingChanges.id }
     private var shownFiles: [ChangedFile] { showsChanges ? workingFiles : files }
@@ -81,15 +82,15 @@ struct GitHistoryView: View {
                 diffMessage = error.localizedDescription
             }
         }
-        .task(id: [selectedHash, selectedFile]) {
+        .task(id: [selectedHash, selectedFile, String(showsWhitespace)]) {
             lines = nil
             guard let selectedHash, let file = shownFiles.first(where: { $0.id == selectedFile }) else { return }
             diffMessage = nil
             repeat {
                 do {
                     lines = showsChanges
-                        ? try await WorkingChanges(runner: model.runner).diff(of: file, in: path)
-                        : try await GitHistory(runner: model.runner).diff(of: selectedHash, file: file, in: path)
+                        ? try await WorkingChanges(runner: model.runner).diff(of: file, in: path, ignoresWhitespace: !showsWhitespace)
+                        : try await GitHistory(runner: model.runner).diff(of: selectedHash, file: file, in: path, ignoresWhitespace: !showsWhitespace)
                 } catch {
                     diffMessage = error.localizedDescription
                 }
