@@ -46,13 +46,13 @@ enum EditorSupport {
         (0..<32).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
     }
 
-    /// Tells if the editor answers at `url`.
+    /// Tells if the editor answers at `url` and the VS Code server is ready.
     static func isReachable(_ url: URL) async -> Bool {
         var request = URLRequest(url: url)
         request.timeoutInterval = 3
-        guard let (_, response) = try? await URLSession.shared.data(for: request),
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
               let http = response as? HTTPURLResponse else { return false }
-        return http.statusCode < 500
+        return EditorWait.isEditorPage(status: http.statusCode, body: String(decoding: data, as: UTF8.self))
     }
 }
 
