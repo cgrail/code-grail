@@ -78,6 +78,10 @@ To update a branch, right-click it and select **Update Branch**.
 The app fetches, then moves the branch forward to its upstream branch.
 If the branch has its own commits or changes that are in the way, git refuses and the app shows the error.
 
+To update the branches without a click, turn on **Update branches after each fetch** in the settings.
+After each fetch, the app then moves each branch forward that is behind and has no own commits.
+If changes are in the way, the app tries again after the next fetch.
+
 ## Build and run
 
 1. Run `scripts/build-ghostty.sh` one time. It builds libghostty, the terminal of Ghostty, to `Vendor/GhosttyKit`. The first build takes some minutes.
@@ -215,6 +219,7 @@ Open **Worktree Workspace > Settings**.
 - **Read-only root file system**: turn it off when a tool must write outside the worktree and the home folder.
 - **More allowed hosts**: for example `registry.npmjs.org`.
 - **Open projects in**: VS Code or the terminal.
+- **Update branches after each fetch**: moves the branches forward to their upstream branches. Off by default.
 - **Stop editors not in use after**: the app stops an editor that you did not select for this time. The default is 30 minutes. If you select the editor again, it starts again with its open files.
 - **Git Push from Containers**: the git host and the git token. See [Push from the containers](#push-from-the-containers).
 - **Rebuild Image**: builds the image again, for example for a new Claude Code version.

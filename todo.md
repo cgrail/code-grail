@@ -9,7 +9,7 @@ Todo
 - [x] add option to see network trace/http logs from container. what is he doing. which sites is the container contacting with what payload. maybe even show claude http requests to outside world. is that possible or ist that encrypted
 - [x] improve startup/shutdown time
 - [x] add git history as option/tab next to vscode/terminal
-- [ ] allow to auto update branch on the latest
+- [x] allow to auto update branch on the latest
 - [ ] the integrated terminal path/prompt should start with the current folder like :">". don't show a full path. it's not needed for containerized environments
 - [ ] split worktree/branch and git project. on git project show things like git history. only when selecting a container start vscode/terminal
 - [ ] is a warm start possible for the last 3-4 used projects so that i don't have to wait for boot up

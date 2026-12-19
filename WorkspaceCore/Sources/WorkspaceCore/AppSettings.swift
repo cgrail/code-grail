@@ -40,6 +40,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var gitHost: String
     /// What the app shows first for a project. `nil` until the user picks it the first time.
     public var defaultView: WorkView?
+    /// `true` moves each branch forward to its upstream branch after each fetch, when it has no own commits.
+    public var autoUpdateBranches = false
 
     public static let defaults = AppSettings(
         workspaceRootPath: nil,
@@ -77,6 +79,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case idleStopMinutes
         case gitHost
         case defaultView
+        case autoUpdateBranches
     }
 
     /// Missing keys get the default value, so settings from older versions still load.
@@ -94,6 +97,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         gitHost = try container.decodeIfPresent(String.self, forKey: .gitHost) ?? fallback.gitHost
         // An unknown value from a newer version asks again.
         defaultView = try? container.decodeIfPresent(WorkView.self, forKey: .defaultView)
+        autoUpdateBranches = try container.decodeIfPresent(Bool.self, forKey: .autoUpdateBranches)
+            ?? fallback.autoUpdateBranches
     }
 }
 

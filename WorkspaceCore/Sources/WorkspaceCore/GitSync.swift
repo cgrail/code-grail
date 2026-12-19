@@ -10,6 +10,9 @@ public struct BranchSync: Equatable, Sendable {
         self.behind = behind
     }
 
+    /// The branch is behind and has no own commits, so a fast-forward brings it up to date.
+    public var canFastForward: Bool { behind > 0 && ahead == 0 }
+
     /// For example `↓3 ↑1`. Empty when the branch is up to date.
     public var label: String {
         [behind > 0 ? "↓\(behind)" : nil, ahead > 0 ? "↑\(ahead)" : nil]

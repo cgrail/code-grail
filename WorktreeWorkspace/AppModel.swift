@@ -129,7 +129,13 @@ final class AppModel {
             // Offline or without access the fetch fails. The counts then come from the last fetch.
             try? await gitSync.fetch(projectPath: project.path)
             for target in [project.mainCheckout] + project.worktrees {
-                branchSyncs[target.path] = await gitSync.status(of: target)
+                var sync = await gitSync.status(of: target)
+                // Git refuses when changes are in the way. The next fetch tries again, with no message.
+                if settings.autoUpdateBranches, sync?.canFastForward == true,
+                   (try? await gitSync.update(target)) != nil {
+                    sync = await gitSync.status(of: target)
+                }
+                branchSyncs[target.path] = sync
             }
         }
     }
