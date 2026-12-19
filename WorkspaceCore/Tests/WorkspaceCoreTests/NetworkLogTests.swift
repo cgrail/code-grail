@@ -37,4 +37,25 @@ final class NetworkLogTests: XCTestCase {
                                                                   isReachable: { _ in false }, report: report)
         XCTAssertTrue(events().contains(.containerOutput("Firewall is active.")))
     }
+
+    func testAllowsBlockedAndBlocksOnlyHostsFromTheSettings() {
+        func change(_ host: String?, allowed: Bool) -> FirewallChange? {
+            FirewallChange.change(for: NetworkConnection(host: host, address: "1.2.3.4", port: 443, isAllowed: allowed, count: 1),
+                                  extraAllowedHosts: ["pypi.org"])
+        }
+        XCTAssertEqual(change("a.example", allowed: false), .allow("a.example"))
+        XCTAssertEqual(change(nil, allowed: false), .allow("1.2.3.4"))
+        XCTAssertEqual(change("pypi.org", allowed: true), .block("pypi.org"))
+        XCTAssertNil(change("api.anthropic.com", allowed: true))
+    }
+
+    func testChangeAddsOnceAndRemoves() {
+        XCTAssertEqual(FirewallChange.allow("a.example").applied(to: ["a.example"]), ["a.example"])
+        XCTAssertEqual(FirewallChange.allow("a.example").applied(to: []), ["a.example"])
+        XCTAssertEqual(FirewallChange.block("a.example").applied(to: ["a.example", "b.example"]), ["b.example"])
+    }
+
+    func testFirewallAllowsAnAddressWithoutLookup() {
+        XCTAssertTrue(ImageFiles.firewall.contains(#"if [[ "$host" =~ ^[0-9]+(\.[0-9]+){3}$ ]]; then"#))
+    }
 }

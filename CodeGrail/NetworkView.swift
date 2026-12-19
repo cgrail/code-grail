@@ -8,6 +8,8 @@ struct NetworkView: View {
     @State private var connections: [NetworkConnection] = []
     /// The owner of each address without a host name. An empty owner marks a failed lookup.
     @State private var owners: [String: String] = [:]
+    /// The settings changed the allowed hosts. The firewall reads them when the container starts.
+    @State private var needsRestart = false
 
     var body: some View {
         Group {
@@ -41,6 +43,30 @@ struct NetworkView: View {
                         }
                         .width(100)
                         TableColumn("Connections") { Text(String($0.count)).monospacedDigit() }.width(90)
+                        TableColumn("Firewall") { connection in
+                            if let change = FirewallChange.change(for: connection, extraAllowedHosts: model.settings.extraAllowedHosts) {
+                                Button(change.title) {
+                                    model.settings.extraAllowedHosts = change.applied(to: model.settings.extraAllowedHosts)
+                                    needsRestart = true
+                                }
+                                .help(change.help)
+                            }
+                        }
+                        .width(80)
+                    }
+                }
+                .safeAreaInset(edge: .top) {
+                    if needsRestart, let target = model.snapshot?.target(withPath: path) {
+                        HStack {
+                            Text("The firewall uses the changed hosts when the editor starts again.")
+                            Spacer()
+                            Button("Restart Editor") {
+                                needsRestart = false
+                                model.restartEditor(for: target)
+                            }
+                        }
+                        .padding(8)
+                        .background(.bar)
                     }
                 }
             }
@@ -66,5 +92,21 @@ extension AppModel {
         guard let name = sessions[path]?.containerName,
               let output = await containers.output(containerName: name) else { return nil }
         return NetworkLog.connections(in: output)
+    }
+}
+
+private extension FirewallChange {
+    var title: String {
+        switch self {
+        case .allow: return "Allow"
+        case .block: return "Block"
+        }
+    }
+
+    var help: String {
+        switch self {
+        case .allow(let name): return "Add \(name) to the allowed hosts in the settings"
+        case .block(let name): return "Remove \(name) from the allowed hosts in the settings"
+        }
     }
 }
