@@ -27,6 +27,7 @@
 - Each project in the sidebar has a menu. It creates a worktree with a new branch, checks out a local or remote branch, or checks out a GitHub pull request in a new worktree.
 - **Delete Project** in the project menu stops the editors of the project and moves the project and its worktrees to the Trash.
 - While an editor starts, the editor area shows all steps with a check mark for each finished step, and a small live log. **Make Log Large** shows the log in the full editor area.
+- While an editor starts, the status line shows the newest line of the container, for example the server download. Before, it showed the container name.
 - If a container stopped while the VS Code server downloaded, the editor did not start again: the server crashed with "Cannot find module server-main.js". Now each start removes such a broken download, and the editor downloads the server again.
 - While the VS Code server downloads, the editor area shows the start steps and the log. Before, it showed a plain page of the server with no status, and the sidebar showed the editor as running.
 

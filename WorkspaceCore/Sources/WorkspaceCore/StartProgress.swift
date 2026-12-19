@@ -99,8 +99,12 @@ public struct StartLog: Equatable, Sendable {
     }
 
     /// The line that a terminal shows last, for example the progress of a download.
+    /// The container output comes after the commands, so its last line is the newest.
     public var lastLine: String {
-        partialLine.isEmpty ? (lines.last ?? "") : Self.visiblePart(partialLine)
+        if let line = containerOutput.split(separator: "\n").last(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) {
+            return String(line)
+        }
+        return partialLine.isEmpty ? (lines.last ?? "") : Self.visiblePart(partialLine)
     }
 
     /// The time since the start, for example `2:05`.
