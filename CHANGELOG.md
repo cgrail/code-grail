@@ -4,7 +4,7 @@
 
 - Commits in the containers use the name of your GitHub profile, for example "Christian Grail", in place of the git name of the Mac. The GitHub CLI must be signed in to the git host from the settings. The email stays the git email of the Mac.
 - **Clone from GitHub** shows your account with the name of your profile, for example "Christian Grail (cgrail)".
-- **Network** is a button in the toolbar, not a tab next to **VS Code** and **Terminal**.
+- **Network** is not a tab next to **VS Code** and **Terminal**, and not in the toolbar. Open it with **Show All** in **Overview**, or with **View > Show Network** (⇧⌘N).
 - **Network** shows blocked connections on a red background. Right-click a connection to allow or block its host.
 - **Container** in **Overview** is one row with a colored status icon, for example a green play icon when the container runs. Below it, small graphs show the CPU and memory use of the last minutes. Next to them, the overview shows the data that the container received and sent today, and the connections that the firewall blocked.
 - The CPU and memory graphs in **Overview** show as soon as the container starts, with "Loading…" until the first values arrive.

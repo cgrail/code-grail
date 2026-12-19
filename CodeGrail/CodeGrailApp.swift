@@ -21,6 +21,13 @@ struct CodeGrailApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .toolbar) {
+                Button("Show Network") {
+                    if let path = model.selectedTarget?.path { model.terminals.pickedViews[path] = .network }
+                }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+                .disabled(model.selectedTarget == nil)
+            }
             CommandGroup(before: .help) {
                 Button("Ask Claude…") { model.askClaude(problem: nil) }
             }

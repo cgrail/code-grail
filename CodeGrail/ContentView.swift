@@ -25,10 +25,6 @@ struct ContentView: View {
                 }
             }
             ToolbarItemGroup {
-                if let path = model.selectedTarget?.path {
-                    Button("Network", systemImage: "network") { model.terminals.pickedViews[path] = .network }
-                        .help("Show the network connections of the container")
-                }
                 if let ports = model.selectedTarget.flatMap({ model.sessions[$0.path]?.ports }), !ports.isEmpty {
                     Menu {
                         ForEach(ports) { port in

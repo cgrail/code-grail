@@ -185,7 +185,7 @@ Git runs on the Mac, so the history shows also while the editor starts.
 
 ## See the network connections of a container
 
-Click **Network** in the toolbar, or **Show All** under the network connections in **Overview**.
+Click **Show All** under the network connections in **Overview**, or select **View > Show Network** (⇧⌘N).
 The list shows each address and port that the container connects to, and if the firewall allowed or blocked it.
 The **Time** column shows when the container last connected, for example "5 minutes ago". The newest connections are at the top.
 Each address shows the host name that the container looked up. A small DNS cache in the container logs these names.
