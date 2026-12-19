@@ -4,11 +4,16 @@ import Foundation
 public enum WorkView: String, Codable, CaseIterable, Sendable {
     case editor
     case terminal
+    case network
+
+    /// The views that a project can open in. The others are for a look at the container.
+    public static let openable: [WorkView] = [.editor, .terminal]
 
     public var title: String {
         switch self {
         case .editor: return "VS Code"
         case .terminal: return "Terminal"
+        case .network: return "Network"
         }
     }
 }

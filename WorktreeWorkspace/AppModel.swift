@@ -40,7 +40,7 @@ final class AppModel {
 
     let runner = ProcessRunner()
     private let settingsStore = SettingsStore.standard()
-    private let containers: ContainerManager
+    let containers: ContainerManager
     @ObservationIgnored private var idle = IdleTracker()
     @ObservationIgnored private var isFetching = false
 

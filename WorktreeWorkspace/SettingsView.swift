@@ -38,7 +38,7 @@ struct SettingsView: View {
                 Picker("Open projects in", selection: Binding(
                     get: { model.settings.defaultView ?? .editor },
                     set: { model.settings.defaultView = $0 })) {
-                    ForEach(WorkView.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(WorkView.openable, id: \.self) { Text($0.title).tag($0) }
                 }
                 Picker("Stop editors not in use after", selection: $model.settings.idleStopMinutes) {
                     Text("Never").tag(0)

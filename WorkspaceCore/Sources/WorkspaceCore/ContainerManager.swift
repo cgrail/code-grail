@@ -154,10 +154,18 @@ public actor ContainerManager {
         return text
     }
 
-    /// The last 30 lines that the command writes, or `nil` when it fails.
+    /// All output of the container, with the lines of the network log. `nil` when it fails.
+    /// shortcut: reads the whole output each time; read only new lines if long sessions get slow.
+    public func output(containerName: String) async -> String? {
+        guard let result = try? await runner.run(Self.tool, ["logs", containerName]), result.succeeded else { return nil }
+        return result.output + result.errorOutput
+    }
+
+    /// The last 30 lines that the command writes, without the network log, or `nil` when it fails.
     private func lastLines(_ arguments: [String]) async -> String? {
         guard let result = try? await runner.run(Self.tool, arguments), result.succeeded else { return nil }
-        let lines = (result.output + result.errorOutput).split(separator: "\n").suffix(30)
+        let lines = (result.output + result.errorOutput).split(separator: "\n")
+            .filter { !$0.contains(NetworkLog.marker) }.suffix(30)
         return lines.joined(separator: "\n")
     }
 

@@ -6,7 +6,7 @@ Todo
 - [x] add ask claude a question which triggers claude cli and asks a question if for example something does not work
 - [ ] use claude cli for git commits
 - [x] allow pushing to git from container
-- [ ] add option to see network trace/http logs from container. what is he doing. which sites is the container contacting with what payload. maybe even show claude http requests to outside world. is that possible or ist that encrypted
+- [x] add option to see network trace/http logs from container. what is he doing. which sites is the container contacting with what payload. maybe even show claude http requests to outside world. is that possible or ist that encrypted
 - [ ] improve startup/shutdown time
 - [ ] add git history as option/tab next to vscode/terminal
 - [ ] allow to auto update branch on the latest
