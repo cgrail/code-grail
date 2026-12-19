@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 12
+    public static let version = 13
     public static let imageTag = "worktree-workspace:\(version)"
 
     public static let all: [String: String] = [
@@ -13,7 +13,8 @@ public enum ImageFiles {
         "init-firewall.sh": firewall,
         "git-credential-token.sh": credentialHelper,
         "disable-trust.js": disableTrust,
-        "allowed-hosts.txt": allowedHosts
+        "allowed-hosts.txt": allowedHosts,
+        "fish_prompt.fish": fishPrompt
     ]
 
     static let containerfile = #"""
@@ -46,6 +47,9 @@ public enum ImageFiles {
 
     COPY entrypoint.sh init-firewall.sh git-credential-token.sh disable-trust.js allowed-hosts.txt /usr/local/share/worktree-workspace/
     RUN chmod 755 /usr/local/share/worktree-workspace/*.sh
+
+    # A short prompt: the container shows only one worktree, so the full path tells nothing.
+    COPY fish_prompt.fish /etc/fish/functions/fish_prompt.fish
 
     # Pushes use the git token from the app settings.
     RUN git config --system credential.helper /usr/local/share/worktree-workspace/git-credential-token.sh
@@ -212,6 +216,16 @@ public enum ImageFiles {
       echo "username=x-access-token"
       echo "password=$WW_GIT_TOKEN"
     fi
+    """#
+
+    /// The prompt of fish: the name of the current folder, then `>`. For example `project1-main> `.
+    static let fishPrompt = #"""
+    function fish_prompt
+        set_color $fish_color_cwd
+        echo -n (path basename $PWD)
+        set_color normal
+        echo -n "> "
+    end
     """#
 
     /// Hosts that every container can reach when the firewall is on.
