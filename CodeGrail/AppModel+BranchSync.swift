@@ -4,7 +4,8 @@ import WorkspaceCore
 /// Fetches the projects and moves branches forward to their upstream branches.
 extension AppModel {
     /// Fetches each project, then counts the commits of each branch against its upstream branch.
-    func fetchAll() async {
+    /// With `updatesBranches`, or the setting, it moves each branch forward that has no own commits.
+    func fetchAll(updatesBranches: Bool = false) async {
         guard let snapshot, !isFetching else { return }
         isFetching = true
         defer { isFetching = false }
@@ -14,7 +15,7 @@ extension AppModel {
             for target in [project.mainCheckout] + project.worktrees {
                 var sync = await gitSync.status(of: target)
                 // Git refuses when changes are in the way. The next fetch tries again, with no message.
-                if settings.autoUpdateBranches, sync?.canFastForward == true,
+                if settings.autoUpdateBranches || updatesBranches, sync?.canFastForward == true,
                    (try? await gitSync.update(target)) != nil {
                     sync = await gitSync.status(of: target)
                 }

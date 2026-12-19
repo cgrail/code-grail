@@ -42,6 +42,9 @@ workspace/
 
 The app starts with **Home**. Home also shows when nothing else is selected. To go back to it, select **Home** at the top of the sidebar.
 
+**Refresh** on Home fetches all projects. Then it moves each branch forward to its upstream branch when the branch has no own commits.
+If changes that are not committed are in the way, the branch stays as it is.
+
 - **Recent Branches and Pull Requests** lists the 10 newest branches of `origin` and open pull requests of all projects, for example "2 hours ago". A branch shows the time of its last commit, because git does not keep the time when the branch was made. Click a pull request to open it in the browser.
 - Below, each project shows the last 3 commits of its main branch. **Open** shows the page of the project.
 

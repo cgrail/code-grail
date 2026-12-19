@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Refresh** on **Home** fetches all projects and moves each branch without own commits forward to its upstream branch.
 - The history in **Overview** shows the last 3 commits, above the network connections. **Show All** shows the last 200.
 - **Allow** and **Block** in **Network** add a host to the allowed hosts in the settings, or remove it. **Restart Editor** above the list applies the change. The firewall also allows plain addresses. The image version is 20, so the app builds the image again.
 - **Home** is the start page, and it shows when nothing else is selected. It lists the newest branches and open pull requests of all projects, and the last 3 commits of each project, for example "1 hour ago". **Home** at the top of the sidebar opens it.
