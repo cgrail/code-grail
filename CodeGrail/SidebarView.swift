@@ -11,7 +11,8 @@ struct SidebarView: View {
         @Bindable var model = model
         List(selection: $model.selectedPath) {
             if let snapshot = model.snapshot {
-                ForEach(snapshot.projects) { project in
+                // Not the path: ForEach tags each section with its ID, and the path is the tag of the main checkout.
+                ForEach(snapshot.projects, id: \.name) { project in
                     Section {
                         projectRow(project)
                         row(project.mainCheckout)
@@ -63,7 +64,7 @@ struct SidebarView: View {
     /// The project itself: its page shows the history and starts no container.
     private func projectRow(_ project: Project) -> some View {
         HStack {
-            Image(systemName: "book.closed").foregroundStyle(.tint)
+            Image(systemName: "book.closed").foregroundStyle(.secondary)
             Text(project.name).font(.headline).lineLimit(1)
             Spacer()
             Menu {
