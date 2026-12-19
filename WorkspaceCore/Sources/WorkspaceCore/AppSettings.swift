@@ -42,6 +42,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var defaultView: WorkView?
     /// `true` moves each branch forward to its upstream branch after each fetch, when it has no own commits.
     public var autoUpdateBranches = false
+    /// What the main button does when the branch has own commits: rebase or merge.
+    public var mainSyncDefault = MainSyncAction.rebase
     /// When the app starts, it starts the editors of this many of the last used targets. 0 turns it off.
     public var warmStartCount = 3
     /// Ports of servers in the containers that the Mac can reach, in addition to `forwardPorts` of `devcontainer.json`.
@@ -100,6 +102,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case warmStartCount
         case recentTargetPaths
         case forwardedPorts
+        case mainSyncDefault
     }
 
     /// Missing keys get the default value, so settings from older versions still load.
@@ -122,6 +125,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         warmStartCount = try container.decodeIfPresent(Int.self, forKey: .warmStartCount) ?? fallback.warmStartCount
         recentTargetPaths = try container.decodeIfPresent([String].self, forKey: .recentTargetPaths) ?? []
         forwardedPorts = try container.decodeIfPresent([Int].self, forKey: .forwardedPorts) ?? fallback.forwardedPorts
+        // An unknown value from a newer version gets the default.
+        mainSyncDefault = (try? container.decodeIfPresent(MainSyncAction.self, forKey: .mainSyncDefault)) ?? fallback.mainSyncDefault
     }
 }
 
