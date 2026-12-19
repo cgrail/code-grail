@@ -138,7 +138,7 @@ struct EditorArea: View {
                 Button("Select Workspace Folder…") { model.chooseWorkspaceRoot() }
             }
         } else if let project = model.selectedProject {
-            ProjectPage(project: project)
+            ProjectPage(project: project).id(project.path)
         } else if let target = model.selectedTarget,
                   model.terminals.shownView(for: target.path, default: model.settings.defaultView) == .overview {
             OverviewView(target: target)

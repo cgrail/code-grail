@@ -31,12 +31,24 @@ final class HomeFeedTests: XCTestCase {
     func testPullRequestsComeFromTheGitHubRepositoryOfOrigin() async {
         let runner = FakeRunner()
         runner.on(git(["config"]), output: "git@github.com:me/project1.git\n")
-        runner.on(["gh"], output: #"[{"number":12,"title":"Add login","createdAt":"2026-12-18T10:00:00Z","url":"https://github.com/me/project1/pull/12"}]"#)
+        runner.on(["gh"], output: #"[{"number":12,"title":"Add login","createdAt":"2026-12-18T10:00:00Z","url":"https://github.com/me/project1/pull/12","headRefName":"login","author":{"login":"ann"}}]"#)
         let pullRequests = await HomeFeed(runner: runner).pullRequests(of: path)
         XCTAssertEqual(pullRequests.map(\.title), ["Add login"])
         XCTAssertEqual(pullRequests.first?.kind, .pullRequest(number: 12, url: URL(string: "https://github.com/me/project1/pull/12")!))
         XCTAssertEqual(runner.calls.last, ["gh", "pr", "list", "--repo", "me/project1", "--limit", "5",
-                                           "--json", "number,title,createdAt,url"])
+                                           "--json", "number,title,createdAt,url,headRefName,author"])
+    }
+
+    func testPullRequestsWithAWorktreeAreLeftOut() {
+        func pullRequest(_ number: Int, branch: String) -> PullRequest {
+            PullRequest(number: number, title: "t", createdAt: .now, url: URL(string: "https://github.com")!,
+                        headRefName: branch, author: .init(login: "ann"))
+        }
+        let pullRequests = [pullRequest(1, branch: "a"), pullRequest(2, branch: "b"), pullRequest(3, branch: "c")]
+
+        let open = HomeFeed.notCheckedOut(pullRequests, branches: ["main", "pr-1", nil, "c"])
+
+        XCTAssertEqual(open.map(\.number), [2])
     }
 
     func testGitHubRepositoryFromHTTPSAndSSHOnly() {
