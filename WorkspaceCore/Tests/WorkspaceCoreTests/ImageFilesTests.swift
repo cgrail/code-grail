@@ -14,6 +14,10 @@ final class ImageFilesTests: XCTestCase {
         XCTAssertTrue(ImageFiles.firewall.hasPrefix("#!/bin/bash"))
     }
 
+    func testImageHasVimAndWget() {
+        XCTAssertTrue(ImageFiles.containerfile.contains(" vim wget "))
+    }
+
     func testImageHasFishAsShellAndGitLFS() {
         XCTAssertTrue(ImageFiles.containerfile.contains(" git-lfs fish "))
         XCTAssertTrue(ImageFiles.containerfile.contains("--shell /usr/bin/fish dev"))

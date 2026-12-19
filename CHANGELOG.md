@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- The terminal has `vim`, `vi` and `wget`. The image version is 19, so the app builds the image again.
 - **Open in VS Code** in **Overview** shows the VS Code icon.
 - **Main Branch** in **Overview** compares the branch with `origin/main` and brings it up to date: update, rebase, merge or reset. If a rebase or a merge stops on a conflict, the app undoes it.
 - **Overview** shows the git history of the branch and the last 3 network connections of the container. **Show All** opens **Network** with all connections. The **History** tab is gone.
