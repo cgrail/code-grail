@@ -36,6 +36,13 @@ final class StartProgressTests: XCTestCase {
         XCTAssertEqual(log.lastLine, "Receiving objects: 100% (20/20), done.")
     }
 
+    func testLastLineIsTheNewestContainerOutput() {
+        var log = StartLog()
+        log.append("ww-code-grail-e0c9ef\n")
+        log.setContainerOutput("Web UI available\ninfo Downloading server 5333c1d\n")
+        XCTAssertEqual(log.lastLine, "info Downloading server 5333c1d")
+    }
+
     func testLogKeepsOnlyTheLastLines() {
         var log = StartLog()
         log.append((1...(StartLog.maxLines + 20)).map { "line \($0)\n" }.joined())
