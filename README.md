@@ -144,7 +144,7 @@ If another program on the Mac uses the port, the app selects a free port. The **
 
 Switch to **Overview** at the top of the window.
 The overview shows the branch, the commits behind and ahead of the upstream branch, the folder, the status of the container and the forwarded ports.
-**Open VS Code** and **Open Terminal** switch to that view. **Restart** starts the container again.
+**Open in VS Code** and **Open Terminal** switch to that view. **Restart** starts the container again.
 
 The overview also shows the last 3 network connections of the container. **Show All** switches to **Network**.
 
@@ -295,6 +295,9 @@ swift test --enable-code-coverage
 Up to version 0.3, the app was named Worktree Workspace.
 The first start of Code Grail moves its data: `~/Library/Application Support/WorktreeWorkspace` to `CodeGrail`, the web view storage with the VS Code settings, and the git token in the Keychain.
 The app keeps the container names that start with `ww-`, so that it also stops the containers of the old app.
+
+The VS Code icon in `CodeGrail/Assets.xcassets/VSCodeIcon.imageset` is the unchanged blue icon from <https://code.visualstudio.com/brand>.
+Its rules allow it only with the words "Open in VS Code". Visual Studio Code is a trademark of Microsoft.
 
 The app icon is drawn by `scripts/draw-icon.swift`. To change it, edit the script and run `scripts/make-icon.sh`. It writes all sizes to `CodeGrail/Assets.xcassets`.
 
