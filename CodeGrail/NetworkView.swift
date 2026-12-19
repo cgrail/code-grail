@@ -10,6 +10,7 @@ struct NetworkView: View {
     @State private var owners: [String: String] = [:]
     /// The settings changed the allowed hosts. The firewall reads them when the container starts.
     @State private var needsRestart = false
+    @State private var selection = Set<NetworkConnection.ID>()
 
     var body: some View {
         Group {
@@ -21,38 +22,48 @@ struct NetworkView: View {
                                        description: Text("New connections of the container show here."))
             } else {
                 TimelineView(.periodic(from: .now, by: 15)) { context in
-                    Table(connections) {
+                    Table(connections, selection: $selection) {
                         TableColumn("Time") { connection in
-                            if let lastSeen = connection.lastSeen {
-                                Text(Age.text(of: lastSeen, now: context.date))
-                                    .help(lastSeen.formatted(date: .abbreviated, time: .standard))
+                            Group {
+                                if let lastSeen = connection.lastSeen {
+                                    Text(Age.text(of: lastSeen, now: context.date))
+                                        .help(lastSeen.formatted(date: .abbreviated, time: .standard))
+                                }
                             }
+                            .blockedBackground(connection)
                         }
                         .width(110)
-                        TableColumn("Host") { Text($0.host ?? $0.address).help($0.address) }
+                        TableColumn("Host") { Text($0.host ?? $0.address).help($0.address).blockedBackground($0) }
                         TableColumn("About") { connection in
                             let owner = owners[connection.address].flatMap { $0.isEmpty ? nil : "Network of \($0). " } ?? ""
                             let about = connection.host.map { KnownHosts.about($0) ?? "" } ?? owner + "No host name in the log."
-                            Text(about).foregroundStyle(.secondary).help(about)
+                            Text(about).foregroundStyle(.secondary).help(about).blockedBackground(connection)
                         }
-                        TableColumn("Port") { Text(String($0.port)).monospacedDigit() }.width(60)
+                        TableColumn("Port") { Text(String($0.port)).monospacedDigit().blockedBackground($0) }.width(60)
                         TableColumn("Status") { connection in
                             Label(connection.isAllowed ? "Allowed" : "Blocked",
                                   systemImage: connection.isAllowed ? "checkmark.circle" : "xmark.octagon")
                                 .foregroundStyle(connection.isAllowed ? Color.secondary : Color.red)
+                                .blockedBackground(connection)
                         }
                         .width(100)
-                        TableColumn("Connections") { Text(String($0.count)).monospacedDigit() }.width(90)
+                        TableColumn("Connections") { Text(String($0.count)).monospacedDigit().blockedBackground($0) }.width(90)
                         TableColumn("Firewall") { connection in
-                            if let change = FirewallChange.change(for: connection, extraAllowedHosts: model.settings.extraAllowedHosts) {
-                                Button(change.title) {
-                                    model.settings.extraAllowedHosts = change.applied(to: model.settings.extraAllowedHosts)
-                                    needsRestart = true
+                            Group {
+                                if let change = FirewallChange.change(for: connection, extraAllowedHosts: model.settings.extraAllowedHosts) {
+                                    Button(change.title) { apply(change) }.help(change.help)
                                 }
-                                .help(change.help)
                             }
+                            .blockedBackground(connection)
                         }
                         .width(80)
+                    }
+                    .contextMenu(forSelectionType: NetworkConnection.ID.self) { ids in
+                        // shortcut: one row only; apply to all selected rows if people select several.
+                        if ids.count == 1, let connection = connections.first(where: { ids.contains($0.id) }),
+                           let change = FirewallChange.change(for: connection, extraAllowedHosts: model.settings.extraAllowedHosts) {
+                            Button(change.title + " " + (connection.host ?? connection.address)) { apply(change) }
+                        }
                     }
                 }
                 .safeAreaInset(edge: .top) {
@@ -83,6 +94,19 @@ struct NetworkView: View {
                 try? await Task.sleep(for: .seconds(3))
             }
         }
+    }
+
+    private func apply(_ change: FirewallChange) {
+        model.settings.extraAllowedHosts = change.applied(to: model.settings.extraAllowedHosts)
+        needsRestart = true
+    }
+}
+
+private extension View {
+    /// Fills the cell red when the firewall blocked the connection. A table has no row background, so each cell gets one.
+    func blockedBackground(_ connection: NetworkConnection) -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(connection.isAllowed ? Color.clear : Color.red.opacity(0.15))
     }
 }
 
