@@ -38,6 +38,15 @@ workspace/
 - The app lists the worktrees that git knows for each project.
 - New worktrees go to `worktrees/<project>-<branch>`. A `/` in the branch name becomes `-`.
 
+## Home
+
+The app starts with **Home**. Home also shows when nothing else is selected. To go back to it, select **Home** at the top of the sidebar.
+
+- **Recent Branches and Pull Requests** lists the 10 newest branches of `origin` and open pull requests of all projects, for example "2 hours ago". A branch shows the time of its last commit, because git does not keep the time when the branch was made. Click a pull request to open it in the browser.
+- Below, each project shows the last 3 commits of its main branch. **Open** shows the page of the project.
+
+The app gets the pull requests with the GitHub CLI. Without the GitHub CLI or its sign-in, the list shows only branches.
+
 ## Projects and worktrees
 
 Each project in the sidebar has its own row, above its main checkout and its worktrees.

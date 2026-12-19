@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Home** is the start page, and it shows when nothing else is selected. It lists the newest branches and open pull requests of all projects, and the last 3 commits of each project, for example "1 hour ago". **Home** at the top of the sidebar opens it.
 - **Refresh** is in **Overview**, not in the toolbar.
 - **Clone from GitHub** is at the bottom of the sidebar, not in the toolbar.
 - The toolbar has no **New Worktree** button, and the sidebar has no workspace folder button. Create worktrees from the menu or the page of a project. Select the workspace folder in the settings.

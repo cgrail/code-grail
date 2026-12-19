@@ -52,12 +52,17 @@ public enum MainSyncAction: String, Sendable {
 }
 
 extension GitSync {
+    /// The default branch of `origin` for the repository in `path`, for example `origin/main`.
+    public func mainBranch(in path: String) async -> String {
+        // `origin/HEAD` exists only in clones. shortcut: other repositories use `origin/main`; read the remote when that fails.
+        let head = try? await runner.run("git", HostGit.arguments(in: path, ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]))
+        let name = head?.output.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return head?.succeeded == true && !name.isEmpty ? name : "origin/main"
+    }
+
     /// `nil` when git fails, for example when the main branch is not fetched.
     public func mainStatus(of target: EditorTarget) async -> MainStatus? {
-        // `origin/HEAD` exists only in clones. shortcut: other repositories use `origin/main`; read the remote when that fails.
-        let head = try? await runner.run("git", HostGit.arguments(in: target.path, ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]))
-        let name = head?.output.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let main = head?.succeeded == true && !name.isEmpty ? name : "origin/main"
+        let main = await mainBranch(in: target.path)
         guard let sync = await status(of: target, against: main),
               let changes = try? await runner.run("git", HostGit.arguments(in: target.path, ["status", "--porcelain"])),
               changes.succeeded else { return nil }

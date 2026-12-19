@@ -11,6 +11,7 @@ struct SidebarView: View {
     var body: some View {
         @Bindable var model = model
         List(selection: $model.selectedPath) {
+            Label("Home", systemImage: "house").tag(AppModel.homeSelection as String?)
             if let snapshot = model.snapshot {
                 // One flat ForEach, no Section per project: the list selects by the tag ForEach gives each of its
                 // views, so a Section per project made every row of it select the same value.
