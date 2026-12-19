@@ -150,9 +150,6 @@ struct EditorArea: View {
         } else if let project = model.selectedProject {
             ProjectPage(project: project)
         } else if let target = model.selectedTarget,
-                  model.terminals.shownView(for: target.path, default: model.settings.defaultView) == .history {
-            HistoryView(path: target.path)
-        } else if let target = model.selectedTarget,
                   model.terminals.shownView(for: target.path, default: model.settings.defaultView) == .overview {
             OverviewView(target: target)
         } else if let target = model.selectedTarget {

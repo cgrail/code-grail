@@ -26,7 +26,7 @@ struct TerminalLayer: View {
     }
 }
 
-/// Switches the selected target between the overview, the editor, the terminal, the history and the network log.
+/// Switches the selected target between the overview, the editor, the terminal and the network log.
 struct WorkViewPicker: View {
     @Environment(AppModel.self) private var model
     let path: String
@@ -39,7 +39,7 @@ struct WorkViewPicker: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .help("Show an overview, VS Code, a terminal, the git history or the network log of this worktree.")
+        .help("Show an overview, VS Code, a terminal or the network log of this worktree.")
     }
 }
 

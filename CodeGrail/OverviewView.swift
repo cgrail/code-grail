@@ -2,10 +2,14 @@ import AppKit
 import SwiftUI
 import WorkspaceCore
 
-/// The state of one project or worktree at a glance: its branch, its editor and its ports.
+/// The state of one project or worktree at a glance: its branch, its editor, its ports,
+/// its last network connections and its git history.
 struct OverviewView: View {
     @Environment(AppModel.self) private var model
     let target: EditorTarget
+    @State private var connections: [NetworkConnection] = []
+    @State private var commits: [Commit] = []
+    @State private var historyMessage: String?
 
     var body: some View {
         let session = model.sessions[target.path]
@@ -43,9 +47,46 @@ struct OverviewView: View {
                     }
                 }
             }
+            if session != nil, model.settings.firewallEnabled {
+                Section {
+                    if connections.isEmpty {
+                        Text("No connections yet.").foregroundStyle(.secondary)
+                    }
+                    ForEach(connections.prefix(3)) { connection in
+                        LabeledContent {
+                            if let lastSeen = connection.lastSeen {
+                                Text(lastSeen, format: .relative(presentation: .named))
+                            }
+                        } label: {
+                            Label(connection.host ?? connection.address,
+                                  systemImage: connection.isAllowed ? "checkmark.circle" : "xmark.octagon")
+                                .foregroundStyle(connection.isAllowed ? Color.primary : Color.red)
+                        }
+                    }
+                } header: {
+                    HStack {
+                        Text("Network")
+                        Spacer()
+                        Button("Show All") { model.terminals.pickedViews[target.path] = .network }
+                    }
+                }
+            }
+            Section("History of " + (target.branch ?? "HEAD")) {
+                if let historyMessage {
+                    Text(historyMessage).foregroundStyle(.secondary)
+                }
+                ForEach(commits) { CommitRow(commit: $0) }
+            }
         }
         .formStyle(.grouped)
         .background(.background)
+        .readsHistory(of: target.path, runner: model.runner, into: $commits, message: $historyMessage)
+        .task(id: target.path) {
+            while !Task.isCancelled {
+                connections = await model.connections(path: target.path) ?? []
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
     }
 
     private func statusText(_ state: EditorState?) -> String {

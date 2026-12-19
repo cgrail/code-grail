@@ -117,7 +117,7 @@ Claude Code must be installed on the Mac. The window **Before You Start** can in
 
 ## VS Code and the terminal
 
-At the top of the window, switch between **Overview**, **VS Code**, **Terminal**, **History** and **Network**.
+At the top of the window, switch between **Overview**, **VS Code**, **Terminal** and **Network**.
 VS Code and the terminal run in the container of the selected project or worktree.
 
 - The terminal is a Ghostty terminal. It uses your Ghostty settings from `~/.config/ghostty/config`, for example the font and the theme.
@@ -146,9 +146,11 @@ Switch to **Overview** at the top of the window.
 The overview shows the branch, the commits behind and ahead of the upstream branch, the folder, the status of the container and the forwarded ports.
 **Open VS Code** and **Open Terminal** switch to that view. **Restart** starts the container again.
 
+The overview also shows the last 3 network connections of the container. **Show All** switches to **Network**.
+
 ## See the git history
 
-Switch to **History** at the top of the window.
+The history is at the bottom of **Overview**.
 The list shows the last 200 commits of the branch, with their branches and tags.
 Git runs on the Mac, so the history shows also while the editor starts.
 
