@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- The app has an icon: a gold grail with a code sign.
 - The app is named Code Grail. The first start moves the settings, the shared folders, the VS Code settings of the editors and the git token from Worktree Workspace. The image is named `code-grail`, and its version is 15.
 - Each project and worktree has a terminal next to VS Code. Switch between them at the top of the window. The terminal is a Ghostty terminal that runs `fish` in the container of the worktree.
 - The first time you select a project, the app asks if it opens projects in VS Code or in the terminal. **Open projects in** in the settings changes it.
