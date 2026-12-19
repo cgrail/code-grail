@@ -61,7 +61,7 @@ fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
 
-# Worktree Workspace
+# Code Grail
 .DS_Store
 DerivedData/
 .swiftpm/

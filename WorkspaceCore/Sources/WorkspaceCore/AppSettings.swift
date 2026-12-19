@@ -133,10 +133,9 @@ public struct SettingsStore: Sendable {
         self.fileURL = fileURL
     }
 
-    /// The default location: `~/Library/Application Support/WorktreeWorkspace/settings.json`.
+    /// The default location: `~/Library/Application Support/CodeGrail/settings.json`.
     public static func standard() -> SettingsStore {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return SettingsStore(fileURL: base.appendingPathComponent("WorktreeWorkspace/settings.json"))
+        SettingsStore(fileURL: AppFolders.applicationSupport.appendingPathComponent("settings.json"))
     }
 
     /// Returns the defaults when the file is missing or cannot be read.

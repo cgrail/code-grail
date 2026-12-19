@@ -19,11 +19,8 @@ public struct SharedFolders: Equatable, Sendable {
         Folder(name: "claude", target: "/data/claude", oldVolume: "ww-claude")
     ]
 
-    /// `~/Library/Application Support/WorktreeWorkspace/shared`.
-    public static let standard: SharedFolders = {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return SharedFolders(root: base.appendingPathComponent("WorktreeWorkspace/shared").path)
-    }()
+    /// `~/Library/Application Support/CodeGrail/shared`.
+    public static let standard = SharedFolders(root: AppFolders.applicationSupport.appendingPathComponent("shared").path)
 
     public let root: String
 

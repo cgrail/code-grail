@@ -3,7 +3,7 @@ import XCTest
 
 final class ImageFilesTests: XCTestCase {
     func testImageTagHasVersion() {
-        XCTAssertEqual(ImageFiles.imageTag, "worktree-workspace:\(ImageFiles.version)")
+        XCTAssertEqual(ImageFiles.imageTag, "code-grail:\(ImageFiles.version)")
     }
 
     func testFilesHaveNoIndentFromTheSwiftSource() {
@@ -62,7 +62,7 @@ final class ImageFilesTests: XCTestCase {
     func testEditorServerStartsWithoutWorkspaceTrust() {
         XCTAssertTrue(ImageFiles.containerfile.contains("disable-trust.js"))
         XCTAssertTrue(ImageFiles.entrypoint.contains(
-            "NODE_OPTIONS=--require /usr/local/share/worktree-workspace/disable-trust.js"))
+            "NODE_OPTIONS=--require /usr/local/share/code-grail/disable-trust.js"))
         XCTAssertTrue(ImageFiles.disableTrust.contains("--disable-workspace-trust"))
     }
 
@@ -72,7 +72,7 @@ final class ImageFilesTests: XCTestCase {
 
     func testContainerfileInstallsTheCredentialHelper() {
         XCTAssertTrue(ImageFiles.containerfile.contains(
-            "credential.helper /usr/local/share/worktree-workspace/git-credential-token.sh"))
+            "credential.helper /usr/local/share/code-grail/git-credential-token.sh"))
     }
 
     func testAllowedHostsIncludeClaudeSignIn() {

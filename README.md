@@ -1,4 +1,4 @@
-# Worktree Workspace
+# Code Grail
 
 A Mac app that shows your projects and git worktrees on the left and VS Code or a terminal on the right.
 Each worktree runs in its own Linux container with Apple's `container` tool.
@@ -17,7 +17,7 @@ Claude Code runs inside the container.
 When the app starts the first time, it checks these items and shows the missing ones in the window **Before You Start**.
 Later starts show the window only when a required item is missing.
 Click **Install** to install an item in a terminal, or **Download** to open its download page.
-To check again, select **Worktree Workspace > Check Requirements…**.
+To check again, select **Code Grail > Check Requirements…**.
 
 ## Workspace layout
 
@@ -92,8 +92,8 @@ If changes are in the way, the app tries again after the next fetch.
 ## Build and run
 
 1. Run `scripts/build-ghostty.sh` one time. It builds libghostty, the terminal of Ghostty, to `Vendor/GhosttyKit`. The first build takes some minutes.
-2. Open `WorktreeWorkspace.xcodeproj` in Xcode.
-3. Select the scheme `WorktreeWorkspace` and run it.
+2. Open `CodeGrail.xcodeproj` in Xcode.
+3. Select the scheme `CodeGrail` and run it.
 4. Select the workspace folder.
 5. Select the main checkout of a project or a worktree.
 
@@ -208,7 +208,7 @@ Install the Claude Code extension one time from the Extensions view of any edito
 | Git push | Over HTTPS to the git host from the settings, with the git token from the settings or else the token of the GitHub CLI sign-in. The container has no SSH keys. |
 
 Shared between all containers: the VS Code server download, the extensions and the Claude Code settings, sign-in and history.
-They are in `~/Library/Application Support/WorktreeWorkspace/shared` on the Mac, so that several containers can use them at the same time.
+They are in `~/Library/Application Support/CodeGrail/shared` on the Mac, so that several containers can use them at the same time.
 A container can change the Claude Code settings of the other containers.
 
 The app runs git on the Mac only to list, add and remove worktrees, and to fetch and update branches.
@@ -222,7 +222,7 @@ To limit what the container can do, save your own git token in the settings. The
 
 1. Create a token on your git host. On GitHub, create a fine-grained personal access token.
 2. Give the token access only to the repositories that you work on, with the permission **Contents: Read and write**.
-3. Open **Worktree Workspace > Settings**.
+3. Open **Code Grail > Settings**.
 4. Enter the git host, for example `github.com`, and the token. Click **Save Token in Keychain**.
 5. Restart the open editors.
 
@@ -235,7 +235,7 @@ Protect important branches on the git host, for example `main`.
 
 ## Settings
 
-Open **Worktree Workspace > Settings**.
+Open **Code Grail > Settings**.
 
 - **Firewall**: turn it off only if the container runtime cannot run `iptables`. The editor does not start when the firewall setup fails.
 - **Read-only root file system**: turn it off when a tool must write outside the worktree and the home folder.
@@ -260,6 +260,10 @@ Run the tests with coverage:
 cd WorkspaceCore
 swift test --enable-code-coverage
 ```
+
+Up to version 0.3, the app was named Worktree Workspace.
+The first start of Code Grail moves its data: `~/Library/Application Support/WorktreeWorkspace` to `CodeGrail`, the web view storage with the VS Code settings, and the git token in the Keychain.
+The app keeps the container names that start with `ww-`, so that it also stops the containers of the old app.
 
 The container image files are in `WorkspaceCore/Sources/WorkspaceCore/ImageFiles.swift`.
 If you change them, increase `ImageFiles.version`. The app then builds a new image.

@@ -5,11 +5,10 @@ import WorkspaceCore
 /// Small system helpers for editor sessions: free ports, tokens and the check if the editor answers.
 enum EditorSupport {
     /// `~/.claude` of the Mac, with the copy of its settings in
-    /// `~/Library/Application Support/WorktreeWorkspace/claude-settings`.
+    /// `~/Library/Application Support/CodeGrail/claude-settings`.
     static func hostClaude() throws -> HostClaude {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return try HostClaude.prepare(claudeDir: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude"),
-                                      stagingDir: base.appendingPathComponent("WorktreeWorkspace/claude-settings"))
+        try HostClaude.prepare(claudeDir: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude"),
+                               stagingDir: AppFolders.applicationSupport.appendingPathComponent("claude-settings"))
     }
 
     /// Tells if no program listens on `port` of 127.0.0.1.
@@ -64,14 +63,26 @@ enum EditorSupport {
 
 /// Keeps the git token for pushes from the containers in the Keychain of the Mac user.
 enum GitTokenStore {
-    static let service = "de.grails.WorktreeWorkspace.git-token"
+    static let service = "de.grails.CodeGrail.git-token"
+    /// The service name up to version 0.3, when the app was named Worktree Workspace.
+    static let oldService = "de.grails.WorktreeWorkspace.git-token"
 
-    private static var baseQuery: [String: Any] {
+    private static func query(_ service: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
     }
 
+    private static var baseQuery: [String: Any] { query(service) }
+
+    /// The saved token. A token of the old app name moves to the new name.
     static func load() -> String? {
-        var query = baseQuery
+        if let token = load(service: service) { return token }
+        guard let old = load(service: oldService), save(old) else { return nil }
+        SecItemDelete(query(oldService) as CFDictionary)
+        return old
+    }
+
+    private static func load(service: String) -> String? {
+        var query = query(service)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?

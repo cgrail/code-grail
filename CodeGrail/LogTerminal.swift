@@ -5,7 +5,7 @@ import WorkspaceCore
 /// so that the terminal can follow them.
 enum LogFile {
     static func create(name: String) -> String {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("worktree-workspace-logs")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("code-grail-logs")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let path = folder.appendingPathComponent("\(name)-\(UUID().uuidString.prefix(8)).log").path
         FileManager.default.createFile(atPath: path, contents: nil)

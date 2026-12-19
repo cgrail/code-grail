@@ -8,7 +8,7 @@ public enum AskClaude {
     /// The first question to Claude: what the app is, the problem and where the log is.
     public static func prompt(problem: String?, logPath: String?) -> String {
         var lines = [
-            "I use the Mac app Worktree Workspace. It runs VS Code and Claude Code for each git worktree "
+            "I use the Mac app Code Grail. It runs VS Code and Claude Code for each git worktree "
                 + "in a Linux container with Apple's `container` tool. Git runs on the Mac.",
         ]
         if let problem, !problem.isEmpty {

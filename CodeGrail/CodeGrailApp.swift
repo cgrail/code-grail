@@ -1,13 +1,20 @@
 import AppKit
 import SwiftUI
+import WorkspaceCore
 
 @main
-struct WorktreeWorkspaceApp: App {
+struct CodeGrailApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var model = AppModel()
+    @State private var model: AppModel
+
+    init() {
+        // Before the model loads the settings from the new folder.
+        AppFolders.moveOldData()
+        _model = State(initialValue: AppModel())
+    }
 
     var body: some Scene {
-        Window("Worktree Workspace", id: "main") {
+        Window("Code Grail", id: "main") {
             ContentView()
                 .environment(model)
                 .onAppear { appDelegate.model = model }

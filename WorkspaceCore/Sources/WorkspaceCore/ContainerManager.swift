@@ -42,7 +42,7 @@ public actor ContainerManager {
     private var isPrepared = false
 
     public init(runner: CommandRunner,
-                buildFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("worktree-workspace-image"),
+                buildFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("code-grail-image"),
                 sharedFolders: SharedFolders = .standard) {
         self.runner = runner
         self.buildFolder = buildFolder

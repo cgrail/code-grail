@@ -12,14 +12,14 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		7A0000000000000000000003 /* WorktreeWorkspace.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WorktreeWorkspace.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		7A0000000000000000000015 /* WorktreeWorkspace-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "WorktreeWorkspace-Info.plist"; sourceTree = "<group>"; };
+		7A0000000000000000000003 /* CodeGrail.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CodeGrail.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A0000000000000000000015 /* CodeGrail-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "CodeGrail-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		7A0000000000000000000004 /* WorktreeWorkspace */ = {
+		7A0000000000000000000004 /* CodeGrail */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = WorktreeWorkspace;
+			path = CodeGrail;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -40,8 +40,8 @@
 		7A0000000000000000000006 = {
 			isa = PBXGroup;
 			children = (
-				7A0000000000000000000004 /* WorktreeWorkspace */,
-				7A0000000000000000000015 /* WorktreeWorkspace-Info.plist */,
+				7A0000000000000000000004 /* CodeGrail */,
+				7A0000000000000000000015 /* CodeGrail-Info.plist */,
 				7A0000000000000000000007 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -49,7 +49,7 @@
 		7A0000000000000000000007 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				7A0000000000000000000003 /* WorktreeWorkspace.app */,
+				7A0000000000000000000003 /* CodeGrail.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -57,9 +57,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		7A0000000000000000000008 /* WorktreeWorkspace */ = {
+		7A0000000000000000000008 /* CodeGrail */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 7A0000000000000000000009 /* Build configuration list for PBXNativeTarget "WorktreeWorkspace" */;
+			buildConfigurationList = 7A0000000000000000000009 /* Build configuration list for PBXNativeTarget "CodeGrail" */;
 			buildPhases = (
 				7A000000000000000000000A /* Sources */,
 				7A0000000000000000000005 /* Frameworks */,
@@ -70,15 +70,15 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				7A0000000000000000000004 /* WorktreeWorkspace */,
+				7A0000000000000000000004 /* CodeGrail */,
 			);
-			name = WorktreeWorkspace;
+			name = CodeGrail;
 			packageProductDependencies = (
 				7A0000000000000000000002 /* WorkspaceCore */,
 				7A0000000000000000000102 /* GhosttyKit */,
 			);
-			productName = WorktreeWorkspace;
-			productReference = 7A0000000000000000000003 /* WorktreeWorkspace.app */;
+			productName = CodeGrail;
+			productReference = 7A0000000000000000000003 /* CodeGrail.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -96,7 +96,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 7A000000000000000000000D /* Build configuration list for PBXProject "WorktreeWorkspace" */;
+			buildConfigurationList = 7A000000000000000000000D /* Build configuration list for PBXProject "CodeGrail" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -114,7 +114,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				7A0000000000000000000008 /* WorktreeWorkspace */,
+				7A0000000000000000000008 /* CodeGrail */,
 			);
 		};
 /* End PBXProject section */
@@ -190,15 +190,15 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "WorktreeWorkspace-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Worktree Workspace";
+				INFOPLIST_FILE = "CodeGrail-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Code Grail";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.2.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.grails.WorktreeWorkspace;
+				PRODUCT_BUNDLE_IDENTIFIER = de.grails.CodeGrail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -214,15 +214,15 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "WorktreeWorkspace-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Worktree Workspace";
+				INFOPLIST_FILE = "CodeGrail-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Code Grail";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.2.0;
-				PRODUCT_BUNDLE_IDENTIFIER = de.grails.WorktreeWorkspace;
+				PRODUCT_BUNDLE_IDENTIFIER = de.grails.CodeGrail;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -232,7 +232,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		7A0000000000000000000009 /* Build configuration list for PBXNativeTarget "WorktreeWorkspace" */ = {
+		7A0000000000000000000009 /* Build configuration list for PBXNativeTarget "CodeGrail" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				7A0000000000000000000011 /* Debug */,
@@ -241,7 +241,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		7A000000000000000000000D /* Build configuration list for PBXProject "WorktreeWorkspace" */ = {
+		7A000000000000000000000D /* Build configuration list for PBXProject "CodeGrail" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				7A000000000000000000000F /* Debug */,
