@@ -57,7 +57,7 @@ struct OverviewView: View {
                 HStack {
                     Text("History of " + (target.branch ?? "HEAD"))
                     Spacer()
-                    Button("Show All") { model.terminals.show(.history, path: target.path, default: model.settings.defaultView) }
+                    Button("Show All") { model.terminals.pickedViews[target.path] = .history }
                 }
             }
             if session != nil, model.settings.firewallEnabled {
@@ -80,7 +80,7 @@ struct OverviewView: View {
                     HStack {
                         Text("Network")
                         Spacer()
-                        Button("Show All") { model.terminals.show(.network, path: target.path, default: model.settings.defaultView) }
+                        Button("Show All") { model.terminals.showNetwork(path: target.path, default: model.settings.defaultView) }
                     }
                 }
             }
