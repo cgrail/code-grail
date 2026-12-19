@@ -36,7 +36,16 @@ struct OverviewView: View {
                 }
                 HStack {
                     ForEach(WorkView.openable, id: \.self) { view in
-                        Button("Open \(view.title)") { model.terminals.pickedViews[target.path] = view }
+                        Button { model.terminals.pickedViews[target.path] = view } label: {
+                            if view == .editor {
+                                // The brand rules of VS Code allow its blue icon, unchanged, with the words "Open in VS Code".
+                                Label { Text("Open in VS Code") } icon: {
+                                    Image("VSCodeIcon").resizable().scaledToFit().frame(width: 14, height: 14)
+                                }
+                            } else {
+                                Text("Open \(view.title)")
+                            }
+                        }
                     }
                     Spacer()
                     Button(session == nil ? "Start" : "Restart") { model.restartEditor(for: target) }
