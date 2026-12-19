@@ -15,7 +15,8 @@ struct GitHistoryView: View {
     @State private var diffMessage: String?
 
     var body: some View {
-        HSplitView {
+        // shortcut: fixed pane widths, because the AppKit split view draws over the toolbar. Make them resizable if people ask.
+        HStack(spacing: 0) {
             Group {
                 if let message {
                     ContentUnavailableView("No History", systemImage: "clock.arrow.circlepath", description: Text(message))
@@ -23,7 +24,8 @@ struct GitHistoryView: View {
                     List(commits, selection: $selectedHash) { CommitRow(commit: $0) }
                 }
             }
-            .frame(minWidth: 220, idealWidth: 320)
+            .frame(width: 280)
+            Divider()
             List(files, selection: $selectedFile) { file in
                 HStack {
                     Text(file.path).lineLimit(1).truncationMode(.head)
@@ -32,9 +34,10 @@ struct GitHistoryView: View {
                     Text(file.status).font(.caption.monospaced()).foregroundStyle(.secondary)
                 }
             }
-            .frame(minWidth: 180, idealWidth: 240)
+            .frame(width: 200)
+            Divider()
             DiffView(title: selectedFile ?? "", lines: lines, message: diffMessage)
-                .frame(minWidth: 300, maxWidth: .infinity)
+                .frame(maxWidth: .infinity)
         }
         .background(.background)
         .readsHistory(of: path, runner: model.runner, into: $commits, message: $message)
