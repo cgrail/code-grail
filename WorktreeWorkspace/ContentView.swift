@@ -22,6 +22,18 @@ struct ContentView: View {
                 }
             }
             ToolbarItemGroup {
+                if let ports = model.selectedTarget.flatMap({ model.sessions[$0.path]?.ports }), !ports.isEmpty {
+                    Menu {
+                        ForEach(ports) { port in
+                            Button("Open localhost:\(port.hostPort)" + (port.hostPort == port.containerPort ? "" : " (port \(port.containerPort) in the container)")) {
+                                if let url = URL(string: "http://localhost:\(port.hostPort)") { NSWorkspace.shared.open(url) }
+                            }
+                        }
+                    } label: {
+                        Label("Ports", systemImage: "point.3.connected.trianglepath.dotted")
+                    }
+                    .help("Servers in the container that your Mac can reach")
+                }
                 Button {
                     showsNewWorktree = true
                 } label: {

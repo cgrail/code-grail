@@ -127,6 +127,19 @@ Both run in the container of the selected project or worktree.
 - If the shell ends, click **Start a New Shell**.
 - The first time you select a project, the app asks if it opens projects in VS Code or in the terminal. You can change this in the settings.
 
+## Open servers of the container on the Mac
+
+The Mac can reach servers in the container, for example a web app on port 3000.
+
+1. List the ports in `forwardPorts` of `.devcontainer/devcontainer.json` in the project, or in **Forwarded ports** in the settings.
+2. Start the editor again.
+3. Start the server in the container.
+4. Click **Ports** in the toolbar and select the port. The browser opens `http://localhost:<port>`.
+
+The server can listen only on `localhost`: a relay in the container forwards to it.
+If another program on the Mac uses the port, the app selects a free port. The **Ports** menu shows it.
+`forwardPorts` entries of other containers, such as `db:5432`, stay out.
+
 ## See the git history
 
 Switch to **History** at the top of the window.
@@ -189,6 +202,7 @@ Install the Claude Code extension one time from the Extensions view of any edito
 | User | The editor and Claude Code run as the user `dev`, with no Linux capabilities. |
 | Root file system | Read-only when this setting is on. |
 | Resources | CPUs and memory from the settings. |
+| Forwarded ports | Only on `127.0.0.1`, and only the ports from `devcontainer.json` and the settings. |
 | Editor port | Only on `127.0.0.1`. The app connects through port 47800, with a random token for each app start. |
 | Workspace trust | Off. The container is the sandbox, so the editor has no restricted mode. |
 | Git push | Over HTTPS to the git host from the settings, with the git token from the settings or else the token of the GitHub CLI sign-in. The container has no SSH keys. |
@@ -226,6 +240,7 @@ Open **Worktree Workspace > Settings**.
 - **Firewall**: turn it off only if the container runtime cannot run `iptables`. The editor does not start when the firewall setup fails.
 - **Read-only root file system**: turn it off when a tool must write outside the worktree and the home folder.
 - **More allowed hosts**: for example `registry.npmjs.org`.
+- **Forwarded ports**: ports of servers in the containers that the Mac can reach, in addition to `forwardPorts` of `devcontainer.json`.
 - **Open projects in**: VS Code or the terminal.
 - **Update branches after each fetch**: moves the branches forward to their upstream branches. Off by default.
 - **Start when the app starts**: the app starts the editors of the last used worktrees in the background, so they are ready when you select them. The default is 3. The app remembers the last 4.

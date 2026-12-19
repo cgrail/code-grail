@@ -18,4 +18,6 @@ struct EditorSession: Equatable {
     var log = StartLog()
     /// The same output in a file that a terminal shows.
     let logPath: String
+    /// Ports of servers in the container that the Mac reaches on 127.0.0.1.
+    var ports: [PortForward] = []
 }

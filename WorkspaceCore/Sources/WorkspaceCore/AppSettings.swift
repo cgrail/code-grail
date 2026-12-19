@@ -44,6 +44,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var autoUpdateBranches = false
     /// When the app starts, it starts the editors of this many of the last used targets. 0 turns it off.
     public var warmStartCount = 3
+    /// Ports of servers in the containers that the Mac can reach, in addition to `forwardPorts` of `devcontainer.json`.
+    public var forwardedPorts: [Int] = []
     /// The paths of the last used targets, the newest first.
     public private(set) var recentTargetPaths: [String] = []
 
@@ -97,6 +99,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case autoUpdateBranches
         case warmStartCount
         case recentTargetPaths
+        case forwardedPorts
     }
 
     /// Missing keys get the default value, so settings from older versions still load.
@@ -118,6 +121,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
             ?? fallback.autoUpdateBranches
         warmStartCount = try container.decodeIfPresent(Int.self, forKey: .warmStartCount) ?? fallback.warmStartCount
         recentTargetPaths = try container.decodeIfPresent([String].self, forKey: .recentTargetPaths) ?? []
+        forwardedPorts = try container.decodeIfPresent([Int].self, forKey: .forwardedPorts) ?? fallback.forwardedPorts
     }
 }
 
