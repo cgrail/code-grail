@@ -9,6 +9,7 @@
 - The VS Code server, the extensions and the Claude Code sign-in and history are in `~/Library/Application Support/WorktreeWorkspace/shared`. The first start copies them from the volumes of version 0.2 and stops the editors of an earlier app session for that. The old volumes stay.
 - **Show Log** shows the log in a Ghostty terminal, for an editor start and for a clone. Progress lines and colors show as in a terminal, and you can scroll, search and copy.
 - If a clone stops because `git-lfs` is missing, **Install Git LFS** installs it in a terminal and checks out the files of the clone.
+- When the app starts the first time, the window **Before You Start** shows which tools are missing: the container tool, git, the git name and email, the GitHub CLI and its sign-in, and Git LFS. **Install** installs a tool in a terminal. Later starts show the window only when a required tool is missing. **Check Requirements…** in the app menu shows it again.
 - Each project in the sidebar has a menu. It creates a worktree with a new branch, checks out a local or remote branch, or checks out a GitHub pull request in a new worktree.
 - **Delete Project** in the project menu stops the editors of the project and moves the project and its worktrees to the Trash.
 - While an editor starts, the editor area shows all steps with a check mark for each finished step, and a small live log. **Make Log Large** shows the log in the full editor area.

@@ -23,10 +23,14 @@ public enum TerminalCommand {
     /// Installs Git LFS on the Mac with Homebrew, then checks out the files of a clone that failed without it.
     /// One command, because Ghostty runs it after `exec`.
     public static func installGitLFS(checkingOut clonePath: String) -> String {
-        let script = "PATH=\(quoted(HostSearchPath.value)); export PATH; "
-            + line(["brew", "install", "git-lfs"]) + " && " + line(["cd", clonePath])
-            + " && " + line(["git", "restore", "--source=HEAD", ":/"])
-        return line(["/bin/sh", "-c", script])
+        onMac(line(["brew", "install", "git-lfs"]) + " && " + line(["cd", clonePath])
+              + " && " + line(["git", "restore", "--source=HEAD", ":/"]))
+    }
+
+    /// Runs `script` in `/bin/sh` on the Mac, with the search path of `HostSearchPath`.
+    /// One command, because Ghostty runs it after `exec`.
+    public static func onMac(_ script: String) -> String {
+        line(["/bin/sh", "-c", "PATH=\(quoted(HostSearchPath.value)); export PATH; " + script])
     }
 
     /// Joins `words` into one line for `/bin/sh -c`. Words with other characters than letters,

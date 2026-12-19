@@ -14,6 +14,11 @@ Claude Code runs inside the container.
 - Git, with `user.name` and `user.email` set in the global git config.
 - Optional: the GitHub CLI `gh`, to clone projects from GitHub.
 
+When the app starts the first time, it checks these items and shows the missing ones in the window **Before You Start**.
+Later starts show the window only when a required item is missing.
+Click **Install** to install an item in a terminal, or **Download** to open its download page.
+To check again, select **Worktree Workspace > Check Requirements…**.
+
 ## Workspace layout
 
 Select one workspace folder. The app expects this layout:

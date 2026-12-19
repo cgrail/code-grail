@@ -43,18 +43,19 @@ struct WorkViewPicker: View {
     }
 }
 
-/// Runs the Git LFS install on the Mac in a terminal, then checks out the files of the clone.
-struct InstallGitLFSSheet: View {
+/// Runs one command on the Mac in a terminal, for example an install.
+struct CommandTerminalSheet: View {
     @Environment(\.dismiss) private var dismiss
-    let clonePath: String
+    let title: String
+    let message: String
+    let command: String
     let done: () -> Void
     @State private var terminal: TerminalSurfaceView?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Install Git LFS").font(.headline)
-            Text("The terminal runs \"brew install git-lfs\" on your Mac, then checks out the files in \(clonePath).")
-                .foregroundStyle(.secondary)
+            Text(title).font(.headline)
+            Text(message).foregroundStyle(.secondary)
             if let terminal {
                 KeptAliveView(view: terminal, takesFocus: true)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
@@ -71,8 +72,6 @@ struct InstallGitLFSSheet: View {
         }
         .padding()
         .frame(width: 720, height: 460)
-        .onAppear {
-            terminal = TerminalSurfaceView(command: TerminalCommand.installGitLFS(checkingOut: clonePath))
-        }
+        .onAppear { terminal = TerminalSurfaceView(command: command) }
     }
 }

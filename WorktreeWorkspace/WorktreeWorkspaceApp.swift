@@ -14,6 +14,12 @@ struct WorktreeWorkspaceApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appSettings) {
+                Button("Check Requirements…") {
+                    model.showsPrerequisites = true
+                    Task { await model.checkPrerequisites() }
+                }
+            }
         }
 
         Settings {
