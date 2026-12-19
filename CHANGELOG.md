@@ -15,6 +15,7 @@
 - **Network** at the top of the window lists the hosts and ports that the container connects to, and if the firewall allowed or blocked them. It does not show the content. The image version is 12, so the app builds the image again.
 - An editor stops in less than a second. Before, each stop took 5 seconds, because the editor ignored the stop signal. When the app quits, it stops all editors at the same time.
 - **History** at the top of the window shows the last 200 commits of the branch, also while the editor starts.
+- **Update branches after each fetch** in the settings moves each branch forward to its upstream branch when it has no own commits.
 - Each project in the sidebar has a menu. It creates a worktree with a new branch, checks out a local or remote branch, or checks out a GitHub pull request in a new worktree.
 - **Delete Project** in the project menu stops the editors of the project and moves the project and its worktrees to the Trash.
 - While an editor starts, the editor area shows all steps with a check mark for each finished step, and a small live log. **Make Log Large** shows the log in the full editor area.

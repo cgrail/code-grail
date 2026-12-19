@@ -61,7 +61,7 @@ final class AppSettingsTests: XCTestCase {
         let data = try JSONEncoder().encode(all)
         let keys = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any]).keys
         XCTAssertEqual(Set(keys), ["firewallEnabled", "readOnlyRoot", "cpus", "memoryGB", "extraAllowedHosts",
-                                   "idleStopMinutes", "gitHost", "defaultView"])
+                                   "idleStopMinutes", "gitHost", "defaultView", "autoUpdateBranches"])
     }
 
     func testStandardStoreIsInApplicationSupport() {

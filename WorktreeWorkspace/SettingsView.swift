@@ -40,6 +40,8 @@ struct SettingsView: View {
                     set: { model.settings.defaultView = $0 })) {
                     ForEach(WorkView.openable, id: \.self) { Text($0.title).tag($0) }
                 }
+                Toggle("Update branches after each fetch", isOn: $model.settings.autoUpdateBranches)
+                    .help("Moves each branch forward to its upstream branch when it has no own commits. The app fetches every 5 minutes.")
                 Picker("Stop editors not in use after", selection: $model.settings.idleStopMinutes) {
                     Text("Never").tag(0)
                     ForEach([15, 30, 60, 120], id: \.self) { minutes in

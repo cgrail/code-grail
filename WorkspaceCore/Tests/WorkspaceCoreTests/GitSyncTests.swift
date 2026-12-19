@@ -10,6 +10,12 @@ final class GitSyncTests: XCTestCase {
         XCTAssertEqual(BranchSync(ahead: 0, behind: 0).label, "")
     }
 
+    func testFastForwardOnlyWhenBehindWithoutOwnCommits() {
+        XCTAssertTrue(BranchSync(ahead: 0, behind: 2).canFastForward)
+        XCTAssertFalse(BranchSync(ahead: 1, behind: 2).canFastForward)
+        XCTAssertFalse(BranchSync(ahead: 0, behind: 0).canFastForward)
+    }
+
     func testFetchesAllRemotesWithTheGitHubSignIn() async throws {
         let runner = FakeRunner()
         try await GitSync(runner: runner).fetch(projectPath: target.projectPath)
