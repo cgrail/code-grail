@@ -265,5 +265,7 @@ Up to version 0.3, the app was named Worktree Workspace.
 The first start of Code Grail moves its data: `~/Library/Application Support/WorktreeWorkspace` to `CodeGrail`, the web view storage with the VS Code settings, and the git token in the Keychain.
 The app keeps the container names that start with `ww-`, so that it also stops the containers of the old app.
 
+The app icon is drawn by `scripts/draw-icon.swift`. To change it, edit the script and run `scripts/make-icon.sh`. It writes all sizes to `CodeGrail/Assets.xcassets`.
+
 The container image files are in `WorkspaceCore/Sources/WorkspaceCore/ImageFiles.swift`.
 If you change them, increase `ImageFiles.version`. The app then builds a new image.
