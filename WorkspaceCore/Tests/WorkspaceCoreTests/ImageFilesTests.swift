@@ -26,8 +26,13 @@ final class ImageFilesTests: XCTestCase {
 
     func testFishPromptShowsOnlyTheFolderName() {
         XCTAssertEqual(ImageFiles.all["fish_prompt.fish"], ImageFiles.fishPrompt)
-        XCTAssertTrue(ImageFiles.containerfile.contains("COPY fish_prompt.fish /etc/fish/functions/fish_prompt.fish"))
+        XCTAssertTrue(ImageFiles.containerfile.contains("COPY fish_prompt.fish ls.fish /etc/fish/functions/"))
         XCTAssertTrue(ImageFiles.fishPrompt.contains("path basename $PWD"))
+    }
+
+    func testLsListsOneEntryPerLineWithSizesAndMarks() {
+        XCTAssertEqual(ImageFiles.all["ls.fish"], ImageFiles.fishLs)
+        XCTAssertTrue(ImageFiles.fishLs.contains("command ls --color=auto -1hF $argv"))
     }
 
     func testEntrypointAcceptsMacFoldersThatDevCanWrite() {

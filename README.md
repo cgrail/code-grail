@@ -142,6 +142,7 @@ VS Code and the terminal run in the container of the selected project or worktre
 - The terminal is a Ghostty terminal. It uses your Ghostty settings from `~/.config/ghostty/config`, for example the font and the theme.
 - The terminal runs `fish` as the user `dev` in the folder of the worktree. `claude`, `git-lfs`, `vim`, `vi` and `wget` are installed.
 - The prompt shows only the name of the current folder, for example `project1-main> `.
+- `ls` runs as `ls -1hF`: one entry per line, sizes like `4.0K`, and `/` after folders. `command ls` runs the plain `ls`.
 - The terminal stays open when you switch to VS Code or to another worktree.
 - If the shell ends, click **Start a New Shell**.
 - The first time you select a project, the app asks if it opens projects in VS Code or in the terminal. You can change this in the settings.

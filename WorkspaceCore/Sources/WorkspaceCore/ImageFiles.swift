@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 20
+    public static let version = 21
     public static let imageTag = "code-grail:\(version)"
 
     public static let all: [String: String] = [
@@ -15,6 +15,7 @@ public enum ImageFiles {
         "disable-trust.js": disableTrust,
         "allowed-hosts.txt": allowedHosts,
         "fish_prompt.fish": fishPrompt,
+        "ls.fish": fishLs,
         "port-relay.js": portRelay
     ]
 
@@ -50,7 +51,8 @@ public enum ImageFiles {
     RUN chmod 755 /usr/local/share/code-grail/*.sh
 
     # A short prompt: the container shows only one worktree, so the full path tells nothing.
-    COPY fish_prompt.fish /etc/fish/functions/fish_prompt.fish
+    # ls shows one entry per line, with readable sizes and a mark for folders.
+    COPY fish_prompt.fish ls.fish /etc/fish/functions/
 
     # Pushes use the git token from the app settings.
     RUN git config --system credential.helper /usr/local/share/code-grail/git-credential-token.sh
@@ -253,16 +255,6 @@ public enum ImageFiles {
       echo "username=x-access-token"
       echo "password=$WW_GIT_TOKEN"
     fi
-    """#
-
-    /// The prompt of fish: the name of the current folder, then `>`. For example `project1-main> `.
-    static let fishPrompt = #"""
-    function fish_prompt
-        set_color $fish_color_cwd
-        echo -n (path basename $PWD)
-        set_color normal
-        echo -n "> "
-    end
     """#
 
     /// Forwards each `relay:target` pair of `WW_PORTS` from all addresses to the target port on localhost.

@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- In the terminal, `ls` shows one entry per line, sizes like `4.0K`, and `/` after folders, like `ls -1hF`. The image version is 21, so the app builds the image again.
 - The page of a project lists the 3 newest open pull requests that have no worktree yet. **Check Out** opens one in a new worktree. **Load More** shows 10 more.
 - **Home** shows **Projects on GitHub**: the 3 newest projects that you made or worked on and did not clone yet. **Clone** clones one into the workspace folder and opens it.
 - The `…` menu of the diff in **Git** has **Wrap Lines** and **Show Whitespace Changes**. Turn them off to scroll long lines to the side, or to hide lines that changed only in spaces. In **Split**, each side has its own scroll bars, and both sides scroll together.
