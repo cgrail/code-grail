@@ -7,6 +7,7 @@ public enum WorkView: String, Codable, CaseIterable, Sendable {
     case terminal
     case network
     case history
+    case github
 
     /// The views that a project can open in. The others are for a look at the container.
     public static let openable: [WorkView] = [.editor, .terminal]
@@ -18,6 +19,7 @@ public enum WorkView: String, Codable, CaseIterable, Sendable {
         case .terminal: return "Terminal"
         case .network: return "Network"
         case .history: return "Git"
+        case .github: return "GitHub"
         }
     }
 }
