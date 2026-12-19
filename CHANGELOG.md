@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- The window title shows the selected project and its branch.
 - **Main Branch** in **Overview** always shows **Update**, **Rebase**, **Merge** and **Reset**. A button that cannot run is dimmed and tells why.
 - **Refresh** on **Home** fetches all projects and moves each branch without own commits forward to its upstream branch.
 - The history in **Overview** shows the last 3 commits, above the network connections. **Show All** shows the last 200.

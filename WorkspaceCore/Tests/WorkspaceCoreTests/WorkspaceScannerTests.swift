@@ -103,4 +103,14 @@ final class WorkspaceScannerTests: XCTestCase {
         XCTAssertNil(snapshot.target(withPath: selection))
         XCTAssertNil(snapshot.project(forSelection: project.path))
     }
+
+    func testWindowTitleShowsTheProjectAndTheBranch() {
+        let worktree = Sample.worktree("project1-feature1", project: "project1", branch: "feature1")
+        let project = Sample.project("project1", worktrees: [worktree])
+        let snapshot = WorkspaceSnapshot(rootPath: Sample.root, projects: [project])
+        XCTAssertTrue(snapshot.windowTitle(forSelection: worktree.path) == ("project1", "feature1"))
+        XCTAssertTrue(snapshot.windowTitle(forSelection: project.path) == ("project1", "main"))
+        XCTAssertTrue(snapshot.windowTitle(forSelection: WorkspaceSnapshot.selection(ofProject: project.path)) == ("project1", ""))
+        XCTAssertTrue(snapshot.windowTitle(forSelection: nil) == ("Code Grail", ""))
+    }
 }
