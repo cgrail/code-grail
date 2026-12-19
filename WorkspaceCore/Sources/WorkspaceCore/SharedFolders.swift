@@ -13,8 +13,11 @@ public struct SharedFolders: Equatable, Sendable {
         public let oldVolume: String
     }
 
+    /// The VS Code command-line tool and the VS Code servers that it downloads.
+    public static let vscodeCLI = Folder(name: "vscode-cli", target: "/data/cli", oldVolume: "ww-vscode-cli")
+
     public static let all = [
-        Folder(name: "vscode-cli", target: "/data/cli", oldVolume: "ww-vscode-cli"),
+        vscodeCLI,
         Folder(name: "vscode-extensions", target: "/data/extensions", oldVolume: "ww-vscode-extensions"),
         Folder(name: "claude", target: "/data/claude", oldVolume: "ww-claude")
     ]

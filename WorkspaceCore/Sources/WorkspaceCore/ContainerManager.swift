@@ -82,6 +82,10 @@ public actor ContainerManager {
     /// Starts the editor container for the spec. A container with the same name is removed first.
     public func start(_ spec: ContainerSpec, report: @escaping StartReport = { _ in }) async throws {
         report(.step(.container))
+        let servers = sharedFolders.path(of: SharedFolders.vscodeCLI) + "/serve-web"
+        for name in ServerCache.removeBroken(in: servers) {
+            report(.output("Removed the VS Code server \(name), because its download did not end. The editor downloads it again.\n"))
+        }
         _ = try await runner.run(Self.tool, ["delete", "--force", spec.containerName])
         try await createVolumeIfMissing(ContainerSpec.dataVolumeName(for: spec.target))
         report(.output("$ " + ([Self.tool] + spec.loggedRunArguments).joined(separator: " ") + "\n"))
