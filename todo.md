@@ -16,4 +16,4 @@ Todo
 - [x] allow forwarding ports from container to host to test locally. could some format files/settings from dev container be reused?
 - [x] rename app to Code Grail
 - [x] add code grail icon
-- [ ] auto update vs code and all extension in vs code. i don't want to need to restart or trigger updates automatically
+- [x] auto update vs code and all extension in vs code. i don't want to need to restart or trigger updates automatically

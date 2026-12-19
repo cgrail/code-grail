@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import WebKit
+import WorkspaceCore
 
 /// Keeps one web view per target alive, so that switching keeps open files and terminals.
 @MainActor
@@ -12,6 +13,11 @@ final class WebViewStore {
         let view = EditorWebView(editorURL: url)
         views[path] = view
         return view
+    }
+
+    /// Loads the editor again, for example to use a new VS Code server and updated extensions.
+    func reload(path: String) {
+        views[path]?.reload()
     }
 
     func remove(path: String) {
@@ -63,6 +69,14 @@ final class EditorWebView: WKWebView, WKUIDelegate, WKNavigationDelegate {
     private var isFocused: Bool {
         guard let responder = window?.firstResponder as? NSView else { return false }
         return responder === self || responder.isDescendant(of: self)
+    }
+
+    // While the server downloads a new VS Code version, it shows a page that does not load the editor by itself.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        webView.evaluateJavaScript("document.body ? document.body.innerText : ''") { [weak self] result, _ in
+            guard let text = result as? String, !EditorWait.isEditorPage(status: 200, body: text) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self?.reload() }
+        }
     }
 
     // Links and sign-in pages open in the default browser of the Mac.

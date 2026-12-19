@@ -4,6 +4,8 @@ import Foundation
 /// The selected editor is in use, so it is never idle.
 public struct IdleTracker: Equatable, Sendable {
     private var lastUsed: [String: Date] = [:]
+    /// Editors that were reloaded after their last use. They reload again only after the next use.
+    private var reloaded: Set<String> = []
 
     public init() {}
 
@@ -11,11 +13,21 @@ public struct IdleTracker: Equatable, Sendable {
     public mutating func markUsed(_ path: String?, at date: Date) {
         guard let path else { return }
         lastUsed[path] = date
+        reloaded.remove(path)
     }
 
     /// Forgets the editor of `path`, for example after the app stopped it.
     public mutating func forget(_ path: String) {
         lastUsed[path] = nil
+        reloaded.remove(path)
+    }
+
+    /// Paths of the editors that were hidden for `minutes` and were not reloaded since their last use.
+    /// A reload gives the editor the newest VS Code server and the updated extensions.
+    public mutating func pathsToReload(at now: Date, minutes: Int, selectedPath: String?) -> [String] {
+        let paths = idlePaths(at: now, minutes: minutes, selectedPath: selectedPath).filter { !reloaded.contains($0) }
+        reloaded.formUnion(paths)
+        return paths
     }
 
     /// Paths of the editors that were not in use for `minutes` or more, sorted.
