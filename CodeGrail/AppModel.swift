@@ -46,6 +46,8 @@ final class AppModel {
     let runner = ProcessRunner()
     private let settingsStore = SettingsStore.standard()
     let containers: ContainerManager
+    /// The recent stats and the data of the day of each container. `watchUsage` fills it.
+    var usage = ContainerUsage.load()
     @ObservationIgnored private var idle = IdleTracker()
     @ObservationIgnored var isFetching = false
 
@@ -57,6 +59,7 @@ final class AppModel {
             warmStart()
         }
         Task { await checkPrerequisites(showsWhenMissing: true) }
+        watchUsage()
         Task { [weak self] in
             while true {
                 try? await Task.sleep(for: .seconds(60))

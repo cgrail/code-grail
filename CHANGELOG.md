@@ -6,7 +6,7 @@
 - **Clone from GitHub** shows your account with the name of your profile, for example "Christian Grail (cgrail)".
 - **Network** is a button in the toolbar, not a tab next to **VS Code** and **Terminal**.
 - **Network** shows blocked connections on a red background. Right-click a connection to allow or block its host.
-- **Container** in **Overview** is one row with a colored status icon, for example a green play icon when the container runs. Below it, the overview shows the CPU and memory use of the container, the data that it received and sent since it started, and the connections that the firewall blocked.
+- **Container** in **Overview** is one row with a colored status icon, for example a green play icon when the container runs. Below it, small graphs show the CPU and memory use of the last minutes. Next to them, the overview shows the data that the container received and sent today, and the connections that the firewall blocked.
 - The window title shows the selected project and its branch.
 - **Main Branch** in **Overview** shows **Update** for a branch without own commits. For a branch with own commits it shows one button that rebases or merges. Its menu has both and sets the default. **Reset** shows only when files changed. It asks first, lists the first 3 files and also removes new files.
 - **Refresh** on **Home** fetches all projects and moves each branch without own commits forward to its upstream branch.
