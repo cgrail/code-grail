@@ -55,6 +55,11 @@ struct ContentView: View {
         .sheet(isPresented: $model.showsPrerequisites) {
             PrerequisitesSheet()
         }
+        .sheet(item: $model.claudeQuestion) { question in
+            CommandTerminalSheet(title: "Ask Claude",
+                                 message: "Claude Code runs on your Mac and looks at the problem. It asks before it changes something.",
+                                 command: AskClaude.command(prompt: question.prompt)) {}
+        }
         .alert("Open Projects in VS Code or in the Terminal?",
                isPresented: .constant(model.settings.defaultView == nil && model.selectedPath != nil)) {
             ForEach(WorkView.allCases, id: \.self) { view in
@@ -66,6 +71,7 @@ struct ContentView: View {
         .alert("Error", isPresented: Binding(get: { model.errorMessage != nil },
                                              set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
+            Button("Ask Claude") { [message = model.errorMessage] in model.askClaude(problem: message) }
         } message: {
             Text(model.errorMessage ?? "")
         }

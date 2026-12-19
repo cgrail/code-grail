@@ -96,6 +96,14 @@ Click **Make Log Large** to show the log in the full editor area. Click **Make L
 Click **Copy Log** to copy it, for example for a bug report.
 If a start fails, the log stays open. If the container stopped, the log shows its output and its boot log.
 
+## Ask Claude for help
+
+If something does not work, click **Ask Claude…** on the failed start, or in an error message.
+A terminal starts Claude Code on your Mac with the problem and the path of the log.
+Claude Code asks before it changes something.
+To ask without an error, select **Help > Ask Claude…**.
+Claude Code must be installed on the Mac. The window **Before You Start** can install it.
+
 ## VS Code and the terminal
 
 At the top of the window, switch between **VS Code** and **Terminal**.

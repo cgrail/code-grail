@@ -67,3 +67,18 @@ enum Sample {
                      kind: .worktree, projectPath: root + "/" + project)
     }
 }
+
+/// The words that `/bin/sh` makes of `line`.
+func shellWords(_ line: String) throws -> [String] {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/bin/sh")
+    let script = #"eval "set -- $1"; for word in "$@"; do printf '%s\0' "$word"; done"#
+    process.arguments = ["-c", script, "sh", line]
+    let output = Pipe()
+    process.standardOutput = output
+    try process.run()
+    process.waitUntilExit()
+    let data = output.fileHandleForReading.readDataToEndOfFile()
+    return String(decoding: data, as: UTF8.self).split(separator: "\0", omittingEmptySubsequences: false)
+        .dropLast().map(String.init)
+}
