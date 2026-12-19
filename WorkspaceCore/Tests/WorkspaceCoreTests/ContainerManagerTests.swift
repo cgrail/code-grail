@@ -139,7 +139,9 @@ final class ContainerManagerTests: XCTestCase {
         """)
         await manager(runner).stopAll()
         let stopped = runner.calls.filter { $0.starts(with: ["container", "delete"]) }.map { $0[3] }
-        XCTAssertEqual(stopped, ["ww-project1-main-abc123", "ww-project2-x-def456"])
+        // The containers stop at the same time, so the order of the calls changes.
+        XCTAssertEqual(Set(stopped), ["ww-project1-main-abc123", "ww-project2-x-def456"])
+        XCTAssertEqual(stopped.count, 2)
     }
 
     func testStopAllDoesNothingWhenListFails() async {
