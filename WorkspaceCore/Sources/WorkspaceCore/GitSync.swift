@@ -44,6 +44,31 @@ public struct GitSync: Sendable {
         return BranchSync(ahead: counts[0], behind: counts[1])
     }
 
+    /// Local and remote branch names without the remote name, for example `feature1` for `origin/feature1`.
+    /// `git worktree add` creates a local branch that tracks a remote branch of the same name.
+    public func branches(projectPath: String) async throws -> [String] {
+        let result = try await runner.runChecked("git", HostGit.arguments(in: projectPath, [
+            "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"]))
+        let names = result.output.split(separator: "\n").compactMap { ref -> String? in
+            if ref.hasPrefix("refs/heads/") { return String(ref.dropFirst("refs/heads/".count)) }
+            // refs/remotes/<remote>/<branch>
+            let parts = ref.split(separator: "/", maxSplits: 3)
+            guard parts.count == 4, parts[3] != "HEAD" else { return nil }
+            return String(parts[3])
+        }
+        return Array(Set(names)).sorted()
+    }
+
+    /// The local branch for a pull request, for example `pr-12`.
+    public static func pullRequestBranch(_ number: Int) -> String { "pr-\(number)" }
+
+    /// Fetches the head of pull request `number` from GitHub into the local branch `pr-<number>`.
+    /// shortcut: the remote must be `origin` and the branch has no upstream; use the PR's head remote when forks matter.
+    public func fetchPullRequest(_ number: Int, projectPath: String) async throws {
+        try await runner.runChecked("git", HostGit.arguments(in: projectPath, Self.gitHubSignIn + [
+            "fetch", "--quiet", "origin", "pull/\(number)/head:\(Self.pullRequestBranch(number))"]))
+    }
+
     /// Moves the branch to its upstream branch. Git refuses when the branches went apart
     /// or when changes that are not committed are in the way.
     public func update(_ target: EditorTarget) async throws {

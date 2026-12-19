@@ -48,4 +48,25 @@ final class GitSyncTests: XCTestCase {
             XCTAssertTrue(error.localizedDescription.contains("Not possible to fast-forward"))
         }
     }
+
+    func testBranchesDropTheRemoteNameAndHead() async throws {
+        let runner = FakeRunner()
+        runner.on(["git"], output: """
+            refs/heads/main
+            refs/heads/feature/login
+            refs/remotes/origin/HEAD
+            refs/remotes/origin/main
+            refs/remotes/origin/fix-1
+
+            """)
+        let branches = try await GitSync(runner: runner).branches(projectPath: target.projectPath)
+        XCTAssertEqual(branches, ["feature/login", "fix-1", "main"])
+    }
+
+    func testFetchPullRequestIntoLocalBranch() async throws {
+        let runner = FakeRunner()
+        try await GitSync(runner: runner).fetchPullRequest(12, projectPath: target.projectPath)
+        XCTAssertEqual(runner.calls.first?.suffix(4), ["fetch", "--quiet", "origin", "pull/12/head:pr-12"])
+        XCTAssertTrue(runner.calls.first?.contains("credential.helper=!gh auth git-credential") ?? false)
+    }
 }

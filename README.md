@@ -33,6 +33,17 @@ workspace/
 - The app lists the worktrees that git knows for each project.
 - New worktrees go to `worktrees/<project>-<branch>`. A `/` in the branch name becomes `-`.
 
+## Add worktrees and delete projects
+
+Click the `…` button next to a project name in the sidebar, or right-click the name:
+
+- **New Branch**: creates a branch from **Start from** in a new worktree.
+- **Check Out Branch**: checks out a local or remote branch in a new worktree. The app fetches first, so new remote branches show in the list.
+- **Check Out Pull Request**: fetches a GitHub pull request from `origin` to the branch `pr-<number>` and checks it out in a new worktree. This branch has no upstream branch, so **Update Branch** does not work for it.
+- **Delete Project**: stops the editors of the project and moves the project folder and its worktrees to the Trash.
+
+The **New Worktree** button in the toolbar opens the same window.
+
 ## Clone projects from GitHub
 
 The app clones GitHub repositories with the GitHub CLI on the Mac. It uses the sign-in of the GitHub CLI.
