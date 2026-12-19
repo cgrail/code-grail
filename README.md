@@ -62,7 +62,7 @@ The app clones GitHub repositories with the GitHub CLI on the Mac. It uses the s
 
 1. Install the GitHub CLI with `brew install gh`.
 2. Run `gh auth login` in Terminal.
-3. Click **Clone from GitHub** in the toolbar.
+3. Click **Clone from GitHub** at the bottom of the sidebar.
 4. Select the owner and the repository, then click **Clone**.
 
 The app clones the repository to `<workspace>/<repository name>` and selects it.

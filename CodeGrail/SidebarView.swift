@@ -4,6 +4,7 @@ import WorkspaceCore
 
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
+    @Binding var showsCloneProject: Bool
     @State private var worktreeToRemove: EditorTarget?
     @State private var projectToDelete: Project?
 
@@ -22,6 +23,18 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                showsCloneProject = true
+            } label: {
+                Label("Clone from GitHub", systemImage: "arrow.down.circle")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.borderless)
+            .padding(8)
+            .disabled(model.workspaceRootPath == nil)
+            .help("Clone a GitHub repository into the workspace folder with the GitHub CLI")
+        }
         .confirmationDialog("Remove the worktree \(worktreeToRemove?.name ?? "")?",
                             isPresented: Binding(get: { worktreeToRemove != nil },
                                                  set: { if !$0 { worktreeToRemove = nil } })) {
