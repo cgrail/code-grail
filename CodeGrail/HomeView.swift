@@ -7,11 +7,30 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var commits: [String: [Commit]] = [:]
     @State private var changes: [RecentChange] = []
+    @State private var isRefreshing = false
+    /// Counts the clicks on Refresh, so that the page reads its lists again.
+    @State private var reloads = 0
 
     var body: some View {
         let projects = model.snapshot?.projects ?? []
         TimelineView(.periodic(from: .now, by: 30)) { context in
             Form {
+                Section {
+                    LabeledContent("Fetch all projects, and move each branch without own commits forward to its upstream branch.") {
+                        if isRefreshing { ProgressView().controlSize(.small) }
+                        Button("Refresh", systemImage: "arrow.clockwise") {
+                            isRefreshing = true
+                            Task {
+                                await model.fetchAll(updatesBranches: true)
+                                reloads += 1
+                                isRefreshing = false
+                            }
+                        }
+                        .disabled(isRefreshing)
+                    }
+                } header: {
+                    Text("Home").font(.title.weight(.semibold))
+                }
                 Section("Recent Branches and Pull Requests") {
                     if changes.isEmpty {
                         Text("No branches or pull requests yet.").foregroundStyle(.secondary)
@@ -46,7 +65,7 @@ struct HomeView: View {
             .formStyle(.grouped)
         }
         .background(.background)
-        .task(id: projects.map(\.path)) {
+        .task(id: projects.map(\.path) + [String(reloads)]) {
             while !Task.isCancelled {
                 let feed = HomeFeed(runner: model.runner)
                 var all: [RecentChange] = []
