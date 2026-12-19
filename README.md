@@ -338,6 +338,7 @@ Open **Code Grail > Settings**.
 - **More allowed hosts**: for example `registry.npmjs.org`.
 - **Forwarded ports**: ports of servers in the containers that the Mac can reach, in addition to `forwardPorts` of `devcontainer.json`.
 - **Open projects in**: VS Code or the terminal.
+- **Assistant in VS Code**: **Claude Code** turns off the chat and the AI features that VS Code has built in, like Copilot. The Claude Code extension stays. **Copilot** keeps them. The default is **Claude Code**. The app writes `chat.disableAIFeatures` to the machine settings of the VS Code server, so it wins over your own VS Code settings.
 - **Update branches after each fetch**: moves the branches forward to their upstream branches. Off by default.
 - **Start when the app starts**: the app starts the editors of the last used worktrees in the background, so they are ready when you select them. The default is 3. The app remembers the last 4.
 - **Stop editors not in use after**: the app stops an editor that you did not select for this time. The default is 30 minutes. If you select the editor again, it starts again with its open files.

@@ -100,6 +100,7 @@ public struct ContainerSpec: Equatable, Sendable {
         args += ["--env", "WW_TOKEN=\(token)",
                  "--env", "WW_BASE_PATH=\(basePath)",
                  "--env", "WW_FIREWALL=\(settings.firewallEnabled ? "on" : "off")",
+                 "--env", "WW_AI_FEATURES=\(settings.editorAssistant == .copilot ? "on" : "off")",
                  "--env", "WW_EXTRA_HOSTS=\(extraAllowedHosts.joined(separator: ","))",
                  "--env", "WW_PORTS=" + ports.map { "\($0.relayPort):\($0.containerPort)" }.joined(separator: ",")]
         for port in ports {

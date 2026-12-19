@@ -24,6 +24,21 @@ public enum WorkView: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// The AI assistant in VS Code.
+public enum EditorAssistant: String, Codable, CaseIterable, Sendable {
+    /// Turns off the chat and the AI features that VS Code has built in. The Claude Code extension stays.
+    case claude
+    /// Keeps the chat of VS Code with Copilot.
+    case copilot
+
+    public var title: String {
+        switch self {
+        case .claude: return "Claude Code"
+        case .copilot: return "Copilot"
+        }
+    }
+}
+
 /// Settings that the user changes in the app. Stored as JSON.
 /// The coding keys are part of the stored format: do not rename them.
 public struct AppSettings: Codable, Equatable, Sendable {
@@ -52,6 +67,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var warmStartCount = 3
     /// Ports of servers in the containers that the Mac can reach, in addition to `forwardPorts` of `devcontainer.json`.
     public var forwardedPorts: [Int] = []
+    public var editorAssistant = EditorAssistant.claude
     /// The paths of the last used targets, the newest first.
     public private(set) var recentTargetPaths: [String] = []
 
@@ -107,6 +123,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case recentTargetPaths
         case forwardedPorts
         case mainSyncDefault
+        case editorAssistant
     }
 
     /// Missing keys get the default value, so settings from older versions still load.
@@ -131,6 +148,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         forwardedPorts = try container.decodeIfPresent([Int].self, forKey: .forwardedPorts) ?? fallback.forwardedPorts
         // An unknown value from a newer version gets the default.
         mainSyncDefault = (try? container.decodeIfPresent(MainSyncAction.self, forKey: .mainSyncDefault)) ?? fallback.mainSyncDefault
+        editorAssistant = (try? container.decodeIfPresent(EditorAssistant.self, forKey: .editorAssistant)) ?? fallback.editorAssistant
     }
 }
 

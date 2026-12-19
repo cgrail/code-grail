@@ -44,6 +44,10 @@ struct SettingsView: View {
                     set: { model.settings.defaultView = $0 })) {
                     ForEach(WorkView.openable, id: \.self) { Text($0.title).tag($0) }
                 }
+                Picker("Assistant in VS Code", selection: $model.settings.editorAssistant) {
+                    ForEach(EditorAssistant.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .help("Claude Code turns off the chat and the AI features that VS Code has built in, like Copilot.")
                 Toggle("Update branches after each fetch", isOn: $model.settings.autoUpdateBranches)
                     .help("Moves each branch forward to its upstream branch when it has no own commits. The app fetches every 5 minutes.")
                 Picker("Start when the app starts", selection: $model.settings.warmStartCount) {
@@ -61,7 +65,7 @@ struct SettingsView: View {
             } header: {
                 Text("Editors")
             } footer: {
-                Text("The terminal runs fish in the container. The app stops an editor and its terminal if you did not select them for this time. If you select it again, it starts again.")
+                Text("The assistant applies when an editor starts again. The terminal runs fish in the container. The app stops an editor and its terminal if you did not select them for this time. If you select it again, it starts again.")
             }
 
             Section {

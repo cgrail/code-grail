@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 21
+    public static let version = 22
     public static let imageTag = "code-grail:\(version)"
 
     public static let all: [String: String] = [
@@ -16,7 +16,8 @@ public enum ImageFiles {
         "allowed-hosts.txt": allowedHosts,
         "fish_prompt.fish": fishPrompt,
         "ls.fish": fishLs,
-        "port-relay.js": portRelay
+        "port-relay.js": portRelay,
+        "machine-settings.js": machineSettings
     ]
 
     static let containerfile = #"""
@@ -47,7 +48,7 @@ public enum ImageFiles {
     RUN git config --system safe.directory '*' \
      && git lfs install --system
 
-    COPY entrypoint.sh init-firewall.sh git-credential-token.sh disable-trust.js allowed-hosts.txt port-relay.js /usr/local/share/code-grail/
+    COPY entrypoint.sh init-firewall.sh git-credential-token.sh disable-trust.js allowed-hosts.txt port-relay.js machine-settings.js /usr/local/share/code-grail/
     RUN chmod 755 /usr/local/share/code-grail/*.sh
 
     # A short prompt: the container shows only one worktree, so the full path tells nothing.
@@ -133,6 +134,10 @@ public enum ImageFiles {
       setpriv --reuid=dev --regid=dev --init-groups --inh-caps=-all --bounding-set=-all --no-new-privs \
         node /usr/local/share/code-grail/port-relay.js &
     fi
+
+    # The assistant of the app settings. The machine settings of VS Code come after the user settings in the browser.
+    setpriv --reuid=dev --regid=dev --init-groups node /usr/local/share/code-grail/machine-settings.js "${WW_AI_FEATURES:-on}" \
+      || echo "WARNING: The assistant from the app settings does not apply." >&2
 
     token="${WW_TOKEN:?WW_TOKEN is not set}"
     unset WW_TOKEN
