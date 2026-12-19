@@ -32,6 +32,11 @@ struct CodeGrailApp: App {
                 }
                 .keyboardShortcut("g", modifiers: [.command, .shift])
                 .disabled(model.selectedTarget == nil)
+                Button("Show GitHub") {
+                    if let path = model.selectedTarget?.path { model.terminals.pickedViews[path] = .github }
+                }
+                .keyboardShortcut("h", modifiers: [.command, .shift])
+                .disabled(model.selectedTarget == nil)
             }
             CommandGroup(before: .help) {
                 Button("Ask Claude…") { model.askClaude(problem: nil) }

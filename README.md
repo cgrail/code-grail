@@ -199,6 +199,19 @@ The `…` menu next to them has two options:
 
 The app keeps your choices.
 
+## See the GitHub page
+
+Click **GitHub** at the top of the window, after **Git**, or select **View > Show GitHub** (⇧⌘H).
+The app shows the GitHub page of the worktree in the window:
+
+- the pull request of the branch, also when it is merged or closed,
+- for a branch `pr-<number>`, that pull request,
+- else the page of the branch. The main branch always shows its branch page.
+
+Sign in to GitHub in the page once. The app keeps the sign-in.
+**Open in Browser** opens the current page in the default browser of the Mac.
+If `origin` is not on GitHub, the tab shows **No GitHub Page**.
+
 ## Commit changes
 
 If the worktree has changes that are not committed, **Changes** is the first row in **Git**.

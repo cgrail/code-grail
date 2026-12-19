@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **GitHub** at the top of the window, after **Git**, shows the pull request of the branch, or else its branch page, in the window. **View > Show GitHub** (⇧⌘H) also opens it.
 - In the terminal, `ls` shows one entry per line, sizes like `4.0K`, and `/` after folders, like `ls -1hF`. The image version is 21, so the app builds the image again.
 - The page of a project lists the 3 newest open pull requests that have no worktree yet. **Check Out** opens one in a new worktree. **Load More** shows 10 more.
 - **Home** shows **Projects on GitHub**: the 3 newest projects that you made or worked on and did not clone yet. **Clone** clones one into the workspace folder and opens it.

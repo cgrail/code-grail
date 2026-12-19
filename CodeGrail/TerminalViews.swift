@@ -36,11 +36,11 @@ struct WorkViewPicker: View {
         Picker("View", selection: Binding(
             get: { model.terminals.shownView(for: path, default: model.settings.defaultView) },
             set: { model.terminals.pickedViews[path] = $0 })) {
-            ForEach([.overview] + WorkView.openable + [.history], id: \.self) { Text($0.title).tag($0) }
+            ForEach([.overview] + WorkView.openable + [.history, .github], id: \.self) { Text($0.title).tag($0) }
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .help("Show an overview, VS Code, a terminal or the git history of this worktree.")
+        .help("Show an overview, VS Code, a terminal, the git history or the GitHub page of this worktree.")
     }
 }
 
