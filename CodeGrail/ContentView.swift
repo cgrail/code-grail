@@ -9,7 +9,7 @@ struct ContentView: View {
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
-            SidebarView()
+            SidebarView(showsCloneProject: $showsCloneProject)
                 .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 400)
         } detail: {
             EditorArea(showsCloneProject: $showsCloneProject)
@@ -33,14 +33,6 @@ struct ContentView: View {
                     }
                     .help("Servers in the container that your Mac can reach")
                 }
-                Button {
-                    showsCloneProject = true
-                } label: {
-                    Label("Clone from GitHub", systemImage: "arrow.down.circle")
-                }
-                .disabled(model.workspaceRootPath == nil)
-                .help("Clone a GitHub repository into the workspace folder with the GitHub CLI")
-
                 Button {
                     Task { await model.refresh() }
                 } label: {

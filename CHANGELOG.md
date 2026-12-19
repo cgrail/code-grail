@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Clone from GitHub** is at the bottom of the sidebar, not in the toolbar.
 - The toolbar has no **New Worktree** button, and the sidebar has no workspace folder button. Create worktrees from the menu or the page of a project. Select the workspace folder in the settings.
 - The terminal has `vim`, `vi` and `wget`. The image version is 19, so the app builds the image again.
 - **Open in VS Code** in **Overview** shows the VS Code icon.
