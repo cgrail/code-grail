@@ -39,7 +39,7 @@ struct WorkViewPicker: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .help("Show VS Code, a terminal or the network log. All are of the container of this worktree.")
+        .help("Show VS Code, a terminal, the git history or the network log of this worktree.")
     }
 }
 

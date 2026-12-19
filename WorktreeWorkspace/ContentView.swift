@@ -132,6 +132,9 @@ struct EditorArea: View {
                 Button("Clone from GitHub…") { showsCloneProject = true }
                 Button("Select Workspace Folder…") { model.chooseWorkspaceRoot() }
             }
+        } else if let target = model.selectedTarget,
+                  model.terminals.shownView(for: target.path, default: model.settings.defaultView) == .history {
+            HistoryView(path: target.path)
         } else if let target = model.selectedTarget {
             let session = model.sessions[target.path]
             switch session?.state {
