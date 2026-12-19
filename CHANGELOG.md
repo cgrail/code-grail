@@ -16,7 +16,8 @@
 - An editor stops in less than a second. Before, each stop took 5 seconds, because the editor ignored the stop signal. When the app quits, it stops all editors at the same time.
 - **History** at the top of the window shows the last 200 commits of the branch, also while the editor starts.
 - **Update branches after each fetch** in the settings moves each branch forward to its upstream branch when it has no own commits.
-- The prompt of the terminal shows only the name of the current folder, for example `project1-main> `. The image version is 13.
+- The prompt of the terminal shows only the name of the current folder, for example `project1-main> `.
+- The Mac can open servers of the container: the ports from `forwardPorts` of `.devcontainer/devcontainer.json` and from **Forwarded ports** in the settings. **Ports** in the toolbar opens them. Servers that listen only on `localhost` work too. The image version is 14.
 - When the app starts, it starts the editors of the 3 last used worktrees in the background. **Start when the app starts** in the settings changes the number or turns it off.
 - Each project has its own row in the sidebar. Its page shows the worktrees and the history, and starts no container. Only the main checkout and the worktrees start VS Code and the terminal.
 - Each project in the sidebar has a menu. It creates a worktree with a new branch, checks out a local or remote branch, or checks out a GitHub pull request in a new worktree.

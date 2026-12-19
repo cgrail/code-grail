@@ -28,10 +28,14 @@ struct SettingsView: View {
                             .map { $0.trimmingCharacters(in: .whitespaces) }
                             .filter { !$0.isEmpty }
                     }), prompt: Text("registry.npmjs.org, pypi.org"))
+                TextField("Forwarded ports", text: Binding(
+                    get: { model.settings.forwardedPorts.map(String.init).joined(separator: ", ") },
+                    set: { model.settings.forwardedPorts = $0.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) } }
+                ), prompt: Text("3000, 5173"))
             } header: {
                 Text("Containers")
             } footer: {
-                Text("Changes apply when an editor starts again. Claude Code and the VS Code server hosts are always allowed.")
+                Text("Changes apply when an editor starts again. Claude Code and the VS Code server hosts are always allowed. The forwarded ports add to forwardPorts in .devcontainer/devcontainer.json.")
             }
 
             Section {

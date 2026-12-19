@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 13
+    public static let version = 14
     public static let imageTag = "worktree-workspace:\(version)"
 
     public static let all: [String: String] = [
@@ -14,7 +14,8 @@ public enum ImageFiles {
         "git-credential-token.sh": credentialHelper,
         "disable-trust.js": disableTrust,
         "allowed-hosts.txt": allowedHosts,
-        "fish_prompt.fish": fishPrompt
+        "fish_prompt.fish": fishPrompt,
+        "port-relay.js": portRelay
     ]
 
     static let containerfile = #"""
@@ -45,7 +46,7 @@ public enum ImageFiles {
     RUN git config --system safe.directory '*' \
      && git lfs install --system
 
-    COPY entrypoint.sh init-firewall.sh git-credential-token.sh disable-trust.js allowed-hosts.txt /usr/local/share/worktree-workspace/
+    COPY entrypoint.sh init-firewall.sh git-credential-token.sh disable-trust.js allowed-hosts.txt port-relay.js /usr/local/share/worktree-workspace/
     RUN chmod 755 /usr/local/share/worktree-workspace/*.sh
 
     # A short prompt: the container shows only one worktree, so the full path tells nothing.
@@ -103,6 +104,12 @@ public enum ImageFiles {
       fi
       # The kernel writes the log lines of the firewall. This copies them to the container output for the app.
       dmesg --follow --notime 2>/dev/null | grep --line-buffered "ww-net " &
+    fi
+
+    # Forwarded ports: a relay as dev, so that servers that listen only on localhost are reachable from the Mac.
+    if [ -n "${WW_PORTS:-}" ]; then
+      setpriv --reuid=dev --regid=dev --init-groups --inh-caps=-all --bounding-set=-all --no-new-privs \
+        node /usr/local/share/worktree-workspace/port-relay.js &
     fi
 
     token="${WW_TOKEN:?WW_TOKEN is not set}"
@@ -176,6 +183,11 @@ public enum ImageFiles {
 
     # The app on the host connects to the editor port.
     iptables -A INPUT -p tcp --dport 8000 -j ACCEPT
+    # The relay ports of the forwarded ports, for example "40000:3000".
+    IFS=',' read -r -a ports <<< "${WW_PORTS:-}"
+    for pair in "${ports[@]}"; do
+      [ -n "$pair" ] && iptables -A INPUT -p tcp --dport "${pair%%:*}" -j ACCEPT
+    done
     iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
     iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
     # The network log of the app: each new outgoing connection, allowed or blocked.
@@ -226,6 +238,21 @@ public enum ImageFiles {
         set_color normal
         echo -n "> "
     end
+    """#
+
+    /// Forwards each `relay:target` pair of `WW_PORTS` from all addresses to the target port on localhost.
+    /// The target can listen on 127.0.0.1 or ::1, so the relay tries both.
+    static let portRelay = #"""
+    const net = require("net");
+    for (const pair of (process.env.WW_PORTS || "").split(",").filter(Boolean)) {
+      const [listen, target] = pair.split(":").map(Number);
+      net.createServer((client) => {
+        const server = net.connect({ port: target, host: "localhost", autoSelectFamily: true });
+        client.pipe(server).pipe(client);
+        server.on("error", () => client.destroy());
+        client.on("error", () => server.destroy());
+      }).listen(listen, "0.0.0.0");
+    }
     """#
 
     /// Hosts that every container can reach when the firewall is on.
