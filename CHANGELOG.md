@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Overview** at the top of the window, in front of **VS Code** and **Terminal**, shows the branch, the folder, the status of the container and the forwarded ports of the worktree. Its buttons open VS Code or the terminal, and start the container again.
 - The app reloads an editor that was hidden for 15 minutes, so that it uses the newest VS Code server and the updated extensions. A Claude Code session in the VS Code panel of that editor starts again.
 - If the VS Code server shows its download page after a reload, the editor loads again until VS Code is there.
 - The app has an icon: a gold grail with a code sign.
