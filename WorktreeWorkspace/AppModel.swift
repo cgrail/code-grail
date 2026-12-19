@@ -25,6 +25,9 @@ final class AppModel {
     private(set) var cloneLog = StartLog()
     private(set) var cloneLogPath: String?
     var hasGitToken = GitTokenStore.load() != nil
+    /// The result of the last check of the tools on the Mac.
+    private(set) var prerequisites: [Prerequisite] = []
+    var showsPrerequisites = false
 
     let webViews = WebViewStore()
     let terminals = TerminalStore()
@@ -43,6 +46,7 @@ final class AppModel {
         settings = settingsStore.load()
         containers = ContainerManager(runner: runner)
         Task { await refresh() }
+        Task { await checkPrerequisites(showsWhenMissing: true) }
         Task { [weak self] in
             while true {
                 try? await Task.sleep(for: .seconds(60))
@@ -67,6 +71,20 @@ final class AppModel {
 
     var selectedTarget: EditorTarget? {
         selectedPath.flatMap { snapshot?.target(withPath: $0) }
+    }
+
+    // MARK: Prerequisites
+
+    /// Checks the tools on the Mac. The first check shows all missing items. Later checks show
+    /// the window only when a required item is missing.
+    func checkPrerequisites(showsWhenMissing: Bool = false) async {
+        prerequisites = await PrerequisiteCheck(runner: runner).run()
+        guard showsWhenMissing else { return }
+        let isFirstCheck = !UserDefaults.standard.bool(forKey: "checkedPrerequisites")
+        UserDefaults.standard.set(true, forKey: "checkedPrerequisites")
+        if prerequisites.contains(where: { !$0.isMet && ($0.isRequired || isFirstCheck) }) {
+            showsPrerequisites = true
+        }
     }
 
     // MARK: Workspace

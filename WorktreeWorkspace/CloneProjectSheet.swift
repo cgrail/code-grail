@@ -72,7 +72,9 @@ struct CloneProjectSheet: View {
         }
         .sheet(isPresented: $showsGitLFSInstall) {
             if let gitLFSClonePath {
-                InstallGitLFSSheet(clonePath: gitLFSClonePath) {
+                CommandTerminalSheet(title: "Install Git LFS",
+                                     message: "The terminal runs \"brew install git-lfs\" on your Mac, then checks out the files in \(gitLFSClonePath).",
+                                     command: TerminalCommand.installGitLFS(checkingOut: gitLFSClonePath)) {
                     Task { await model.selectClonedProject(at: gitLFSClonePath) }
                     dismiss()
                 }

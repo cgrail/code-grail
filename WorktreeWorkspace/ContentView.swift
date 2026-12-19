@@ -52,6 +52,9 @@ struct ContentView: View {
         .sheet(isPresented: $showsCloneProject) {
             CloneProjectSheet()
         }
+        .sheet(isPresented: $model.showsPrerequisites) {
+            PrerequisitesSheet()
+        }
         .alert("Open Projects in VS Code or in the Terminal?",
                isPresented: .constant(model.settings.defaultView == nil && model.selectedPath != nil)) {
             ForEach(WorkView.allCases, id: \.self) { view in
