@@ -9,14 +9,17 @@ public struct GitHubRepository: Decodable, Hashable, Identifiable, Sendable {
     public let description: String?
     public let isPrivate: Bool
     public let isArchived: Bool
+    /// The time of the last push. Only `recentRepositories()` reads it.
+    public let pushedAt: Date?
 
     public init(name: String, nameWithOwner: String, description: String? = nil,
-                isPrivate: Bool = false, isArchived: Bool = false) {
+                isPrivate: Bool = false, isArchived: Bool = false, pushedAt: Date? = nil) {
         self.name = name
         self.nameWithOwner = nameWithOwner
         self.description = description
         self.isPrivate = isPrivate
         self.isArchived = isArchived
+        self.pushedAt = pushedAt
     }
 }
 
@@ -80,6 +83,32 @@ public struct GitHubProjects: Sendable {
         let output = try await run(["repo", "list", owner, "--limit", String(Self.listLimit),
                                     "--json", "name,nameWithOwner,description,isPrivate,isArchived"])
         return try JSONDecoder().decode([GitHubRepository].self, from: Data(output.utf8))
+    }
+
+    /// Up to 50 repositories that the account of the `gh` sign-in created, committed to or opened pull requests in.
+    public func recentRepositories() async throws -> [GitHubRepository] {
+        let query = """
+            query { viewer { repositoriesContributedTo(first: 50, includeUserRepositories: true, \
+            contributionTypes: [COMMIT, PULL_REQUEST, REPOSITORY]) \
+            { nodes { name nameWithOwner description isPrivate isArchived pushedAt } } } }
+            """
+        let output = try await run(["api", "graphql", "-f", "query=" + query,
+                                    "--jq", ".data.viewer.repositoriesContributedTo.nodes"])
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode([GitHubRepository].self, from: Data(output.utf8))
+    }
+
+    /// The `limit` repositories with the newest pushes that are not cloned in `rootPath` and not archived.
+    /// GitHub does not sort the repositories by their last push, so this sorts them.
+    public static func newest(_ repositories: [GitHubRepository], notIn projectPaths: [String], rootPath: String,
+                              limit: Int = 3) -> [GitHubRepository] {
+        let cloned = Set(projectPaths)
+        return repositories
+            .filter { !$0.isArchived && $0.name != WorkspaceLayout.worktreesFolderName
+                && !cloned.contains(clonePath(for: $0, rootPath: rootPath)) }
+            .sorted { ($0.pushedAt ?? .distantPast) > ($1.pushedAt ?? .distantPast) }
+            .prefix(limit).map { $0 }
     }
 
     /// Repositories whose name or description contains `query`, case-insensitive. An empty query keeps all.
