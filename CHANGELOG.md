@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- Commits in the containers use the name of your GitHub profile, for example "Christian Grail", in place of the git name of the Mac. The GitHub CLI must be signed in to the git host from the settings. The email stays the git email of the Mac.
 - **Clone from GitHub** shows your account with the name of your profile, for example "Christian Grail (cgrail)".
 - **Network** is a button in the toolbar, not a tab next to **VS Code** and **Terminal**.
 - **Network** shows blocked connections on a red background. Right-click a connection to allow or block its host.

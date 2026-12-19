@@ -220,7 +220,7 @@ final class AppModel {
             guard let port = EditorSupport.freePort() else {
                 throw CocoaError(.featureUnsupported, userInfo: [NSLocalizedDescriptionKey: "No free port found."])
             }
-            let identity = await containers.gitIdentity()
+            let identity = await gitIdentity()
             let ports = PortForwarding.plan(
                 ports: PortForwarding.ports(in: target.path, settings: settings.forwardedPorts,
                                             read: { try? String(contentsOfFile: $0, encoding: .utf8) }),

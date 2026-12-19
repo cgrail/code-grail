@@ -12,6 +12,7 @@ Claude Code runs inside the container.
 - Xcode 16 or later, with the Metal Toolchain: `xcodebuild -downloadComponent MetalToolchain`.
 - Zig 0.17, to build the terminal library: `brew install zig`.
 - Git, with `user.name` and `user.email` set in the global git config.
+  Commits in the containers use the name of your GitHub profile when the GitHub CLI is signed in, and else `user.name`.
 - Optional: the GitHub CLI `gh`, to clone projects from GitHub.
 
 When the app starts the first time, it checks these items and shows the missing ones in the window **Before You Start**.
