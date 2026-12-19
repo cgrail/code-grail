@@ -12,7 +12,7 @@ final class AppModel {
     private(set) var snapshot: WorkspaceSnapshot?
     private(set) var sessions: [String: EditorSession] = [:]
     /// Commits ahead of and behind the upstream branch, by target path, from the last fetch.
-    private(set) var branchSyncs: [String: BranchSync] = [:]
+    var branchSyncs: [String: BranchSync] = [:]
     var selectedPath: String? {
         didSet {
             idle.markUsed(oldValue, at: .now)
@@ -29,7 +29,7 @@ final class AppModel {
     private(set) var cloneLogPath: String?
     var hasGitToken = GitTokenStore.load() != nil
     /// The result of the last check of the tools on the Mac.
-    private(set) var prerequisites: [Prerequisite] = []
+    var prerequisites: [Prerequisite] = []
     var showsPrerequisites = false
     /// Opens the new worktree sheet for a project.
     var newWorktreeRequest: NewWorktreeRequest?
@@ -47,7 +47,7 @@ final class AppModel {
     private let settingsStore = SettingsStore.standard()
     let containers: ContainerManager
     @ObservationIgnored private var idle = IdleTracker()
-    @ObservationIgnored private var isFetching = false
+    @ObservationIgnored var isFetching = false
 
     init() {
         settings = settingsStore.load()
@@ -61,6 +61,7 @@ final class AppModel {
             while true {
                 try? await Task.sleep(for: .seconds(60))
                 guard let self else { return }
+                self.reloadHiddenEditors()
                 await self.stopIdleEditors()
             }
         }
@@ -81,25 +82,6 @@ final class AppModel {
 
     var selectedTarget: EditorTarget? {
         selectedPath.flatMap { snapshot?.target(withPath: $0) }
-    }
-
-    /// Opens a terminal with Claude Code on the Mac that looks at `problem`.
-    func askClaude(problem: String?, logPath: String? = nil) {
-        claudeQuestion = ClaudeQuestion(prompt: AskClaude.prompt(problem: problem, logPath: logPath))
-    }
-
-    // MARK: Prerequisites
-
-    /// Checks the tools on the Mac. The first check shows all missing items. Later checks show
-    /// the window only when a required item is missing.
-    func checkPrerequisites(showsWhenMissing: Bool = false) async {
-        prerequisites = await PrerequisiteCheck(runner: runner).run()
-        guard showsWhenMissing else { return }
-        let isFirstCheck = !UserDefaults.standard.bool(forKey: "checkedPrerequisites")
-        UserDefaults.standard.set(true, forKey: "checkedPrerequisites")
-        if prerequisites.contains(where: { !$0.isMet && ($0.isRequired || isFirstCheck) }) {
-            showsPrerequisites = true
-        }
     }
 
     // MARK: Workspace
@@ -126,37 +108,6 @@ final class AppModel {
         } catch {
             errorMessage = error.localizedDescription
         }
-    }
-
-    /// Fetches each project, then counts the commits of each branch against its upstream branch.
-    func fetchAll() async {
-        guard let snapshot, !isFetching else { return }
-        isFetching = true
-        defer { isFetching = false }
-        for project in snapshot.projects {
-            // Offline or without access the fetch fails. The counts then come from the last fetch.
-            try? await gitSync.fetch(projectPath: project.path)
-            for target in [project.mainCheckout] + project.worktrees {
-                var sync = await gitSync.status(of: target)
-                // Git refuses when changes are in the way. The next fetch tries again, with no message.
-                if settings.autoUpdateBranches, sync?.canFastForward == true,
-                   (try? await gitSync.update(target)) != nil {
-                    sync = await gitSync.status(of: target)
-                }
-                branchSyncs[target.path] = sync
-            }
-        }
-    }
-
-    /// Fetches, then moves the branch of `target` forward to its upstream branch.
-    func update(_ target: EditorTarget) async {
-        do {
-            try await gitSync.fetch(projectPath: target.projectPath)
-            try await gitSync.update(target)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-        branchSyncs[target.path] = await gitSync.status(of: target)
     }
 
     /// Clones a GitHub repository into the workspace folder and selects it.
@@ -218,6 +169,14 @@ final class AppModel {
         sessions.removeAll()
         idle = IdleTracker()
         await containers.stopAll()
+    }
+
+    /// Reloads the editors that were hidden for 15 minutes, so that they use the newest VS Code server
+    /// and the updated extensions. A Claude Code session in the VS Code panel starts again.
+    func reloadHiddenEditors() {
+        for path in idle.pathsToReload(at: .now, minutes: 15, selectedPath: selectedPath) {
+            if case .running = sessions[path]?.state { webViews.reload(path: path) }
+        }
     }
 
     /// Stops the editors that were not selected for the time in the settings.

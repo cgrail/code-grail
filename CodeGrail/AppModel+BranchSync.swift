@@ -1,0 +1,36 @@
+import Foundation
+import WorkspaceCore
+
+/// Fetches the projects and moves branches forward to their upstream branches.
+extension AppModel {
+    /// Fetches each project, then counts the commits of each branch against its upstream branch.
+    func fetchAll() async {
+        guard let snapshot, !isFetching else { return }
+        isFetching = true
+        defer { isFetching = false }
+        for project in snapshot.projects {
+            // Offline or without access the fetch fails. The counts then come from the last fetch.
+            try? await gitSync.fetch(projectPath: project.path)
+            for target in [project.mainCheckout] + project.worktrees {
+                var sync = await gitSync.status(of: target)
+                // Git refuses when changes are in the way. The next fetch tries again, with no message.
+                if settings.autoUpdateBranches, sync?.canFastForward == true,
+                   (try? await gitSync.update(target)) != nil {
+                    sync = await gitSync.status(of: target)
+                }
+                branchSyncs[target.path] = sync
+            }
+        }
+    }
+
+    /// Fetches, then moves the branch of `target` forward to its upstream branch.
+    func update(_ target: EditorTarget) async {
+        do {
+            try await gitSync.fetch(projectPath: target.projectPath)
+            try await gitSync.update(target)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        branchSyncs[target.path] = await gitSync.status(of: target)
+    }
+}

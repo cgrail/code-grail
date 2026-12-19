@@ -43,4 +43,16 @@ final class IdleTrackerTests: XCTestCase {
         tracker.forget("/b")
         XCTAssertEqual(tracker.idlePaths(at: minutes(60), minutes: 30, selectedPath: nil), ["/a"])
     }
+
+    func testReloadsAHiddenEditorOnceUntilItIsUsedAgain() {
+        var tracker = IdleTracker()
+        let start = Date(timeIntervalSince1970: 0)
+        tracker.markUsed("/a", at: start)
+        tracker.markUsed("/b", at: start)
+        let later = start.addingTimeInterval(16 * 60)
+        XCTAssertEqual(tracker.pathsToReload(at: later, minutes: 15, selectedPath: "/b"), ["/a"])
+        XCTAssertEqual(tracker.pathsToReload(at: later, minutes: 15, selectedPath: "/b"), [])
+        tracker.markUsed("/a", at: later)
+        XCTAssertEqual(tracker.pathsToReload(at: later.addingTimeInterval(16 * 60), minutes: 15, selectedPath: "/b"), ["/a"])
+    }
 }

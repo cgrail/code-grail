@@ -177,6 +177,14 @@ Installed extensions are shared by all containers.
 The app opens all editors through one address: `http://127.0.0.1:47800/<container name>/`.
 If another program uses port 47800, the editors do not start. Stop that program, or quit the second copy of the app.
 
+## Updates of VS Code and the extensions
+
+Each editor downloads new versions of the VS Code server and updates the extensions by itself.
+A running editor uses them after a reload.
+The app reloads an editor that was hidden for 15 minutes, one time until you select it again.
+**Warning:** The reload also starts a Claude Code session in the VS Code panel again. Sessions in the terminal of the app keep running.
+To get a new Claude Code version in the containers, click **Rebuild Image** in the settings.
+
 ## Your Claude Code settings, skills and plugins
 
 Each container gets the Claude Code setup of your Mac when it starts:
