@@ -130,7 +130,7 @@ Claude Code must be installed on the Mac. The window **Before You Start** can in
 
 ## VS Code and the terminal
 
-At the top of the window, switch between **Overview**, **VS Code**, **Terminal** and **Network**.
+At the top of the window, switch between **Overview**, **VS Code** and **Terminal**.
 VS Code and the terminal run in the container of the selected project or worktree.
 
 - The terminal is a Ghostty terminal. It uses your Ghostty settings from `~/.config/ghostty/config`, for example the font and the theme.
@@ -182,7 +182,7 @@ Git runs on the Mac, so the history shows also while the editor starts.
 
 ## See the network connections of a container
 
-Switch to **Network** at the top of the window.
+Click **Network** in the toolbar, or **Show All** under the network connections in **Overview**.
 The list shows each address and port that the container connects to, and if the firewall allowed or blocked it.
 The **Time** column shows when the container last connected, for example "5 minutes ago". The newest connections are at the top.
 Each address shows the host name that the container looked up. A small DNS cache in the container logs these names.

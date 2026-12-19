@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Network** is a button in the toolbar, not a tab next to **VS Code** and **Terminal**.
 - **Network** shows blocked connections on a red background. Right-click a connection to allow or block its host.
 - **Container** in **Overview** is one row with a colored status icon, for example a green play icon when the container runs. Below it, the overview shows the CPU and memory use of the container, the data that it received and sent since it started, and the connections that the firewall blocked.
 - The window title shows the selected project and its branch.

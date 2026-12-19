@@ -26,7 +26,8 @@ struct TerminalLayer: View {
     }
 }
 
-/// Switches the selected target between the overview, the editor, the terminal and the network log.
+/// Switches the selected target between the overview, the editor and the terminal.
+/// The network log is not always needed, so it has its own toolbar button.
 struct WorkViewPicker: View {
     @Environment(AppModel.self) private var model
     let path: String
@@ -35,11 +36,11 @@ struct WorkViewPicker: View {
         Picker("View", selection: Binding(
             get: { model.terminals.shownView(for: path, default: model.settings.defaultView) },
             set: { model.terminals.pickedViews[path] = $0 })) {
-            ForEach(WorkView.allCases, id: \.self) { Text($0.title).tag($0) }
+            ForEach([.overview] + WorkView.openable, id: \.self) { Text($0.title).tag($0) }
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .help("Show an overview, VS Code, a terminal or the network log of this worktree.")
+        .help("Show an overview, VS Code or a terminal of this worktree.")
     }
 }
 
