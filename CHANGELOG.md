@@ -12,7 +12,8 @@
 - The window title shows the selected project and its branch.
 - **Main Branch** in **Overview** shows **Update** for a branch without own commits. For a branch with own commits it shows one button that rebases or merges. Its menu has both and sets the default. **Reset** shows only when files changed. It asks first, lists the first 3 files and also removes new files.
 - **Refresh** on **Home** fetches all projects and moves each branch without own commits forward to its upstream branch.
-- The history in **Overview** shows the last 3 commits, above the network connections. **Show All** shows the last 200.
+- The history in **Overview** shows the last 3 commits, above the network connections. **Show All** opens **Git History**.
+- **Git History** shows the last 200 commits, the files that the selected commit changed, and the diff of the selected file. **Unified** and **Split** show the diff in one column or side by side. Open it with **Show All** in **Overview**, or with **View > Show Git History** (⇧⌘G).
 - **Allow** and **Block** in **Network** add a host to the allowed hosts in the settings, or remove it. **Restart Editor** above the list applies the change. The firewall also allows plain addresses. The image version is 20, so the app builds the image again.
 - **Home** is the start page, and it shows when nothing else is selected. It lists the newest branches and open pull requests of all projects, and the last 3 commits of each project, for example "1 hour ago". **Home** at the top of the sidebar opens it.
 - **Refresh** is in **Overview**, not in the toolbar.

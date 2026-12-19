@@ -23,9 +23,14 @@ struct CodeGrailApp: App {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .toolbar) {
                 Button("Show Network") {
-                    if let path = model.selectedTarget?.path { model.terminals.showNetwork(path: path, default: model.settings.defaultView) }
+                    if let path = model.selectedTarget?.path { model.terminals.show(.network, path: path, default: model.settings.defaultView) }
                 }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+                .disabled(model.selectedTarget == nil)
+                Button("Show Git History") {
+                    if let path = model.selectedTarget?.path { model.terminals.show(.history, path: path, default: model.settings.defaultView) }
+                }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
                 .disabled(model.selectedTarget == nil)
             }
             CommandGroup(before: .help) {
