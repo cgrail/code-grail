@@ -158,6 +158,9 @@ If another program on the Mac uses the port, the app selects a free port. The **
 Switch to **Overview** at the top of the window.
 The overview shows the branch, the commits behind and ahead of the upstream branch, the folder, the status of the container and the forwarded ports.
 **Open in VS Code** and **Open Terminal** switch to that view. **Restart** starts the container again.
+A colored icon shows the status of the container, for example a green play icon when it runs.
+Below the status, the overview shows the CPU use, the memory use, and the data that the container received and sent since it started.
+With the firewall on, it also shows how many connections the firewall blocked.
 
 The overview also shows the last 3 network connections of the container. **Show All** switches to **Network**.
 

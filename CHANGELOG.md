@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Container** in **Overview** is one row with a colored status icon, for example a green play icon when the container runs. Below it, the overview shows the CPU and memory use of the container, the data that it received and sent since it started, and the connections that the firewall blocked.
 - The window title shows the selected project and its branch.
 - **Main Branch** in **Overview** shows **Update** for a branch without own commits. For a branch with own commits it shows one button that rebases or merges. Its menu has both and sets the default. **Reset** shows only when files changed. It asks first, lists the first 3 files and also removes new files.
 - **Refresh** on **Home** fetches all projects and moves each branch without own commits forward to its upstream branch.
