@@ -10,7 +10,7 @@ Todo
 - [x] improve startup/shutdown time
 - [x] add git history as option/tab next to vscode/terminal
 - [x] allow to auto update branch on the latest
-- [ ] the integrated terminal path/prompt should start with the current folder like :">". don't show a full path. it's not needed for containerized environments
+- [x] the integrated terminal path/prompt should start with the current folder like :">". don't show a full path. it's not needed for containerized environments
 - [ ] split worktree/branch and git project. on git project show things like git history. only when selecting a container start vscode/terminal
 - [ ] is a warm start possible for the last 3-4 used projects so that i don't have to wait for boot up
 - [ ] allow forwarding ports from container to host to test locally. could some format files/settings from dev container be reused?

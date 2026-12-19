@@ -20,6 +20,12 @@ final class ImageFilesTests: XCTestCase {
         XCTAssertTrue(ImageFiles.containerfile.contains("git lfs install --system"))
     }
 
+    func testFishPromptShowsOnlyTheFolderName() {
+        XCTAssertEqual(ImageFiles.all["fish_prompt.fish"], ImageFiles.fishPrompt)
+        XCTAssertTrue(ImageFiles.containerfile.contains("COPY fish_prompt.fish /etc/fish/functions/fish_prompt.fish"))
+        XCTAssertTrue(ImageFiles.fishPrompt.contains("path basename $PWD"))
+    }
+
     func testEntrypointAcceptsMacFoldersThatDevCanWrite() {
         XCTAssertTrue(ImageFiles.entrypoint.contains(#"--init-groups test -w "$dir""#))
     }

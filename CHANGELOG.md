@@ -12,10 +12,11 @@
 - When the app starts the first time, the window **Before You Start** shows which tools are missing: the container tool, git, the git name and email, the GitHub CLI and its sign-in, and Git LFS. **Install** installs a tool in a terminal. Later starts show the window only when a required tool is missing. **Check Requirements…** in the app menu shows it again.
 - **Ask Claude…** on a failed start, in an error message and in the Help menu starts Claude Code on your Mac in a terminal. It gets the problem and the path of the log.
 - If no git token is saved, the containers push with the token of the GitHub CLI sign-in on the Mac. Push then works with no setup.
-- **Network** at the top of the window lists the hosts and ports that the container connects to, and if the firewall allowed or blocked them. It does not show the content. The image version is 12, so the app builds the image again.
+- **Network** at the top of the window lists the hosts and ports that the container connects to, and if the firewall allowed or blocked them. It does not show the content. The app builds the image again.
 - An editor stops in less than a second. Before, each stop took 5 seconds, because the editor ignored the stop signal. When the app quits, it stops all editors at the same time.
 - **History** at the top of the window shows the last 200 commits of the branch, also while the editor starts.
 - **Update branches after each fetch** in the settings moves each branch forward to its upstream branch when it has no own commits.
+- The prompt of the terminal shows only the name of the current folder, for example `project1-main> `. The image version is 13.
 - Each project in the sidebar has a menu. It creates a worktree with a new branch, checks out a local or remote branch, or checks out a GitHub pull request in a new worktree.
 - **Delete Project** in the project menu stops the editors of the project and moves the project and its worktrees to the Trash.
 - While an editor starts, the editor area shows all steps with a check mark for each finished step, and a small live log. **Make Log Large** shows the log in the full editor area.
