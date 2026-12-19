@@ -14,16 +14,25 @@ public struct MainStatus: Equatable, Sendable {
         self.hasChanges = hasChanges
     }
 
-    /// The actions that can bring the branch up to date. Changes that are not committed block all of them.
-    public var actions: [MainSyncAction] {
-        if hasChanges { return [] }
-        if sync.canFastForward { return [.update] }
-        return sync.ahead > 0 ? [.rebase, .merge, .reset] : []
+    /// Why `action` cannot run now, or `nil` when it can. Changes that are not committed block all actions.
+    public func blocker(for action: MainSyncAction) -> String? {
+        if hasChanges { return "Commit the changes first." }
+        switch action {
+        case .update:
+            if sync.ahead > 0 { return "The branch has own commits. Rebase, merge or reset it." }
+            if sync.behind == 0 { return "The branch has all commits of \(main)." }
+        case .rebase, .merge:
+            if sync.ahead == 0 { return "The branch has no own commits. Update it." }
+            if sync.behind == 0 { return "The branch has all commits of \(main)." }
+        case .reset:
+            if sync.ahead == 0 { return "The branch has no own commits. Update it." }
+        }
+        return nil
     }
 }
 
 /// A way to bring a branch up to date with the main branch.
-public enum MainSyncAction: String, Sendable {
+public enum MainSyncAction: String, CaseIterable, Sendable {
     /// Moves the branch forward. Only for a branch without own commits.
     case update
     case rebase

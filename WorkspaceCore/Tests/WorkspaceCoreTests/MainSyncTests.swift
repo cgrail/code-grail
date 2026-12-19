@@ -8,14 +8,16 @@ final class MainSyncTests: XCTestCase {
         ["git"] + HostGit.arguments(in: target.path, command)
     }
 
-    func testActionsDependOnChangesAndOwnCommits() {
-        func actions(ahead: Int, behind: Int, hasChanges: Bool = false) -> [MainSyncAction] {
-            MainStatus(main: "origin/main", sync: BranchSync(ahead: ahead, behind: behind), hasChanges: hasChanges).actions
+    func testPossibleActionsDependOnChangesAndOwnCommits() {
+        func possible(ahead: Int, behind: Int, hasChanges: Bool = false) -> [MainSyncAction] {
+            let status = MainStatus(main: "origin/main", sync: BranchSync(ahead: ahead, behind: behind), hasChanges: hasChanges)
+            return MainSyncAction.allCases.filter { status.blocker(for: $0) == nil }
         }
-        XCTAssertEqual(actions(ahead: 0, behind: 3), [.update])
-        XCTAssertEqual(actions(ahead: 2, behind: 3), [.rebase, .merge, .reset])
-        XCTAssertEqual(actions(ahead: 2, behind: 3, hasChanges: true), [])
-        XCTAssertEqual(actions(ahead: 0, behind: 0), [])
+        XCTAssertEqual(possible(ahead: 0, behind: 3), [.update])
+        XCTAssertEqual(possible(ahead: 2, behind: 3), [.rebase, .merge, .reset])
+        XCTAssertEqual(possible(ahead: 2, behind: 0), [.reset])
+        XCTAssertEqual(possible(ahead: 2, behind: 3, hasChanges: true), [])
+        XCTAssertEqual(possible(ahead: 0, behind: 0), [])
     }
 
     func testStatusComparesWithTheDefaultBranchOfOrigin() async {
