@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 17
+    public static let version = 18
     public static let imageTag = "code-grail:\(version)"
 
     public static let all: [String: String] = [
@@ -105,15 +105,21 @@ public enum ImageFiles {
       # The kernel writes the log lines of the firewall. This copies them to the container output for the app.
       dmesg --follow --time-format iso 2>/dev/null | grep --line-buffered "ww-net " &
       # A local DNS cache logs the host name of each address, so that the log names blocked addresses too.
+      # The root file system is read-only, so NAT sends the DNS queries to the cache, except its own.
       servers="$(awk '/^nameserver/ {print "--server=" $2}' /etc/resolv.conf)"
-      dnsmasq --keep-in-foreground --no-resolv $servers --listen-address=127.0.0.1 --bind-interfaces \
+      dnsmasq --keep-in-foreground --no-resolv $servers --listen-address=127.0.0.1 --port=5353 --bind-interfaces \
         --user=nobody --log-queries=extra --log-facility=- 2>&1 \
         | mawk -W interactive '$4 ~ /^query\[/ { name[$2] = $5 }
                ($4 == "reply" || $4 == "cached") && $6 == "is" && $7 ~ /^[0-9.]+$/ && ($2 in name) { print "ww-net host " $7 " " name[$2] }' &
-      # Only a working cache replaces the DNS server, so that DNS keeps working without it.
+      # Only a working cache gets the queries, so that DNS keeps working without it.
       for _ in 1 2 3 4 5 6 7 8 9 10; do
-        if dig @127.0.0.1 +short +time=1 +tries=1 localhost >/dev/null 2>&1; then
-          echo "nameserver 127.0.0.1" > /etc/resolv.conf
+        if dig @127.0.0.1 -p 5353 +short +time=1 +tries=1 localhost >/dev/null 2>&1; then
+          # After the redirect, the filter sees port 5353, so it must accept that port too.
+          for proto in udp tcp; do
+            { iptables -I OUTPUT -p "$proto" -d 127.0.0.1 --dport 5353 -j ACCEPT \
+                && iptables -t nat -A OUTPUT -p "$proto" --dport 53 -m owner ! --uid-owner nobody -j REDIRECT --to-ports 5353; } \
+              || echo "WARNING: the network log shows no host names for blocked addresses." >&2
+          done
           break
         fi
         sleep 0.2

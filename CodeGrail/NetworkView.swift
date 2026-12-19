@@ -6,6 +6,8 @@ struct NetworkView: View {
     @Environment(AppModel.self) private var model
     let path: String
     @State private var connections: [NetworkConnection] = []
+    /// The owner of each address without a host name. An empty owner marks a failed lookup.
+    @State private var owners: [String: String] = [:]
 
     var body: some View {
         Group {
@@ -27,7 +29,8 @@ struct NetworkView: View {
                         .width(110)
                         TableColumn("Host") { Text($0.host ?? $0.address).help($0.address) }
                         TableColumn("About") { connection in
-                            let about = connection.host.map { KnownHosts.about($0) ?? "" } ?? "No host name in the log."
+                            let owner = owners[connection.address].flatMap { $0.isEmpty ? nil : "Network of \($0). " } ?? ""
+                            let about = connection.host.map { KnownHosts.about($0) ?? "" } ?? owner + "No host name in the log."
                             Text(about).foregroundStyle(.secondary).help(about)
                         }
                         TableColumn("Port") { Text(String($0.port)).monospacedDigit() }.width(60)
@@ -48,6 +51,9 @@ struct NetworkView: View {
                 if let name = model.sessions[path]?.containerName,
                    let output = await model.containers.output(containerName: name) {
                     connections = NetworkLog.connections(in: output)
+                    for address in Set(connections.filter { $0.host == nil }.map(\.address)) where owners[address] == nil {
+                        owners[address] = await AddressOwner.lookUp(address) ?? ""
+                    }
                 }
                 try? await Task.sleep(for: .seconds(3))
             }
