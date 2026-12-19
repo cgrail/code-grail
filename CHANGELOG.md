@@ -2,7 +2,7 @@
 
 ## 0.3.0
 
-- The `…` menu of the diff in **Git** has **Wrap Lines** and **Show Whitespace Changes**. Turn them off to scroll long lines to the side, or to hide lines that changed only in spaces.
+- The `…` menu of the diff in **Git** has **Wrap Lines** and **Show Whitespace Changes**. Turn them off to scroll long lines to the side, or to hide lines that changed only in spaces. In **Split**, each side scrolls to the side on its own.
 - A click on the text of a commit in the history selects the commit, not the text. To copy the commit id, right-click the commit.
 - **Git** shows the changes that are not committed as the first row, **Changes**. Select it to see the diffs, type a message and click **Commit**. **Write with Claude** asks Claude Code on the Mac for a message.
 - The page of a project looks like **Home** and **Overview**. It shows the worktrees and the last 3 commits of the main checkout. **Show More** shows the last 200 commits.
