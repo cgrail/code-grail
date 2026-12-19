@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the app shows for a project or worktree: an overview, the editor or a terminal. The editor and the terminal run in its container.
+/// What the app shows for a project or worktree: an overview, the editor, a terminal or the git history. The editor and the terminal run in its container.
 public enum WorkView: String, Codable, CaseIterable, Sendable {
     case overview
     case editor
@@ -17,7 +17,7 @@ public enum WorkView: String, Codable, CaseIterable, Sendable {
         case .editor: return "VS Code"
         case .terminal: return "Terminal"
         case .network: return "Network"
-        case .history: return "Git History"
+        case .history: return "Git"
         }
     }
 }

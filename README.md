@@ -183,10 +183,10 @@ The history is in **Overview**, above the network connections.
 It shows the last 3 commits of the branch, with their branches and tags.
 Git runs on the Mac, so the history shows also while the editor starts.
 
-Click **Show All** above the history, or select **View > Show Git History** (⇧⌘G), to see the last 200 commits.
+Click **Git** at the top of the window, **Show All** above the history, or **View > Show Git** (⇧⌘G), to see the last 200 commits.
 Select a commit to see the files that it changed. Select a file to see its diff.
 **Unified** shows the old and new lines in one column. **Split** shows the old lines on the left and the new lines on the right.
-The app keeps your choice. To return to the view before, click **Back** at the top left or press ⌘[.
+The app keeps your choice.
 
 ## See the network connections of a container
 
