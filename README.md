@@ -73,7 +73,7 @@ The owner list shows your GitHub account and its organizations.
 
 ## Fetch and update branches
 
-The app fetches each project when it starts, when it becomes active, when you click **Refresh** and every 5 minutes.
+The app fetches each project when it starts, when it becomes active, when you click **Refresh** in **Overview** and every 5 minutes.
 The fetch uses the sign-in of the GitHub CLI, so run `gh auth login` one time.
 
 The sidebar shows the distance of each branch to its upstream branch:

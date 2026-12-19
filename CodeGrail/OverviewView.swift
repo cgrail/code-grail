@@ -24,7 +24,12 @@ struct OverviewView: View {
                 }
                 LabeledContent("Folder") { Text(target.path).textSelection(.enabled) }
             } header: {
-                Text(target.name).font(.title.weight(.semibold))
+                HStack {
+                    Text(target.name).font(.title.weight(.semibold))
+                    Spacer()
+                    Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.refresh() } }
+                        .help("Read the projects and worktrees again, and fetch all projects")
+                }
             }
             if let mainStatus, mainStatus.main != "origin/" + (target.branch ?? "") {
                 mainSection(mainStatus)

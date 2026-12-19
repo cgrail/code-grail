@@ -33,12 +33,6 @@ struct ContentView: View {
                     }
                     .help("Servers in the container that your Mac can reach")
                 }
-                Button {
-                    Task { await model.refresh() }
-                } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                }
-                .help("Read the projects and worktrees again")
             }
         }
         .sheet(item: $model.newWorktreeRequest) { request in
