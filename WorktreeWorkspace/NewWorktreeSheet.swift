@@ -1,19 +1,39 @@
 import SwiftUI
 import WorkspaceCore
 
+/// What the new worktree checks out.
+enum NewWorktreeMode: String, CaseIterable, Identifiable {
+    case newBranch = "New Branch"
+    case existingBranch = "Existing Branch"
+    case pullRequest = "Pull Request"
+
+    var id: Self { self }
+}
+
 struct NewWorktreeSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
-    @State private var projectPath = ""
+    @State private var projectPath: String
+    @State private var mode: NewWorktreeMode
     @State private var branch = ""
-    @State private var createBranch = true
     @State private var baseRef = "main"
+    @State private var pullRequest = ""
+    @State private var branches: [String] = []
     @State private var isWorking = false
     @State private var message: String?
 
+    init(projectPath: String = "", mode: NewWorktreeMode = .newBranch) {
+        _projectPath = State(initialValue: projectPath)
+        _mode = State(initialValue: mode)
+    }
+
     private var projects: [Project] { model.snapshot?.projects ?? [] }
     private var project: Project? { projects.first { $0.path == projectPath } }
+    private var pullRequestNumber: Int? { Int(pullRequest.trimmingCharacters(in: .whitespaces)).flatMap { $0 > 0 ? $0 : nil } }
+    private var branchForFolder: String {
+        mode == .pullRequest ? pullRequestNumber.map(GitSync.pullRequestBranch) ?? "" : branch
+    }
 
     var body: some View {
         Form {
@@ -22,14 +42,25 @@ struct NewWorktreeSheet: View {
                     Text(project.name).tag(project.path)
                 }
             }
-            TextField("Branch", text: $branch, prompt: Text("feature1"))
-            Toggle("Create a new branch", isOn: $createBranch)
-            if createBranch {
-                TextField("Start from", text: $baseRef, prompt: Text("main"))
+            Picker("Check Out", selection: $mode) {
+                ForEach(NewWorktreeMode.allCases) { Text($0.rawValue).tag($0) }
             }
-            if let project, !branch.isEmpty {
+            .pickerStyle(.segmented)
+            switch mode {
+            case .newBranch:
+                TextField("Branch", text: $branch, prompt: Text("feature1"))
+                TextField("Start from", text: $baseRef, prompt: Text("main"))
+            case .existingBranch:
+                Picker("Branch", selection: $branch) {
+                    Text("Select a branch").tag("")
+                    ForEach(branches, id: \.self) { Text($0).tag($0) }
+                }
+            case .pullRequest:
+                TextField("Pull request number", text: $pullRequest, prompt: Text("12"))
+            }
+            if let project, !branchForFolder.isEmpty {
                 LabeledContent("Folder") {
-                    Text("worktrees/" + WorktreePlanner.folderName(project: project.name, branch: branch))
+                    Text("worktrees/" + WorktreePlanner.folderName(project: project.name, branch: branchForFolder))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -38,19 +69,29 @@ struct NewWorktreeSheet: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440)
+        .frame(width: 480)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create") { create() }
-                    .disabled(project == nil || branch.isEmpty || isWorking)
+                    .disabled(project == nil || branchForFolder.isEmpty || isWorking)
             }
         }
         .onAppear {
-            if projectPath.isEmpty, let first = projects.first { projectPath = first.path }
+            if project == nil, let first = projects.first { projectPath = first.path }
         }
+        .task(id: projectPath) { await loadBranches() }
+        .onChange(of: mode) { branch = "" }
+    }
+
+    /// Shows the known branches at once, then fetches and shows the new remote branches too.
+    private func loadBranches() async {
+        guard let project else { return }
+        branches = await model.branches(of: project)
+        try? await model.gitSync.fetch(projectPath: project.path)
+        branches = await model.branches(of: project)
     }
 
     private func create() {
@@ -59,8 +100,15 @@ struct NewWorktreeSheet: View {
         message = nil
         Task {
             do {
-                try await model.createWorktree(project: project, branch: branch,
-                                               createBranch: createBranch, baseRef: createBranch ? baseRef : nil)
+                switch mode {
+                case .newBranch:
+                    try await model.createWorktree(project: project, branch: branch, createBranch: true, baseRef: baseRef)
+                case .existingBranch:
+                    try await model.createWorktree(project: project, branch: branch, createBranch: false, baseRef: nil)
+                case .pullRequest:
+                    guard let number = pullRequestNumber else { break }
+                    try await model.createPullRequestWorktree(project: project, number: number)
+                }
                 dismiss()
             } catch {
                 message = error.localizedDescription

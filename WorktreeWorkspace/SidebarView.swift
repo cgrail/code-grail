@@ -5,17 +5,21 @@ import WorkspaceCore
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @State private var worktreeToRemove: EditorTarget?
+    @State private var projectToDelete: Project?
+    @State private var newWorktree: NewWorktreeRequest?
 
     var body: some View {
         @Bindable var model = model
         List(selection: $model.selectedPath) {
             if let snapshot = model.snapshot {
                 ForEach(snapshot.projects) { project in
-                    Section(project.name) {
+                    Section {
                         row(project.mainCheckout)
                         ForEach(project.worktrees) { worktree in
                             row(worktree)
                         }
+                    } header: {
+                        header(project)
                     }
                 }
             }
@@ -45,6 +49,46 @@ struct SidebarView: View {
         } message: {
             Text("Git removes the folder. Git refuses when the worktree has changes that are not committed. The branch stays.")
         }
+        .confirmationDialog("Delete the project \(projectToDelete?.name ?? "")?",
+                            isPresented: Binding(get: { projectToDelete != nil },
+                                                 set: { if !$0 { projectToDelete = nil } })) {
+            Button("Move to Trash", role: .destructive) {
+                if let project = projectToDelete {
+                    Task { await model.deleteProject(project) }
+                }
+            }
+        } message: {
+            Text("The app stops the editors of the project and moves the project folder and its \(projectToDelete?.worktrees.count ?? 0) worktrees to the Trash. Commits that are not pushed and changes that are not committed stay only in the Trash.")
+        }
+        .sheet(item: $newWorktree) { request in
+            NewWorktreeSheet(projectPath: request.projectPath, mode: request.mode)
+        }
+    }
+
+    private func header(_ project: Project) -> some View {
+        HStack {
+            Text(project.name)
+            Spacer()
+            Menu {
+                projectMenu(project)
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Add a worktree or delete the project")
+        }
+        .contextMenu { projectMenu(project) }
+    }
+
+    @ViewBuilder
+    private func projectMenu(_ project: Project) -> some View {
+        Button("New Branch…") { newWorktree = NewWorktreeRequest(projectPath: project.path, mode: .newBranch) }
+        Button("Check Out Branch…") { newWorktree = NewWorktreeRequest(projectPath: project.path, mode: .existingBranch) }
+        Button("Check Out Pull Request…") { newWorktree = NewWorktreeRequest(projectPath: project.path, mode: .pullRequest) }
+        Divider()
+        Button("Delete Project…", role: .destructive) { projectToDelete = project }
     }
 
     private func row(_ target: EditorTarget) -> some View {
@@ -101,4 +145,11 @@ struct SidebarView: View {
             EmptyView()
         }
     }
+}
+
+/// Opens the new worktree sheet for one project.
+private struct NewWorktreeRequest: Identifiable {
+    let projectPath: String
+    let mode: NewWorktreeMode
+    var id: String { projectPath + mode.rawValue }
 }

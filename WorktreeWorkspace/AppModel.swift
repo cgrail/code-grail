@@ -33,7 +33,7 @@ final class AppModel {
     /// All editors use one token: the editor keeps it in a cookie of the shared address.
     private let editorToken = EditorSupport.newToken()
 
-    private let runner = ProcessRunner()
+    let runner = ProcessRunner()
     private let settingsStore = SettingsStore.standard()
     private let containers: ContainerManager
     @ObservationIgnored private var idle = IdleTracker()
@@ -63,7 +63,7 @@ final class AppModel {
     var workspaceRootPath: String? { snapshot?.rootPath ?? settings.workspaceRootPath }
 
     var gitHub: GitHubProjects { GitHubProjects(runner: runner) }
-    private var gitSync: GitSync { GitSync(runner: runner) }
+    var gitSync: GitSync { GitSync(runner: runner) }
 
     var selectedTarget: EditorTarget? {
         selectedPath.flatMap { snapshot?.target(withPath: $0) }
@@ -120,17 +120,6 @@ final class AppModel {
         branchSyncs[target.path] = await gitSync.status(of: target)
     }
 
-    func createWorktree(project: Project, branch: String, createBranch: Bool, baseRef: String?) async throws {
-        guard let snapshot else { return }
-        let plan = try WorktreePlanner.plan(project: project, rootPath: snapshot.rootPath, branch: branch,
-                                            createBranch: createBranch, baseRef: baseRef,
-                                            folderExists: { FileManager.default.fileExists(atPath: $0) })
-        try FileManager.default.createDirectory(atPath: snapshot.worktreesPath, withIntermediateDirectories: true)
-        try await runner.runChecked("git", plan.gitArguments)
-        await refresh()
-        selectedPath = plan.path
-    }
-
     /// Clones a GitHub repository into the workspace folder and selects it.
     func cloneProject(_ repository: GitHubRepository) async throws {
         guard let root = workspaceRootPath else { return }
@@ -149,17 +138,6 @@ final class AppModel {
     func selectClonedProject(at path: String) async {
         await refresh()
         selectedPath = path
-    }
-
-    func removeWorktree(_ target: EditorTarget) async {
-        await stopEditor(for: target)
-        do {
-            try await runner.runChecked("git", WorktreePlanner.removeArguments(for: target))
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-        if selectedPath == target.path { selectedPath = nil }
-        await refresh()
     }
 
     // MARK: Editors

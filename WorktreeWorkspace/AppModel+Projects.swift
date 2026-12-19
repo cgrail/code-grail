@@ -1,0 +1,55 @@
+import Foundation
+import WorkspaceCore
+
+/// Worktrees and projects: create, check out and remove them.
+extension AppModel {
+    func createWorktree(project: Project, branch: String, createBranch: Bool, baseRef: String?) async throws {
+        guard let snapshot else { return }
+        let plan = try WorktreePlanner.plan(project: project, rootPath: snapshot.rootPath, branch: branch,
+                                            createBranch: createBranch, baseRef: baseRef,
+                                            folderExists: { FileManager.default.fileExists(atPath: $0) })
+        try FileManager.default.createDirectory(atPath: snapshot.worktreesPath, withIntermediateDirectories: true)
+        try await runner.runChecked("git", plan.gitArguments)
+        await refresh()
+        selectedPath = plan.path
+    }
+
+    /// Fetches pull request `number` into the branch `pr-<number>` and opens it in a new worktree.
+    func createPullRequestWorktree(project: Project, number: Int) async throws {
+        try await gitSync.fetchPullRequest(number, projectPath: project.path)
+        try await createWorktree(project: project, branch: GitSync.pullRequestBranch(number),
+                                 createBranch: false, baseRef: nil)
+    }
+
+    /// The local and remote branches of `project`. Empty when git fails.
+    func branches(of project: Project) async -> [String] {
+        (try? await gitSync.branches(projectPath: project.path)) ?? []
+    }
+
+    func removeWorktree(_ target: EditorTarget) async {
+        await stopEditor(for: target)
+        do {
+            try await runner.runChecked("git", WorktreePlanner.removeArguments(for: target))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        if selectedPath == target.path { selectedPath = nil }
+        await refresh()
+    }
+
+    /// Stops the editors of `project`, then moves its worktrees and its folder to the Trash.
+    func deleteProject(_ project: Project) async {
+        let targets = project.worktrees + [project.mainCheckout]
+        for target in targets { await stopEditor(for: target) }
+        if let selectedPath, targets.contains(where: { $0.path == selectedPath }) { self.selectedPath = nil }
+        do {
+            // The worktrees first: without the project folder, git cannot tell what is in them.
+            for target in targets {
+                try FileManager.default.trashItem(at: URL(fileURLWithPath: target.path), resultingItemURL: nil)
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        await refresh()
+    }
+}
