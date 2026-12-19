@@ -17,6 +17,7 @@
 - **History** at the top of the window shows the last 200 commits of the branch, also while the editor starts.
 - **Update branches after each fetch** in the settings moves each branch forward to its upstream branch when it has no own commits.
 - The prompt of the terminal shows only the name of the current folder, for example `project1-main> `. The image version is 13.
+- Each project has its own row in the sidebar. Its page shows the worktrees and the history, and starts no container. Only the main checkout and the worktrees start VS Code and the terminal.
 - Each project in the sidebar has a menu. It creates a worktree with a new branch, checks out a local or remote branch, or checks out a GitHub pull request in a new worktree.
 - **Delete Project** in the project menu stops the editors of the project and moves the project and its worktrees to the Trash.
 - While an editor starts, the editor area shows all steps with a check mark for each finished step, and a small live log. **Make Log Large** shows the log in the full editor area.

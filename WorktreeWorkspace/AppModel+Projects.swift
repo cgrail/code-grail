@@ -3,6 +3,11 @@ import WorkspaceCore
 
 /// Worktrees and projects: create, check out and remove them.
 extension AppModel {
+    /// The project whose page the sidebar selection shows. Its page starts no container.
+    var selectedProject: Project? {
+        selectedPath.flatMap { snapshot?.project(forSelection: $0) }
+    }
+
     func createWorktree(project: Project, branch: String, createBranch: Bool, baseRef: String?) async throws {
         guard let snapshot else { return }
         let plan = try WorktreePlanner.plan(project: project, rootPath: snapshot.rootPath, branch: branch,

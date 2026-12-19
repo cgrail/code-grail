@@ -8,6 +8,21 @@ enum NewWorktreeMode: String, CaseIterable, Identifiable {
     case pullRequest = "Pull Request"
 
     var id: Self { self }
+
+    var menuTitle: String {
+        switch self {
+        case .newBranch: return "New Branch…"
+        case .existingBranch: return "Check Out Branch…"
+        case .pullRequest: return "Check Out Pull Request…"
+        }
+    }
+}
+
+/// Opens the new worktree sheet for one project.
+struct NewWorktreeRequest: Identifiable {
+    let projectPath: String
+    let mode: NewWorktreeMode
+    var id: String { projectPath + mode.rawValue }
 }
 
 struct NewWorktreeSheet: View {

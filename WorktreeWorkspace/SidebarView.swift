@@ -6,7 +6,6 @@ struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @State private var worktreeToRemove: EditorTarget?
     @State private var projectToDelete: Project?
-    @State private var newWorktree: NewWorktreeRequest?
 
     var body: some View {
         @Bindable var model = model
@@ -14,12 +13,11 @@ struct SidebarView: View {
             if let snapshot = model.snapshot {
                 ForEach(snapshot.projects) { project in
                     Section {
+                        projectRow(project)
                         row(project.mainCheckout)
                         ForEach(project.worktrees) { worktree in
                             row(worktree)
                         }
-                    } header: {
-                        header(project)
                     }
                 }
             }
@@ -60,14 +58,13 @@ struct SidebarView: View {
         } message: {
             Text("The app stops the editors of the project and moves the project folder and its \(projectToDelete?.worktrees.count ?? 0) worktrees to the Trash. Commits that are not pushed and changes that are not committed stay only in the Trash.")
         }
-        .sheet(item: $newWorktree) { request in
-            NewWorktreeSheet(projectPath: request.projectPath, mode: request.mode)
-        }
     }
 
-    private func header(_ project: Project) -> some View {
+    /// The project itself: its page shows the history and starts no container.
+    private func projectRow(_ project: Project) -> some View {
         HStack {
-            Text(project.name)
+            Image(systemName: "book.closed").foregroundStyle(.tint)
+            Text(project.name).font(.headline).lineLimit(1)
             Spacer()
             Menu {
                 projectMenu(project)
@@ -79,20 +76,22 @@ struct SidebarView: View {
             .fixedSize()
             .help("Add a worktree or delete the project")
         }
+        .tag(WorkspaceSnapshot.selection(ofProject: project.path) as String?)
         .contextMenu { projectMenu(project) }
     }
 
     @ViewBuilder
     private func projectMenu(_ project: Project) -> some View {
-        Button("New Branch…") { newWorktree = NewWorktreeRequest(projectPath: project.path, mode: .newBranch) }
-        Button("Check Out Branch…") { newWorktree = NewWorktreeRequest(projectPath: project.path, mode: .existingBranch) }
-        Button("Check Out Pull Request…") { newWorktree = NewWorktreeRequest(projectPath: project.path, mode: .pullRequest) }
+        ForEach(NewWorktreeMode.allCases) { mode in
+            Button(mode.menuTitle) { model.newWorktreeRequest = NewWorktreeRequest(projectPath: project.path, mode: mode) }
+        }
         Divider()
         Button("Delete Project…", role: .destructive) { projectToDelete = project }
     }
 
     private func row(_ target: EditorTarget) -> some View {
         HStack(spacing: 6) {
+            Spacer().frame(width: 10)
             Image(systemName: target.kind == .mainCheckout ? "folder" : "arrow.triangle.branch")
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 1) {
@@ -145,11 +144,4 @@ struct SidebarView: View {
             EmptyView()
         }
     }
-}
-
-/// Opens the new worktree sheet for one project.
-private struct NewWorktreeRequest: Identifiable {
-    let projectPath: String
-    let mode: NewWorktreeMode
-    var id: String { projectPath + mode.rawValue }
 }
