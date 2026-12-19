@@ -4,7 +4,6 @@ import WorkspaceCore
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
-    @State private var showsNewWorktree = false
     @State private var showsCloneProject = false
 
     var body: some View {
@@ -35,14 +34,6 @@ struct ContentView: View {
                     .help("Servers in the container that your Mac can reach")
                 }
                 Button {
-                    showsNewWorktree = true
-                } label: {
-                    Label("New Worktree", systemImage: "plus")
-                }
-                .disabled(model.snapshot?.projects.isEmpty ?? true)
-                .help("Create a worktree in the worktrees folder")
-
-                Button {
                     showsCloneProject = true
                 } label: {
                     Label("Clone from GitHub", systemImage: "arrow.down.circle")
@@ -57,9 +48,6 @@ struct ContentView: View {
                 }
                 .help("Read the projects and worktrees again")
             }
-        }
-        .sheet(isPresented: $showsNewWorktree) {
-            NewWorktreeSheet()
         }
         .sheet(item: $model.newWorktreeRequest) { request in
             NewWorktreeSheet(projectPath: request.projectPath, mode: request.mode)

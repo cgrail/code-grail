@@ -22,19 +22,6 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom) {
-            if let root = model.settings.workspaceRootPath {
-                Button {
-                    model.chooseWorkspaceRoot()
-                } label: {
-                    Label((root as NSString).lastPathComponent, systemImage: "folder")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(.borderless)
-                .padding(8)
-                .help(root)
-            }
-        }
         .confirmationDialog("Remove the worktree \(worktreeToRemove?.name ?? "")?",
                             isPresented: Binding(get: { worktreeToRemove != nil },
                                                  set: { if !$0 { worktreeToRemove = nil } })) {
