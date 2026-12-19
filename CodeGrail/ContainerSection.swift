@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 import WorkspaceCore
 
@@ -7,7 +8,6 @@ struct ContainerSection: View {
     let target: EditorTarget
     /// The connections that the firewall blocked, or `nil` when the firewall is off.
     let blocked: Int?
-    @State private var stats: ContainerStats?
 
     var body: some View {
         let session = model.sessions[target.path]
@@ -32,20 +32,25 @@ struct ContainerSection: View {
                 }
                 Button(session == nil ? "Start" : "Restart") { model.restartEditor(for: target) }
             }
-            if let stats {
-                HStack(spacing: 16) {
-                    Label(stats.cpu.formatted(.percent.precision(.fractionLength(0...1))), systemImage: "cpu")
-                        .help("CPU use, where 100% is one full CPU")
-                    Label(stats.memoryBytes.formatted(.byteCount(style: .memory)) + " of "
-                          + stats.memoryLimitBytes.formatted(.byteCount(style: .memory)), systemImage: "memorychip")
-                        .help("Memory use")
-                    Label("↓ " + stats.receivedBytes.formatted(.byteCount(style: .file))
-                          + "  ↑ " + stats.sentBytes.formatted(.byteCount(style: .file)), systemImage: "network")
-                        .help("Data that the container received and sent since it started")
-                    if let blocked {
-                        Label("\(blocked) blocked", systemImage: "xmark.octagon")
-                            .foregroundStyle(blocked > 0 ? Color.red : Color.secondary)
-                            .help("Connections that the firewall blocked")
+            if let name = session?.containerName, let samples = model.usage.samples[name], let stats = samples.last {
+                HStack(alignment: .top, spacing: 16) {
+                    graph(stats.cpu.formatted(.percent.precision(.fractionLength(0...1))) + " CPU",
+                          values: samples.map(\.cpu), maximum: max(samples.map(\.cpu).max() ?? 0, 0.1))
+                        .help("CPU use in the last minutes, where 100% is one full CPU")
+                    graph(stats.memoryBytes.formatted(.byteCount(style: .memory)) + " of "
+                          + stats.memoryLimitBytes.formatted(.byteCount(style: .memory)),
+                          values: samples.map { Double($0.memoryBytes) }, maximum: Double(max(stats.memoryLimitBytes, 1)))
+                        .help("Memory use in the last minutes")
+                    VStack(alignment: .leading, spacing: 6) {
+                        let today = model.usage.today[name] ?? ContainerUsage.Traffic()
+                        Label("Today ↓ " + today.received.formatted(.byteCount(style: .file))
+                              + "  ↑ " + today.sent.formatted(.byteCount(style: .file)), systemImage: "network")
+                            .help("Data that the container received and sent today")
+                        if let blocked {
+                            Label("\(blocked) blocked", systemImage: "xmark.octagon")
+                                .foregroundStyle(blocked > 0 ? Color.red : Color.secondary)
+                                .help("Connections that the firewall blocked")
+                        }
                     }
                 }
                 .font(.callout)
@@ -53,15 +58,22 @@ struct ContainerSection: View {
                 .monospacedDigit()
             }
         }
-        .task(id: target.path) {
-            while !Task.isCancelled {
-                if let name = model.sessions[target.path]?.containerName {
-                    stats = await model.containers.stats(containerName: name)
-                } else {
-                    stats = nil
-                }
-                try? await Task.sleep(for: .seconds(3))
+    }
+
+    /// A value with a small area graph of its recent samples, from 0 to `maximum`.
+    private func graph(_ title: String, values: [Double], maximum: Double) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+            Chart(Array(values.enumerated()), id: \.offset) { sample in
+                // The newest sample is at the right edge.
+                AreaMark(x: .value("Sample", ContainerUsage.sampleCount - values.count + sample.offset), y: .value("Use", sample.element))
+                    .foregroundStyle(.tint.opacity(0.4))
             }
+            .chartXScale(domain: 0...(ContainerUsage.sampleCount - 1))
+            .chartYScale(domain: 0...maximum)
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .frame(width: 140, height: 32)
         }
     }
 
