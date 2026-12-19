@@ -121,7 +121,8 @@ public actor ContainerManager {
     /// The app does not start containers with `--rm`, because the output of a container
     /// that stopped by itself must stay readable.
     public func stop(containerName: String) async {
-        _ = try? await runner.run(Self.tool, ["stop", containerName])
+        // The editor ends at once on SIGINT. It ignores SIGTERM, so the default stop waits 5 seconds.
+        _ = try? await runner.run(Self.tool, ["stop", "--signal", "SIGINT", containerName])
         _ = try? await runner.run(Self.tool, ["delete", "--force", containerName])
     }
 
@@ -131,8 +132,10 @@ public actor ContainerManager {
               result.succeeded else {
             return
         }
-        for name in Self.editorContainerNames(inListOutput: result.output) {
-            await stop(containerName: name)
+        await withTaskGroup(of: Void.self) { group in
+            for name in Self.editorContainerNames(inListOutput: result.output) {
+                group.addTask { await self.stop(containerName: name) }
+            }
         }
     }
 
