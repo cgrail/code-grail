@@ -1,0 +1,40 @@
+# Code Grail: rules for agents
+
+Code Grail is a macOS app. It shows git projects and worktrees, and runs VS Code or a terminal for each worktree in its own Linux container. Read `README.md` for what the app does.
+
+## Where code goes
+
+- `WorkspaceCore/` is a Swift package. It holds all logic: git, containers, settings, parsers. Its tests are in `WorkspaceCore/Tests/WorkspaceCoreTests/`.
+- `CodeGrail/` is the app target: SwiftUI views and `AppModel`. Views stay thin and call `WorkspaceCore`. If a view needs a decision, put the decision in `WorkspaceCore` and test it there.
+- The Xcode project uses synchronized folders. A new file in `CodeGrail/` is part of the build without a project file edit.
+- Each source file stays under 300 lines. If a change makes a file longer, split it along a feature seam in the same change, like `AppModel+BranchSync.swift`.
+
+## Checks
+
+Run both before each commit. Both must be green.
+
+1. Tests with coverage: `cd WorkspaceCore && swift test --enable-code-coverage`. Each logic file keeps 90% or more line coverage.
+2. App build: build the scheme `CodeGrail` with the Xcode tools. The build needs `Vendor/GhosttyKit/GhosttyKit.xcframework`. If it is missing, run `scripts/build-ghostty.sh`.
+
+A new or changed behavior gets one test that fails without the change. Git and container calls go through `FakeRunner` in the tests.
+
+The developer runs the app and judges how it looks and feels. End each change with the list of checks for them to do by hand.
+
+## Rules a change can break
+
+- **Container image:** the image files are in `WorkspaceCore/Sources/WorkspaceCore/ImageFiles.swift`. If you change them, increase `ImageFiles.version`, and name the new version in the changelog.
+- **Saved data:** `AppSettings` keys keep their names and meaning. A new key decodes with a default, so old settings files keep loading.
+- **Old app name:** up to version 0.3 the app was Worktree Workspace. Keep the data move from `WorktreeWorkspace` and the container prefix `ww-`.
+- **VS Code icon:** use the icon only with the words "Open in VS Code". It is a trademark of Microsoft.
+- **Privacy:** a call to a public service sends only the data it needs, like the address for `rdap.org`.
+
+## Words
+
+UI text, docs and comments use Simplified Technical English: short sentences, active voice, simple words, one name for one thing. Write UI names in bold in docs, like **Overview**.
+
+## Finishing a change
+
+- **Changelog:** a change a user can see gets a line at the top of the newest section in `CHANGELOG.md`. Say what the app does now.
+- **README:** a new or changed feature, control or setting updates `README.md`.
+- **Backlog:** `todo.md` lists open items as `[ ]` and done items as `[x]`. Done items stay.
+- **Commit:** one item per commit, with an imperative subject of about 60 characters and no scope prefix. Push only when the developer asks.
