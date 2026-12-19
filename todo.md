@@ -12,7 +12,7 @@ Todo
 - [x] allow to auto update branch on the latest
 - [x] the integrated terminal path/prompt should start with the current folder like :">". don't show a full path. it's not needed for containerized environments
 - [x] split worktree/branch and git project. on git project show things like git history. only when selecting a container start vscode/terminal
-- [ ] is a warm start possible for the last 3-4 used projects so that i don't have to wait for boot up
+- [x] is a warm start possible for the last 3-4 used projects so that i don't have to wait for boot up
 - [ ] allow forwarding ports from container to host to test locally. could some format files/settings from dev container be reused?
 - [ ] rename app to Code Grail
 - [ ] add code grail icon

@@ -20,6 +20,7 @@ final class AppSettingsTests: XCTestCase {
         settings.firewallEnabled = false
         settings.cpus = 2
         settings.defaultView = .terminal
+        settings.markRecent("/Users/me/ws/project1")
         try store.save(settings)
         XCTAssertEqual(store.load(), settings)
     }
@@ -55,13 +56,23 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(store.load(), .defaults)
     }
 
+    func testRecentTargetsKeepTheNewestFirstWithoutDuplicates() {
+        var settings = AppSettings.defaults
+        for path in ["/a", "/b", "/c", "/a", "/d", "/e"] { settings.markRecent(path) }
+        XCTAssertEqual(settings.recentTargetPaths, ["/e", "/d", "/a", "/c"])
+        XCTAssertEqual(settings.warmStartPaths, ["/e", "/d", "/a"])
+        settings.warmStartCount = 0
+        XCTAssertEqual(settings.warmStartPaths, [])
+    }
+
     func testStoredKeysKeepTheirNames() throws {
         var all = AppSettings.defaults
         all.defaultView = .editor
         let data = try JSONEncoder().encode(all)
         let keys = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any]).keys
         XCTAssertEqual(Set(keys), ["firewallEnabled", "readOnlyRoot", "cpus", "memoryGB", "extraAllowedHosts",
-                                   "idleStopMinutes", "gitHost", "defaultView", "autoUpdateBranches"])
+                                   "idleStopMinutes", "gitHost", "defaultView", "autoUpdateBranches",
+                                   "warmStartCount", "recentTargetPaths"])
     }
 
     func testStandardStoreIsInApplicationSupport() {

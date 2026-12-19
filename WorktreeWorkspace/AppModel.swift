@@ -17,7 +17,10 @@ final class AppModel {
         didSet {
             idle.markUsed(oldValue, at: .now)
             idle.markUsed(selectedPath, at: .now)
-            if let target = selectedTarget { openEditor(for: target) }
+            if let target = selectedTarget {
+                settings.markRecent(target.path)
+                openEditor(for: target)
+            }
         }
     }
     var errorMessage: String?
@@ -49,7 +52,10 @@ final class AppModel {
     init() {
         settings = settingsStore.load()
         containers = ContainerManager(runner: runner)
-        Task { await refresh() }
+        Task {
+            await refresh()
+            warmStart()
+        }
         Task { await checkPrerequisites(showsWhenMissing: true) }
         Task { [weak self] in
             while true {
@@ -174,6 +180,16 @@ final class AppModel {
     }
 
     // MARK: Editors
+
+    /// Starts the editors of the last used targets in the background, so that they are ready when selected.
+    private func warmStart() {
+        for path in settings.warmStartPaths {
+            guard let target = snapshot?.target(withPath: path) else { continue }
+            // Like a selection: the idle stop stops it when the user does not use it.
+            idle.markUsed(path, at: .now)
+            openEditor(for: target)
+        }
+    }
 
     func openEditor(for target: EditorTarget) {
         if let session = sessions[target.path], !isFailed(session.state) { return }

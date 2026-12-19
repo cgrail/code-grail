@@ -42,6 +42,21 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var defaultView: WorkView?
     /// `true` moves each branch forward to its upstream branch after each fetch, when it has no own commits.
     public var autoUpdateBranches = false
+    /// When the app starts, it starts the editors of this many of the last used targets. 0 turns it off.
+    public var warmStartCount = 3
+    /// The paths of the last used targets, the newest first.
+    public private(set) var recentTargetPaths: [String] = []
+
+    /// The most paths that `recentTargetPaths` keeps.
+    public static let maxRecentTargets = 4
+
+    /// Puts `path` first in `recentTargetPaths`.
+    public mutating func markRecent(_ path: String) {
+        recentTargetPaths = Array(([path] + recentTargetPaths.filter { $0 != path }).prefix(Self.maxRecentTargets))
+    }
+
+    /// The paths of the editors that start with the app.
+    public var warmStartPaths: [String] { Array(recentTargetPaths.prefix(max(0, warmStartCount))) }
 
     public static let defaults = AppSettings(
         workspaceRootPath: nil,
@@ -80,6 +95,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case gitHost
         case defaultView
         case autoUpdateBranches
+        case warmStartCount
+        case recentTargetPaths
     }
 
     /// Missing keys get the default value, so settings from older versions still load.
@@ -99,6 +116,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         defaultView = try? container.decodeIfPresent(WorkView.self, forKey: .defaultView)
         autoUpdateBranches = try container.decodeIfPresent(Bool.self, forKey: .autoUpdateBranches)
             ?? fallback.autoUpdateBranches
+        warmStartCount = try container.decodeIfPresent(Int.self, forKey: .warmStartCount) ?? fallback.warmStartCount
+        recentTargetPaths = try container.decodeIfPresent([String].self, forKey: .recentTargetPaths) ?? []
     }
 }
 

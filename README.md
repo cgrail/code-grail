@@ -228,6 +228,7 @@ Open **Worktree Workspace > Settings**.
 - **More allowed hosts**: for example `registry.npmjs.org`.
 - **Open projects in**: VS Code or the terminal.
 - **Update branches after each fetch**: moves the branches forward to their upstream branches. Off by default.
+- **Start when the app starts**: the app starts the editors of the last used worktrees in the background, so they are ready when you select them. The default is 3. The app remembers the last 4.
 - **Stop editors not in use after**: the app stops an editor that you did not select for this time. The default is 30 minutes. If you select the editor again, it starts again with its open files.
 - **Git Push from Containers**: the git host and the git token. See [Push from the containers](#push-from-the-containers).
 - **Rebuild Image**: builds the image again, for example for a new Claude Code version.

@@ -42,6 +42,12 @@ struct SettingsView: View {
                 }
                 Toggle("Update branches after each fetch", isOn: $model.settings.autoUpdateBranches)
                     .help("Moves each branch forward to its upstream branch when it has no own commits. The app fetches every 5 minutes.")
+                Picker("Start when the app starts", selection: $model.settings.warmStartCount) {
+                    Text("No editors").tag(0)
+                    ForEach(1...AppSettings.maxRecentTargets, id: \.self) { count in
+                        Text(count == 1 ? "The last used editor" : "The \(count) last used editors").tag(count)
+                    }
+                }
                 Picker("Stop editors not in use after", selection: $model.settings.idleStopMinutes) {
                     Text("Never").tag(0)
                     ForEach([15, 30, 60, 120], id: \.self) { minutes in
