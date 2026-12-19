@@ -62,7 +62,7 @@ struct ContentView: View {
         }
         .alert("Open Projects in VS Code or in the Terminal?",
                isPresented: .constant(model.settings.defaultView == nil && model.selectedPath != nil)) {
-            ForEach(WorkView.allCases, id: \.self) { view in
+            ForEach(WorkView.openable, id: \.self) { view in
                 Button(view.title) { model.settings.defaultView = view }
             }
         } message: {
@@ -97,6 +97,9 @@ struct EditorArea: View {
                     .opacity(isSelected && shown == .editor ? 1 : 0)
                     .allowsHitTesting(isSelected && shown == .editor)
                 TerminalLayer(path: editor.path, isShown: isSelected && shown == .terminal)
+                if isSelected && shown == .network {
+                    NetworkView(path: editor.path)
+                }
             }
             overlay
         }

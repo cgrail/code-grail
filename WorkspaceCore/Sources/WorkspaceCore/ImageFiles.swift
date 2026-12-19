@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 11
+    public static let version = 12
     public static let imageTag = "worktree-workspace:\(version)"
 
     public static let all: [String: String] = [
@@ -97,6 +97,8 @@ public enum ImageFiles {
         echo "Turn off the firewall in the app settings if this container runtime cannot run iptables." >&2
         exit 70
       fi
+      # The kernel writes the log lines of the firewall. This copies them to the container output for the app.
+      dmesg --follow --notime 2>/dev/null | grep --line-buffered "ww-net " &
     fi
 
     token="${WW_TOKEN:?WW_TOKEN is not set}"
@@ -153,6 +155,8 @@ public enum ImageFiles {
       fi
       for ip in $ips; do
         ipset add -exist allowed-hosts "$ip"
+        # The network log of the app shows the host name for this address.
+        echo "ww-net host $ip $host"
       done
     }
 
@@ -170,11 +174,14 @@ public enum ImageFiles {
     iptables -A INPUT -p tcp --dport 8000 -j ACCEPT
     iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
     iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+    # The network log of the app: each new outgoing connection, allowed or blocked.
+    iptables -A OUTPUT -m state --state NEW -m set --match-set allowed-hosts dst -j LOG --log-prefix "ww-net allow "
     iptables -A OUTPUT -m set --match-set allowed-hosts dst -j ACCEPT
 
     iptables -P INPUT DROP
     iptables -P FORWARD DROP
     iptables -P OUTPUT DROP
+    iptables -A OUTPUT -m state --state NEW -j LOG --log-prefix "ww-net block "
     iptables -A OUTPUT -j REJECT --reject-with icmp-admin-prohibited
 
     if curl --connect-timeout 5 -s https://example.com >/dev/null 2>&1; then

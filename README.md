@@ -106,7 +106,7 @@ Claude Code must be installed on the Mac. The window **Before You Start** can in
 
 ## VS Code and the terminal
 
-At the top of the window, switch between **VS Code** and **Terminal**.
+At the top of the window, switch between **VS Code**, **Terminal** and **Network**.
 Both run in the container of the selected project or worktree.
 
 - The terminal is a Ghostty terminal. It uses your Ghostty settings from `~/.config/ghostty/config`, for example the font and the theme.
@@ -114,6 +114,15 @@ Both run in the container of the selected project or worktree.
 - The terminal stays open when you switch to VS Code or to another worktree.
 - If the shell ends, click **Start a New Shell**.
 - The first time you select a project, the app asks if it opens projects in VS Code or in the terminal. You can change this in the settings.
+
+## See the network connections of a container
+
+Switch to **Network** at the top of the window.
+The list shows each address and port that the container connects to, and if the firewall allowed or blocked it.
+Allowed addresses show their host name. Blocked addresses show only the address.
+The list does not show the content of the connections, because HTTPS encrypts it.
+The firewall writes this log, so the list is empty when the firewall is off.
+The container can write the same lines, so use the list to see what happens, not as proof.
 
 ## Sign in to Claude Code with your Claude plan
 
