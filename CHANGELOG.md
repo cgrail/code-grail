@@ -11,6 +11,7 @@
 - If a clone stops because `git-lfs` is missing, **Install Git LFS** installs it in a terminal and checks out the files of the clone.
 - When the app starts the first time, the window **Before You Start** shows which tools are missing: the container tool, git, the git name and email, the GitHub CLI and its sign-in, and Git LFS. **Install** installs a tool in a terminal. Later starts show the window only when a required tool is missing. **Check Requirements…** in the app menu shows it again.
 - **Ask Claude…** on a failed start, in an error message and in the Help menu starts Claude Code on your Mac in a terminal. It gets the problem and the path of the log.
+- If no git token is saved, the containers push with the token of the GitHub CLI sign-in on the Mac. Push then works with no setup.
 - Each project in the sidebar has a menu. It creates a worktree with a new branch, checks out a local or remote branch, or checks out a GitHub pull request in a new worktree.
 - **Delete Project** in the project menu stops the editors of the project and moves the project and its worktrees to the Trash.
 - While an editor starts, the editor area shows all steps with a check mark for each finished step, and a small live log. **Make Log Large** shows the log in the full editor area.

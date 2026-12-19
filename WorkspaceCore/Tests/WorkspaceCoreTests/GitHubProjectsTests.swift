@@ -122,4 +122,18 @@ final class GitHubProjectsTests: XCTestCase {
             XCTAssertEqual(error as? GitHubProjectsError, expected, file: file, line: line)
         }
     }
+
+    func testSignInTokenForTheHost() async {
+        let runner = FakeRunner()
+        runner.on(["gh", "auth", "token", "--hostname", "github.com"], output: "gho_abc\n")
+        let token = await GitHubProjects(runner: runner).signInToken(host: "github.com")
+        XCTAssertEqual(token, "gho_abc")
+    }
+
+    func testNoSignInTokenWhenNotSignedIn() async {
+        let runner = FakeRunner()
+        runner.on(["gh"], status: 1, errorOutput: "not logged in")
+        let token = await GitHubProjects(runner: runner).signInToken(host: "github.com")
+        XCTAssertNil(token)
+    }
 }

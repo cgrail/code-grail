@@ -108,6 +108,14 @@ public struct GitHubProjects: Sendable {
         return path
     }
 
+    /// The token of the GitHub CLI sign-in for `host`. `nil` when the GitHub CLI is missing or not signed in.
+    public func signInToken(host: String) async -> String? {
+        guard let result = try? await runner.run(Self.tool, ["auth", "token", "--hostname", host]),
+              result.succeeded else { return nil }
+        let token = result.output.trimmingCharacters(in: .whitespacesAndNewlines)
+        return token.isEmpty ? nil : token
+    }
+
     private func run(_ arguments: [String]) async throws -> String {
         let result = try await runner.run(Self.tool, arguments)
         try Self.check(result, arguments)
