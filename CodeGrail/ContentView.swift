@@ -19,6 +19,16 @@ struct ContentView: View {
             EditorArea(showsCloneProject: $showsCloneProject)
         }
         .toolbar {
+            ToolbarItem(placement: .navigation) {
+                if let path = model.selectedTarget?.path,
+                   model.terminals.shownView(for: path, default: model.settings.defaultView) == .network {
+                    Button { model.terminals.leaveNetwork(path: path) } label: {
+                        Label("Back", systemImage: "chevron.backward")
+                    }
+                    .keyboardShortcut("[", modifiers: .command)
+                    .help("Go back to the view before the network log")
+                }
+            }
             ToolbarItem(placement: .principal) {
                 if let path = model.selectedTarget?.path {
                     WorkViewPicker(path: path)

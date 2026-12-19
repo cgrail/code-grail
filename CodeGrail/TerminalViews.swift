@@ -27,7 +27,7 @@ struct TerminalLayer: View {
 }
 
 /// Switches the selected target between the overview, the editor and the terminal.
-/// The network log is not always needed, so it has its own toolbar button.
+/// The network log is not always needed, so it opens from the View menu and the overview.
 struct WorkViewPicker: View {
     @Environment(AppModel.self) private var model
     let path: String

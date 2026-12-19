@@ -83,7 +83,7 @@ struct OverviewView: View {
                     HStack {
                         Text("Network")
                         Spacer()
-                        Button("Show All") { model.terminals.pickedViews[target.path] = .network }
+                        Button("Show All") { model.terminals.showNetwork(path: target.path, default: model.settings.defaultView) }
                     }
                 }
             }
