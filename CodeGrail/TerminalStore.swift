@@ -9,8 +9,8 @@ import WorkspaceCore
 final class TerminalStore {
     /// The view that the user picked for a target, by path. Other targets show the default view.
     var pickedViews: [String: WorkView] = [:]
-    /// The view that the back button of the network log returns to, by path.
-    private var viewsBeforeNetwork: [String: WorkView] = [:]
+    /// The view that the back button of the network log or the git history returns to, by path.
+    private var viewsBefore: [String: WorkView] = [:]
     /// Targets whose shell ended. They show a button that starts a new shell.
     private(set) var endedPaths: Set<String> = []
     @ObservationIgnored private var terminals: [String: TerminalSurfaceView] = [:]
@@ -19,14 +19,15 @@ final class TerminalStore {
         pickedViews[path] ?? defaultView ?? .editor
     }
 
-    func showNetwork(path: String, default defaultView: WorkView?) {
+    /// Shows a view that is not in the view picker, for example `.network`. Back returns to the view before.
+    func show(_ view: WorkView, path: String, default defaultView: WorkView?) {
         let current = shownView(for: path, default: defaultView)
-        if current != .network { viewsBeforeNetwork[path] = current }
-        pickedViews[path] = .network
+        if !current.hasBack { viewsBefore[path] = current }
+        pickedViews[path] = view
     }
 
-    func leaveNetwork(path: String) {
-        pickedViews[path] = viewsBeforeNetwork.removeValue(forKey: path)
+    func goBack(path: String) {
+        pickedViews[path] = viewsBefore.removeValue(forKey: path)
     }
 
     func hasTerminal(for path: String) -> Bool { terminals[path] != nil }
@@ -53,4 +54,9 @@ final class TerminalStore {
         terminals[path] = nil
         endedPaths.remove(path)
     }
+}
+
+extension WorkView {
+    /// The views that `TerminalStore.show` opens. They have a back button.
+    var hasBack: Bool { self == .network || self == .history }
 }

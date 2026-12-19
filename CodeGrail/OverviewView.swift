@@ -10,7 +10,6 @@ struct OverviewView: View {
     @State private var connections: [NetworkConnection] = []
     @State private var commits: [Commit] = []
     @State private var historyMessage: String?
-    @State private var showsAllCommits = false
     @State private var mainStatus: MainStatus?
     @State private var isSyncing = false
     @State private var confirmsReset = false
@@ -53,14 +52,12 @@ struct OverviewView: View {
                 if let historyMessage {
                     Text(historyMessage).foregroundStyle(.secondary)
                 }
-                ForEach(showsAllCommits ? commits : Array(commits.prefix(3))) { CommitRow(commit: $0) }
+                ForEach(commits.prefix(3)) { CommitRow(commit: $0) }
             } header: {
                 HStack {
                     Text("History of " + (target.branch ?? "HEAD"))
                     Spacer()
-                    if commits.count > 3 {
-                        Button(showsAllCommits ? "Show Less" : "Show All") { showsAllCommits.toggle() }
-                    }
+                    Button("Show All") { model.terminals.show(.history, path: target.path, default: model.settings.defaultView) }
                 }
             }
             if session != nil, model.settings.firewallEnabled {
@@ -83,7 +80,7 @@ struct OverviewView: View {
                     HStack {
                         Text("Network")
                         Spacer()
-                        Button("Show All") { model.terminals.showNetwork(path: target.path, default: model.settings.defaultView) }
+                        Button("Show All") { model.terminals.show(.network, path: target.path, default: model.settings.defaultView) }
                     }
                 }
             }

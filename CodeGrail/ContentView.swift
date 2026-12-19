@@ -21,12 +21,12 @@ struct ContentView: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 if let path = model.selectedTarget?.path,
-                   model.terminals.shownView(for: path, default: model.settings.defaultView) == .network {
-                    Button { model.terminals.leaveNetwork(path: path) } label: {
+                   model.terminals.shownView(for: path, default: model.settings.defaultView).hasBack {
+                    Button { model.terminals.goBack(path: path) } label: {
                         Label("Back", systemImage: "chevron.backward")
                     }
                     .keyboardShortcut("[", modifiers: .command)
-                    .help("Go back to the view before the network log")
+                    .help("Go back to the view before")
                 }
             }
             ToolbarItem(placement: .principal) {
@@ -142,6 +142,9 @@ struct EditorArea: View {
         } else if let target = model.selectedTarget,
                   model.terminals.shownView(for: target.path, default: model.settings.defaultView) == .overview {
             OverviewView(target: target)
+        } else if let target = model.selectedTarget,
+                  model.terminals.shownView(for: target.path, default: model.settings.defaultView) == .history {
+            GitHistoryView(path: target.path)
         } else if let target = model.selectedTarget {
             let session = model.sessions[target.path]
             switch session?.state {
