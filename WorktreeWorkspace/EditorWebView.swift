@@ -85,9 +85,17 @@ final class EditorWebView: WKWebView, WKUIDelegate, WKNavigationDelegate {
     }
 }
 
-/// Shows a kept-alive `EditorWebView` in SwiftUI.
-struct EditorWebViewRepresentable: NSViewRepresentable {
-    let webView: EditorWebView
+/// Shows a kept-alive view, an editor or a terminal, in SwiftUI. The view keeps its state when SwiftUI hides it.
+struct KeptAliveView: NSViewRepresentable {
+    let view: NSView
+    /// `true` gives the view the keyboard when it appears.
+    var takesFocus = false
+
+    final class Coordinator {
+        var hadFocus = false
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSView {
         let container = NSView()
@@ -96,18 +104,23 @@ struct EditorWebViewRepresentable: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
-        if webView.superview !== nsView { attach(to: nsView) }
+        if view.superview !== nsView { attach(to: nsView) }
+        // Only when the view appears, so that a later update does not take the keyboard from the sidebar.
+        if takesFocus && !context.coordinator.hadFocus {
+            DispatchQueue.main.async { [view] in view.window?.makeFirstResponder(view) }
+        }
+        context.coordinator.hadFocus = takesFocus
     }
 
     private func attach(to container: NSView) {
-        webView.removeFromSuperview()
-        webView.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(webView)
+        view.removeFromSuperview()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(view)
         NSLayoutConstraint.activate([
-            webView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            webView.topAnchor.constraint(equalTo: container.topAnchor),
-            webView.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+            view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            view.topAnchor.constraint(equalTo: container.topAnchor),
+            view.bottomAnchor.constraint(equalTo: container.bottomAnchor)
         ])
     }
 }

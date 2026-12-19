@@ -30,6 +30,12 @@ public struct CommandError: Error, Equatable, LocalizedError {
     }
 }
 
+/// Apps started from the Finder get a short search path. Commands on the Mac use this one,
+/// with the usual install folders of `container` and Homebrew.
+public enum HostSearchPath {
+    public static let value = "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+}
+
 /// Runs a command-line tool. The app uses a `Process` implementation; tests use a fake.
 public protocol CommandRunner: Sendable {
     /// Runs `tool` (a name that is looked up in the search path) with `arguments`.

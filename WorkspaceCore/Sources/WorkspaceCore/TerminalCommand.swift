@@ -1,0 +1,43 @@
+import Foundation
+
+/// The commands that the terminal of the app runs, as one line for `/bin/sh -c`.
+public enum TerminalCommand {
+    /// The shell of the container user `dev`, in the folder of `target`.
+    public static func containerShell(for target: EditorTarget) -> String {
+        line(["/usr/bin/env", "PATH=\(HostSearchPath.value)", "container", "exec",
+              "--interactive", "--tty", "--user", "dev", "--workdir", target.path,
+              // The same variables as the editor, so that Claude Code finds its sign-in.
+              "--env", "HOME=/home/dev", "--env", "CLAUDE_CONFIG_DIR=/data/claude", "--env", "DISABLE_AUTOUPDATER=1",
+              // The container has no terminfo for Ghostty.
+              "--env", "TERM=xterm-256color", "--env", "COLORTERM=truecolor",
+              ContainerSpec.containerName(for: target),
+              // The editor token stays with the editor.
+              "env", "-u", "WW_TOKEN", "fish", "--login"])
+    }
+
+    /// Shows a log file from its start and follows the new lines.
+    public static func followLog(path: String) -> String {
+        line(["/usr/bin/tail", "-n", "+1", "-F", path])
+    }
+
+    /// Installs Git LFS on the Mac with Homebrew, then checks out the files of a clone that failed without it.
+    /// One command, because Ghostty runs it after `exec`.
+    public static func installGitLFS(checkingOut clonePath: String) -> String {
+        let script = "PATH=\(quoted(HostSearchPath.value)); export PATH; "
+            + line(["brew", "install", "git-lfs"]) + " && " + line(["cd", clonePath])
+            + " && " + line(["git", "restore", "--source=HEAD", ":/"])
+        return line(["/bin/sh", "-c", script])
+    }
+
+    /// Joins `words` into one line for `/bin/sh -c`. Words with other characters than letters,
+    /// digits and `/._-=:` get single quotes.
+    public static func line(_ words: [String]) -> String {
+        words.map(quoted).joined(separator: " ")
+    }
+
+    static func quoted(_ word: String) -> String {
+        let plain = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "/._-=:"))
+        if !word.isEmpty && word.unicodeScalars.allSatisfy({ plain.contains($0) && $0.isASCII }) { return word }
+        return "'" + word.replacingOccurrences(of: "'", with: #"'\''"#) + "'"
+    }
+}

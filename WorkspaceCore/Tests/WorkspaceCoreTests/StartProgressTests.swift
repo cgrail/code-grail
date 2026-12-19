@@ -43,6 +43,15 @@ final class StartProgressTests: XCTestCase {
         XCTAssertEqual(log.lines.first, "line 21")
     }
 
+    func testContainerOutputGivesOnlyNewLinesForTheLogFile() {
+        var log = StartLog()
+        XCTAssertEqual(log.setContainerOutput("a\nb"), "\nContainer output:\na\nb\n")
+        XCTAssertEqual(log.setContainerOutput("a\nb"), "")
+        // The last lines move on: a drops out, c and d are new.
+        XCTAssertEqual(log.setContainerOutput("b\nc\nd"), "c\nd\n")
+        XCTAssertEqual(log.setContainerOutput("x"), "x\n")
+    }
+
     func testContainerOutputIsReplacedAndShownLast() {
         var log = StartLog()
         XCTAssertEqual(log.text, "")
