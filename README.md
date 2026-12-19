@@ -167,7 +167,7 @@ The app fetches first. Then:
 - If the branch has own commits, **Rebase on origin/main** or **Merge origin/main** brings in the new commits of the main branch.
 - **Reset to origin/main** moves the branch to the main branch. The own commits leave the branch. Pushed commits stay on the remote.
 
-If the worktree has changes that are not committed, the buttons do not show.
+The buttons are always there. A button that cannot run is dimmed. Hold the pointer over it to see why, for example "Commit the changes first."
 If a rebase or a merge stops on a conflict, the app undoes it and shows the error. Then rebase or merge in the terminal.
 
 ## See the git history

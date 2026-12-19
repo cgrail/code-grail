@@ -134,16 +134,16 @@ struct OverviewView: View {
                 Text("The worktree has changes that are not committed. Commit them to update the branch.")
                     .foregroundStyle(.secondary)
             }
-            if !status.actions.isEmpty {
-                HStack {
-                    ForEach(status.actions, id: \.self) { action in
-                        Button(action.title(main: status.main)) {
-                            if action == .reset { confirmsReset = true } else { run(action, main: status.main) }
-                        }
+            HStack {
+                ForEach(MainSyncAction.allCases, id: \.self) { action in
+                    let blocker = status.blocker(for: action)
+                    Button(action.title(main: status.main)) {
+                        if action == .reset { confirmsReset = true } else { run(action, main: status.main) }
                     }
-                    if isSyncing { ProgressView().controlSize(.small) }
+                    .disabled(blocker != nil || isSyncing)
+                    .help(blocker ?? "")
                 }
-                .disabled(isSyncing)
+                if isSyncing { ProgressView().controlSize(.small) }
             }
         }
         .confirmationDialog("Reset \(target.branch ?? "the branch") to \(status.main)?", isPresented: $confirmsReset) {
