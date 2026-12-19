@@ -165,10 +165,10 @@ The overview also shows the last 3 network connections of the container. **Show 
 The app fetches first. Then:
 
 - If the branch has no own commits, **Update to origin/main** moves it forward.
-- If the branch has own commits, **Rebase on origin/main** or **Merge origin/main** brings in the new commits of the main branch.
-- **Reset to origin/main** moves the branch to the main branch. The own commits leave the branch. Pushed commits stay on the remote.
+- If the branch has own commits, the button rebases on the main branch or merges it. Its menu has both, and **Default** selects what the button does. The default is rebase.
+- If the worktree has changed files, **Reset to origin/main** also shows. It asks first and lists the first 3 files. Then it moves the branch to the main branch and removes the changes, also new files. Own commits leave the branch. Pushed commits stay on the remote.
 
-The buttons are always there. A button that cannot run is dimmed. Hold the pointer over it to see why, for example "Commit the changes first."
+A button that cannot run is dimmed. Hold the pointer over it to see why, for example "Commit the changes first, or reset them."
 If a rebase or a merge stops on a conflict, the app undoes it and shows the error. Then rebase or merge in the terminal.
 
 ## See the git history

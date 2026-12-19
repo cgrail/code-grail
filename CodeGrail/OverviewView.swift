@@ -132,17 +132,19 @@ struct OverviewView: View {
                 Text(status.sync.label.isEmpty ? "Up to date" : status.sync.label).monospacedDigit()
             }
             if status.hasChanges {
-                Text("The worktree has changes that are not committed. Commit them to update the branch.")
+                Text("The worktree has changes that are not committed. Commit or reset them to update the branch.")
                     .foregroundStyle(.secondary)
             }
             HStack {
-                ForEach(MainSyncAction.allCases, id: \.self) { action in
-                    let blocker = status.blocker(for: action)
-                    Button(action.title(main: status.main)) {
-                        if action == .reset { confirmsReset = true } else { run(action, main: status.main) }
-                    }
-                    .disabled(blocker != nil || isSyncing)
-                    .help(blocker ?? "")
+                if status.sync.ahead == 0 {
+                    Button(MainSyncAction.update.title(main: status.main)) { run(.update, main: status.main) }
+                        .syncHelp(status.blocker(for: .update), isSyncing: isSyncing)
+                } else {
+                    combineMenu(status)
+                }
+                if status.hasChanges {
+                    Button(MainSyncAction.reset.title(main: status.main)) { confirmsReset = true }
+                        .disabled(isSyncing)
                 }
                 if isSyncing { ProgressView().controlSize(.small) }
             }
@@ -150,8 +152,39 @@ struct OverviewView: View {
         .confirmationDialog("Reset \(target.branch ?? "the branch") to \(status.main)?", isPresented: $confirmsReset) {
             Button("Reset", role: .destructive) { run(.reset, main: status.main) }
         } message: {
-            Text("The branch loses its \(status.sync.ahead) own commits. Commits that you pushed stay on the remote.")
+            Text(resetMessage(status))
         }
+    }
+
+    /// Rebase or merge, whichever is the default, with both and the default setting in its menu.
+    private func combineMenu(_ status: MainStatus) -> some View {
+        @Bindable var model = model
+        let chosen = model.settings.mainSyncDefault
+        return Menu(chosen.title(main: status.main)) {
+            ForEach([MainSyncAction.rebase, .merge], id: \.self) { action in
+                Button(action.title(main: status.main)) { run(action, main: status.main) }
+            }
+            Divider()
+            Picker("Default", selection: $model.settings.mainSyncDefault) {
+                Text("Rebase").tag(MainSyncAction.rebase)
+                Text("Merge").tag(MainSyncAction.merge)
+            }
+        } primaryAction: {
+            run(chosen, main: status.main)
+        }
+        .fixedSize()
+        .syncHelp(status.blocker(for: chosen), isSyncing: isSyncing)
+    }
+
+    private func resetMessage(_ status: MainStatus) -> String {
+        let files = status.changedFiles
+        var lines = ["These files lose their changes. New files are deleted."]
+        lines += files.prefix(3).map { "• " + $0 }
+        if files.count > 3 { lines.append("and \(files.count - 3) more") }
+        if status.sync.ahead > 0 {
+            lines.append("The branch also loses its \(status.sync.ahead) own commits. Commits that you pushed stay on the remote.")
+        }
+        return lines.joined(separator: "\n")
     }
 
     private func run(_ action: MainSyncAction, main: String) {
@@ -171,5 +204,12 @@ struct OverviewView: View {
         case .missingContainerTool: return "The container tool is missing"
         case nil: return "Stopped"
         }
+    }
+}
+
+private extension View {
+    /// Dims a main branch control that cannot run, and tells why when the pointer is over it.
+    func syncHelp(_ blocker: String?, isSyncing: Bool) -> some View {
+        disabled(blocker != nil || isSyncing).help(blocker ?? "")
     }
 }

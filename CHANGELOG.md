@@ -3,7 +3,7 @@
 ## 0.3.0
 
 - The window title shows the selected project and its branch.
-- **Main Branch** in **Overview** always shows **Update**, **Rebase**, **Merge** and **Reset**. A button that cannot run is dimmed and tells why.
+- **Main Branch** in **Overview** shows **Update** for a branch without own commits. For a branch with own commits it shows one button that rebases or merges. Its menu has both and sets the default. **Reset** shows only when files changed. It asks first, lists the first 3 files and also removes new files.
 - **Refresh** on **Home** fetches all projects and moves each branch without own commits forward to its upstream branch.
 - The history in **Overview** shows the last 3 commits, above the network connections. **Show All** shows the last 200.
 - **Allow** and **Block** in **Network** add a host to the allowed hosts in the settings, or remove it. **Restart Editor** above the list applies the change. The firewall also allows plain addresses. The image version is 20, so the app builds the image again.

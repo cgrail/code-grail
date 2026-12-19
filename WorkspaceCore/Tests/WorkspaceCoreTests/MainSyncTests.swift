@@ -9,14 +9,14 @@ final class MainSyncTests: XCTestCase {
     }
 
     func testPossibleActionsDependOnChangesAndOwnCommits() {
-        func possible(ahead: Int, behind: Int, hasChanges: Bool = false) -> [MainSyncAction] {
-            let status = MainStatus(main: "origin/main", sync: BranchSync(ahead: ahead, behind: behind), hasChanges: hasChanges)
+        func possible(ahead: Int, behind: Int, changedFiles: [String] = []) -> [MainSyncAction] {
+            let status = MainStatus(main: "origin/main", sync: BranchSync(ahead: ahead, behind: behind), changedFiles: changedFiles)
             return MainSyncAction.allCases.filter { status.blocker(for: $0) == nil }
         }
         XCTAssertEqual(possible(ahead: 0, behind: 3), [.update])
-        XCTAssertEqual(possible(ahead: 2, behind: 3), [.rebase, .merge, .reset])
-        XCTAssertEqual(possible(ahead: 2, behind: 0), [.reset])
-        XCTAssertEqual(possible(ahead: 2, behind: 3, hasChanges: true), [])
+        XCTAssertEqual(possible(ahead: 2, behind: 3), [.rebase, .merge])
+        XCTAssertEqual(possible(ahead: 2, behind: 0), [])
+        XCTAssertEqual(possible(ahead: 2, behind: 3, changedFiles: ["README.md"]), [.reset])
         XCTAssertEqual(possible(ahead: 0, behind: 0), [])
     }
 
@@ -24,9 +24,10 @@ final class MainSyncTests: XCTestCase {
         let runner = FakeRunner()
         runner.on(git(["symbolic-ref"]), output: "origin/trunk\n")
         runner.on(git(["rev-list"]), output: "1\t4\n")
-        runner.on(git(["status"]), output: " M README.md\n")
+        runner.on(git(["status"]), output: " M README.md\n?? notes.txt\n")
         let status = await GitSync(runner: runner).mainStatus(of: target)
-        XCTAssertEqual(status, MainStatus(main: "origin/trunk", sync: BranchSync(ahead: 1, behind: 4), hasChanges: true))
+        XCTAssertEqual(status, MainStatus(main: "origin/trunk", sync: BranchSync(ahead: 1, behind: 4),
+                                          changedFiles: ["README.md", "notes.txt"]))
         XCTAssertTrue(runner.calls.contains(git(["rev-list", "--left-right", "--count", "HEAD...origin/trunk"])))
     }
 
@@ -48,5 +49,11 @@ final class MainSyncTests: XCTestCase {
             XCTAssertTrue(error.localizedDescription.contains("CONFLICT"))
         }
         XCTAssertEqual(runner.calls, [git(["rebase", "origin/main"]), git(["rebase", "--abort"])])
+    }
+
+    func testResetAlsoRemovesNewFiles() async throws {
+        let runner = FakeRunner()
+        try await GitSync(runner: runner).sync(target, with: "origin/main", .reset)
+        XCTAssertEqual(runner.calls, [git(["reset", "--hard", "origin/main"]), git(["clean", "-fd"])])
     }
 }
