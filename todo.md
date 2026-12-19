@@ -5,3 +5,4 @@ Todo
 - [x] add right click menu to network tab for allow/block and make the background of blocked request red
 - [x] move the network menu out of the big tab bar -it's not always needed
 - [x] use name of github
+- [x] use the github profile name also for the commits in the containers
