@@ -61,7 +61,10 @@ struct DiffView: View {
                     rows(lines, width: wraps ? nil : textWidth(lines, viewWidth: proxy.size.width))
                         .font(.system(.callout, design: .monospaced))
                         .textSelection(.enabled)
+                        .background { if !wraps { VisibleScrollBars() } }
                 }
+                // A new scroll view when the option changes, so that wrapped lines get the usual scroll bars again.
+                .id(wraps)
             }
         } else if !title.isEmpty {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -103,6 +106,23 @@ extension DiffView {
         let columns: CGFloat = splits ? 2 : 1
         let free = (viewWidth - (splits ? 1 : 0)) / columns - DiffLineRow.gutter(splits ? 1 : 2)
         return max(CGFloat(longest) * Self.characterWidth + 8, free)
+    }
+}
+
+/// Keeps the scroll bars of the scroll view around it visible, so that the reader sees that long lines go on.
+/// Overlay scroll bars of macOS show only while the view scrolls.
+// shortcut: reaches into the AppKit scroll view of SwiftUI. Use a SwiftUI option if one can force scroll bars on macOS.
+private struct VisibleScrollBars: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let scrollView = enclosingScrollView else { return }
+            scrollView.scrollerStyle = .legacy
+            scrollView.autohidesScrollers = false
+        }
     }
 }
 
