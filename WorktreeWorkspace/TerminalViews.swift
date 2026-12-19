@@ -43,6 +43,12 @@ struct WorkViewPicker: View {
     }
 }
 
+/// A question for Claude Code on the Mac, shown in a `CommandTerminalSheet`.
+struct ClaudeQuestion: Identifiable {
+    let id = UUID()
+    let prompt: String
+}
+
 /// Runs one command on the Mac in a terminal, for example an install.
 struct CommandTerminalSheet: View {
     @Environment(\.dismiss) private var dismiss

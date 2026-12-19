@@ -28,6 +28,8 @@ final class AppModel {
     /// The result of the last check of the tools on the Mac.
     private(set) var prerequisites: [Prerequisite] = []
     var showsPrerequisites = false
+    /// The question that a terminal asks Claude Code on the Mac.
+    var claudeQuestion: ClaudeQuestion?
 
     let webViews = WebViewStore()
     let terminals = TerminalStore()
@@ -71,6 +73,11 @@ final class AppModel {
 
     var selectedTarget: EditorTarget? {
         selectedPath.flatMap { snapshot?.target(withPath: $0) }
+    }
+
+    /// Opens a terminal with Claude Code on the Mac that looks at `problem`.
+    func askClaude(problem: String?, logPath: String? = nil) {
+        claudeQuestion = ClaudeQuestion(prompt: AskClaude.prompt(problem: problem, logPath: logPath))
     }
 
     // MARK: Prerequisites

@@ -3,7 +3,7 @@ Todo
 - [x] add option in sidebar to delete project and add new branch or worktree or fetch pr/remote branch and create worktree
 - [x] make setting up container more fancy. maybe add some animation. the terminal code should be visible in the background or on some side. but it should not be frightning and expandable to full screen. give the user a sense of what happens
 - [x] on startup or first start check if all prerequistes are there and show directly what needs to be downloaded. don't let users first clone something and then tell them they have to download something
-- [ ] add ask claude a question which triggers claude cli and asks a question if for example something does not work
+- [x] add ask claude a question which triggers claude cli and asks a question if for example something does not work
 - [ ] use claude cli for git commits
 - [ ] allow pushing to git from container
 - [ ] add option to see network trace/http logs from container. what is he doing. which sites is the container contacting with what payload. maybe even show claude http requests to outside world. is that possible or ist that encrypted

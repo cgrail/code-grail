@@ -14,6 +14,9 @@ struct WorktreeWorkspaceApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(before: .help) {
+                Button("Ask Claude…") { model.askClaude(problem: nil) }
+            }
             CommandGroup(after: .appSettings) {
                 Button("Check Requirements…") {
                     model.showsPrerequisites = true

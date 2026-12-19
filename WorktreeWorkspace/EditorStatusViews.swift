@@ -86,6 +86,7 @@ private struct StartStepList: View {
 
 /// Shows why a start failed, with the log open.
 struct StartFailedView: View {
+    @Environment(AppModel.self) private var model
     let message: String
     let session: EditorSession
     let tryAgain: () -> Void
@@ -97,6 +98,9 @@ struct StartFailedView: View {
             Text(message).font(.callout.monospaced()).textSelection(.enabled).multilineTextAlignment(.center)
             HStack {
                 Button("Try Again", action: tryAgain)
+                Button("Ask Claude…") {
+                    model.askClaude(problem: "The editor did not start: " + message, logPath: session.logPath)
+                }
                 CopyLogButton(log: session.log.text)
             }
             LogTerminal(path: session.logPath)
