@@ -44,7 +44,7 @@ final class ContainerManagerTests: XCTestCase {
 
         let calls = runner.calls
         // The old editor holds the volume, so it stops before the copy.
-        let stop = try XCTUnwrap(calls.firstIndex(of: ["container", "stop", "ww-old-editor-123abc"]))
+        let stop = try XCTUnwrap(calls.firstIndex(of: ["container", "stop", "--signal", "SIGINT", "ww-old-editor-123abc"]))
         let copy = try XCTUnwrap(calls.firstIndex { $0.contains("ww-claude:/from") })
         XCTAssertLessThan(stop, copy)
         XCTAssertEqual(Array(calls[copy].suffix(4)), [ImageFiles.imageTag, "-R", "/from/.", "/to/"])
@@ -113,13 +113,21 @@ final class ContainerManagerTests: XCTestCase {
     func testStopRemovesTheContainer() async {
         let runner = FakeRunner()
         await manager(runner).stop(containerName: "ww-x")
-        XCTAssertEqual(runner.calls, [["container", "stop", "ww-x"], ["container", "delete", "--force", "ww-x"]])
+        XCTAssertEqual(runner.calls, [["container", "stop", "--signal", "SIGINT", "ww-x"], ["container", "delete", "--force", "ww-x"]])
     }
 
     func testStopAllAlsoFindsStoppedContainers() async {
         let runner = FakeRunner()
         await manager(runner).stopAll()
         XCTAssertEqual(runner.calls.first, ["container", "list", "--all", "--format", "json"])
+    }
+
+    func testStopAllStopsEachEditor() async {
+        let runner = FakeRunner()
+        runner.on(["container", "list"], output: #"[{"id":"ww-a-111111"},{"id":"ww-b-222222"},{"id":"ww-b-222222-data"}]"#)
+        await manager(runner).stopAll()
+        let stopped = Set(runner.calls.filter { $0.count > 1 && $0[1] == "stop" }.map { $0.last! })
+        XCTAssertEqual(stopped, ["ww-a-111111", "ww-b-222222"])
     }
 
     func testStopAllRemovesOnlyEditorContainers() async {
