@@ -70,6 +70,16 @@ public struct WorkspaceSnapshot: Equatable, Sendable {
         return projects.first { $0.path == path }
     }
 
+    /// The window title and subtitle for a sidebar selection: the project, and the branch of a main checkout or worktree.
+    public func windowTitle(forSelection selection: String?) -> (title: String, subtitle: String) {
+        if let selection, let project = project(forSelection: selection) { return (project.name, "") }
+        if let selection, let target = target(withPath: selection) {
+            let project = projects.first { $0.path == target.projectPath }
+            return (project?.name ?? target.name, target.branch ?? "detached HEAD")
+        }
+        return ("Code Grail", "")
+    }
+
     public func target(withPath path: String) -> EditorTarget? {
         for project in projects {
             if project.mainCheckout.path == path { return project.mainCheckout }

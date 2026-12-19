@@ -4,6 +4,10 @@ import WorkspaceCore
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+
+    private var windowTitle: (title: String, subtitle: String) {
+        model.snapshot?.windowTitle(forSelection: model.selectedPath) ?? ("Code Grail", "")
+    }
     @State private var showsCloneProject = false
 
     var body: some View {
@@ -67,6 +71,8 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await model.refresh() }
         }
+        .navigationTitle(windowTitle.title)
+        .navigationSubtitle(windowTitle.subtitle)
         .frame(minWidth: 900, minHeight: 560)
     }
 }

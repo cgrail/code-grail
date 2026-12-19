@@ -56,6 +56,7 @@ Each project in the sidebar has its own row, above its main checkout and its wor
 Select the project row to see its page: the worktrees and the history of the main checkout.
 The project page starts no container.
 Select the main checkout or a worktree to start VS Code and the terminal in its container.
+The window title shows the selected project and, under it, the branch.
 
 ## Add worktrees and delete projects
 
