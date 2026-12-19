@@ -11,14 +11,12 @@ struct SidebarView: View {
         @Bindable var model = model
         List(selection: $model.selectedPath) {
             if let snapshot = model.snapshot {
-                // Not the path: ForEach tags each section with its ID, and the path is the tag of the main checkout.
-                ForEach(snapshot.projects, id: \.name) { project in
-                    Section {
-                        projectRow(project)
-                        row(project.mainCheckout)
-                        ForEach(project.worktrees) { worktree in
-                            row(worktree)
-                        }
+                // One flat ForEach, no Section per project: the list selects by the tag ForEach gives each of its
+                // views, so a Section per project made every row of it select the same value.
+                ForEach(rows(of: snapshot), id: \.selection) { item in
+                    switch item {
+                    case .project(let project): projectRow(project)
+                    case .target(let target): row(target)
                     }
                 }
             }
@@ -61,6 +59,23 @@ struct SidebarView: View {
         }
     }
 
+    private enum SidebarItem {
+        case project(Project)
+        case target(EditorTarget)
+
+        /// The value of `AppModel.selectedPath` that selects this row.
+        var selection: String {
+            switch self {
+            case .project(let project): WorkspaceSnapshot.selection(ofProject: project.path)
+            case .target(let target): target.path
+            }
+        }
+    }
+
+    private func rows(of snapshot: WorkspaceSnapshot) -> [SidebarItem] {
+        snapshot.projects.flatMap { [.project($0), .target($0.mainCheckout)] + $0.worktrees.map(SidebarItem.target) }
+    }
+
     /// The project itself: its page shows the history and starts no container.
     private func projectRow(_ project: Project) -> some View {
         HStack {
@@ -77,6 +92,7 @@ struct SidebarView: View {
             .fixedSize()
             .help("Add a worktree or delete the project")
         }
+        .padding(.top, 8)
         .tag(WorkspaceSnapshot.selection(ofProject: project.path) as String?)
         .contextMenu { projectMenu(project) }
     }
