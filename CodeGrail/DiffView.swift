@@ -89,8 +89,7 @@ extension DiffView {
         rows.font(.system(.callout, design: .monospaced)).textSelection(.enabled)
     }
 
-    /// One side of the split diff when lines do not wrap. It scrolls to the side on its own,
-    /// and up and down with the other side.
+    /// One side of the split diff when lines do not wrap. It has its own scroll bars, and scrolls with the other side.
     private func column(_ rows: [SplitRow], _ side: KeyPath<SplitRow, DiffLine?>, number: KeyPath<DiffLine, Int?>,
                         width: CGFloat) -> some View {
         ScrollView([.vertical, .horizontal]) {
