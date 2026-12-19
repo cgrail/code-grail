@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 19
+    public static let version = 20
     public static let imageTag = "code-grail:\(version)"
 
     public static let all: [String: String] = [
@@ -179,7 +179,12 @@ public enum ImageFiles {
     add_host() {
       local host="$1"
       local ips
-      ips="$(dig +short A "$host" | grep -E '^[0-9]+(\.[0-9]+){3}$' || true)"
+      # The app allows an address without a host name as the address itself.
+      if [[ "$host" =~ ^[0-9]+(\.[0-9]+){3}$ ]]; then
+        ips="$host"
+      else
+        ips="$(dig +short A "$host" | grep -E '^[0-9]+(\.[0-9]+){3}$' || true)"
+      fi
       if [ -z "$ips" ]; then
         echo "WARNING: no address for $host" >&2
         return
