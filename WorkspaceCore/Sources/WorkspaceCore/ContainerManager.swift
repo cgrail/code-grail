@@ -28,17 +28,20 @@ public actor ContainerManager {
 
     private let runner: CommandRunner
     private let buildFolder: URL
+    private let sharedFolders: SharedFolders
     /// The first preparation. Later editors wait for it and do not build the image again.
     private var preparation: Task<Void, Error>?
     private var isPrepared = false
 
     public init(runner: CommandRunner,
-                buildFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("worktree-workspace-image")) {
+                buildFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("worktree-workspace-image"),
+                sharedFolders: SharedFolders = .standard) {
         self.runner = runner
         self.buildFolder = buildFolder
+        self.sharedFolders = sharedFolders
     }
 
-    /// Starts the container system, builds the image when it is missing and creates the shared volumes.
+    /// Starts the container system, builds the image when it is missing and creates the shared folders.
     /// - Parameters:
     ///   - userID: the uid of the Mac user. The `dev` user in the container gets the same uid.
     ///   - report: gets the steps and the command output.
@@ -184,8 +187,34 @@ public actor ContainerManager {
             report(.step(.image))
             try await buildImage(userID: userID, report: report)
         }
-        for volume in ContainerSpec.SharedVolume.all {
-            try await createVolumeIfMissing(volume)
+        try await createSharedFolders(report: report)
+    }
+
+    /// Creates the shared folders that are missing. A new folder gets the content of the named volume
+    /// of app version 0.2, so that the Claude Code sign-in and history stay. The volumes stay as they are.
+    private func createSharedFolders(report: @escaping StartReport) async throws {
+        let fileManager = FileManager.default
+        let missing = SharedFolders.all.filter { !fileManager.fileExists(atPath: sharedFolders.path(of: $0)) }
+        guard !missing.isEmpty else { return }
+        let volumes = try await runner.runChecked(Self.tool, ["volume", "list", "--format", "json"]).output
+        let toCopy = missing.filter { volumes.contains("\"\($0.oldVolume)\"") }
+        // A volume can be in only one running container: stop the editors of an earlier app session.
+        if !toCopy.isEmpty { await stopAll() }
+        for folder in missing {
+            let path = sharedFolders.path(of: folder)
+            // The folder gets its name only after the copy, so that a failed copy is done again next time.
+            let partial = path + ".partial"
+            try? fileManager.removeItem(atPath: partial)
+            try fileManager.createDirectory(atPath: partial, withIntermediateDirectories: true)
+            if toCopy.contains(folder) {
+                let result = try await runLogged(["run", "--rm", "--entrypoint", "/bin/cp",
+                                                  "--volume", "\(folder.oldVolume):/from", "--volume", "\(partial):/to",
+                                                  // Not `-a`: a folder of the Mac refuses new owners and times.
+                                                  ImageFiles.imageTag, "-R", "/from/.", "/to/"],
+                                                 report: report)
+                try check(result, ["run"])
+            }
+            try fileManager.moveItem(atPath: partial, toPath: path)
         }
     }
 

@@ -1,10 +1,8 @@
 import Foundation
 import WorkspaceCore
 
-/// Runs command-line tools with `Process`. Apps started from the Finder get a short search path,
-/// so this runner adds the usual install folders of `container` and Homebrew.
+/// Runs command-line tools with `Process`, with the search path of `HostSearchPath`.
 struct ProcessRunner: CommandRunner {
-    static let searchPath = "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
     func run(_ tool: String, _ arguments: [String]) async throws -> CommandResult {
         try await runInBackground(tool, arguments, onOutput: nil)
@@ -34,7 +32,7 @@ struct ProcessRunner: CommandRunner {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = [tool] + arguments
         var environment = ProcessInfo.processInfo.environment
-        environment["PATH"] = searchPath
+        environment["PATH"] = HostSearchPath.value
         process.environment = environment
         process.standardInput = FileHandle.nullDevice
 

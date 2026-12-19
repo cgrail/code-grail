@@ -22,7 +22,7 @@ struct StartingView: View {
             }
             LogControls(log: session.log.text, showsLog: $showsLog)
             if showsLog {
-                LogPanel(log: session.log.text)
+                LogTerminal(path: session.logPath)
             }
         }
         .padding()
@@ -46,7 +46,7 @@ struct StartFailedView: View {
                 Button("Try Again", action: tryAgain)
                 CopyLogButton(log: session.log.text)
             }
-            LogPanel(log: session.log.text)
+            LogTerminal(path: session.logPath)
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -75,27 +75,5 @@ private struct CopyLogButton: View {
             NSPasteboard.general.setString(log, forType: .string)
         }
         .disabled(log.isEmpty)
-    }
-}
-
-/// The log in a scroll view that follows new lines.
-struct LogPanel: View {
-    let log: String
-
-    var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                Text(log.isEmpty ? "No output yet." : log)
-                    .font(.caption.monospaced())
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(8)
-                Color.clear.frame(height: 1).id("end")
-            }
-            .onChange(of: log) { proxy.scrollTo("end", anchor: .bottom) }
-            .onAppear { proxy.scrollTo("end", anchor: .bottom) }
-        }
-        .frame(maxWidth: 820, maxHeight: 340)
-        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 6))
     }
 }

@@ -21,11 +21,13 @@ final class AppModel {
         }
     }
     var errorMessage: String?
-    /// The output of the last clone from GitHub.
+    /// The output of the last clone from GitHub, and the same output in a file for the log terminal.
     private(set) var cloneLog = StartLog()
-    private(set) var hasGitToken = GitTokenStore.load() != nil
+    private(set) var cloneLogPath: String?
+    var hasGitToken = GitTokenStore.load() != nil
 
     let webViews = WebViewStore()
+    let terminals = TerminalStore()
     /// One address for all editors, so that they share the VS Code settings and layout.
     private let proxy = EditorProxy()
     /// All editors use one token: the editor keeps it in a cookie of the shared address.
@@ -133,11 +135,18 @@ final class AppModel {
     func cloneProject(_ repository: GitHubRepository) async throws {
         guard let root = workspaceRootPath else { return }
         cloneLog = StartLog()
+        let logPath = LogFile.create(name: "clone-" + repository.name)
+        cloneLogPath = logPath
         let path = try await gitHub.clone(repository, rootPath: root,
                                           folderExists: { FileManager.default.fileExists(atPath: $0) },
                                           onOutput: { [weak self] text in
+            LogFile.append(text, to: logPath)
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.cloneLog.append(text) } }
         })
+        await selectClonedProject(at: path)
+    }
+
+    func selectClonedProject(at path: String) async {
         await refresh()
         selectedPath = path
     }
@@ -153,28 +162,13 @@ final class AppModel {
         await refresh()
     }
 
-    // MARK: Git token
-
-    func saveGitToken(_ token: String) {
-        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        if !GitTokenStore.save(trimmed) {
-            errorMessage = "The Keychain did not save the git token."
-        }
-        hasGitToken = GitTokenStore.load() != nil
-    }
-
-    func removeGitToken() {
-        GitTokenStore.delete()
-        hasGitToken = GitTokenStore.load() != nil
-    }
-
     // MARK: Editors
 
     func openEditor(for target: EditorTarget) {
         if let session = sessions[target.path], !isFailed(session.state) { return }
         let name = ContainerSpec.containerName(for: target)
-        sessions[target.path] = EditorSession(containerName: name, state: .starting(.services))
+        sessions[target.path] = EditorSession(containerName: name, state: .starting(.services),
+                                                    logPath: LogFile.create(name: name))
         Task { await start(target) }
     }
 
@@ -190,7 +184,10 @@ final class AppModel {
     }
 
     func stopAllEditors() async {
-        for path in sessions.keys { webViews.remove(path: path) }
+        for path in sessions.keys {
+            webViews.remove(path: path)
+            terminals.remove(path: path)
+        }
         sessions.removeAll()
         idle = IdleTracker()
         await containers.stopAll()
@@ -209,6 +206,7 @@ final class AppModel {
         guard let session = sessions[path] else { return }
         sessions[path] = nil
         webViews.remove(path: path)
+        terminals.remove(path: path)
         proxy.setRoute(session.containerName, port: nil)
         await containers.stop(containerName: session.containerName)
     }
@@ -272,8 +270,13 @@ final class AppModel {
         case .step(let step):
             // A step can arrive after the start ended. It must not hide the result.
             if case .starting = sessions[path]?.state { sessions[path]?.state = .starting(step) }
-        case .output(let text): sessions[path]?.log.append(text)
-        case .containerOutput(let text): sessions[path]?.log.setContainerOutput(text)
+        case .output(let text):
+            sessions[path]?.log.append(text)
+            if let file = sessions[path]?.logPath { LogFile.append(text, to: file) }
+        case .containerOutput(let text):
+            if let added = sessions[path]?.log.setContainerOutput(text), let file = sessions[path]?.logPath {
+                LogFile.append(added, to: file)
+            }
         }
     }
 

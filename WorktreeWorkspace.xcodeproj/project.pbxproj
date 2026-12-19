@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		7A0000000000000000000001 /* WorkspaceCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7A0000000000000000000002 /* WorkspaceCore */; };
+		7A0000000000000000000101 /* GhosttyKit in Frameworks */ = {isa = PBXBuildFile; productRef = 7A0000000000000000000102 /* GhosttyKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +30,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7A0000000000000000000001 /* WorkspaceCore in Frameworks */,
+				7A0000000000000000000101 /* GhosttyKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -73,6 +75,7 @@
 			name = WorktreeWorkspace;
 			packageProductDependencies = (
 				7A0000000000000000000002 /* WorkspaceCore */,
+				7A0000000000000000000102 /* GhosttyKit */,
 			);
 			productName = WorktreeWorkspace;
 			productReference = 7A0000000000000000000003 /* WorktreeWorkspace.app */;
@@ -104,6 +107,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				7A000000000000000000000E /* XCLocalSwiftPackageReference "WorkspaceCore" */,
+				7A0000000000000000000103 /* XCLocalSwiftPackageReference "Vendor/GhosttyKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7A0000000000000000000007 /* Products */;
@@ -253,12 +257,21 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = WorkspaceCore;
 		};
+		7A0000000000000000000103 /* XCLocalSwiftPackageReference "Vendor/GhosttyKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/GhosttyKit;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		7A0000000000000000000002 /* WorkspaceCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WorkspaceCore;
+		};
+		7A0000000000000000000102 /* GhosttyKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A0000000000000000000103 /* XCLocalSwiftPackageReference "Vendor/GhosttyKit" */;
+			productName = GhosttyKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

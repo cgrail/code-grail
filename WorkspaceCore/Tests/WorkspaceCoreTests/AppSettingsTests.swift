@@ -19,6 +19,7 @@ final class AppSettingsTests: XCTestCase {
         settings.workspaceRootPath = "/Users/me/ws"
         settings.firewallEnabled = false
         settings.cpus = 2
+        settings.defaultView = .terminal
         try store.save(settings)
         XCTAssertEqual(store.load(), settings)
     }
@@ -36,6 +37,14 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertTrue(settings.firewallEnabled)
         XCTAssertEqual(settings.idleStopMinutes, 30)
         XCTAssertEqual(settings.gitHost, "github.com")
+        XCTAssertNil(settings.defaultView)
+    }
+
+    func testUnknownDefaultViewAsksAgain() throws {
+        let data = Data(#"{"cpus":2,"defaultView":"browser"}"#.utf8)
+        let settings = try JSONDecoder().decode(AppSettings.self, from: data)
+        XCTAssertNil(settings.defaultView)
+        XCTAssertEqual(settings.cpus, 2)
     }
 
     func testBrokenFileGivesDefaults() throws {
@@ -47,10 +56,12 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testStoredKeysKeepTheirNames() throws {
-        let data = try JSONEncoder().encode(AppSettings.defaults)
+        var all = AppSettings.defaults
+        all.defaultView = .editor
+        let data = try JSONEncoder().encode(all)
         let keys = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any]).keys
         XCTAssertEqual(Set(keys), ["firewallEnabled", "readOnlyRoot", "cpus", "memoryGB", "extraAllowedHosts",
-                                   "idleStopMinutes", "gitHost"])
+                                   "idleStopMinutes", "gitHost", "defaultView"])
     }
 
     func testStandardStoreIsInApplicationSupport() {

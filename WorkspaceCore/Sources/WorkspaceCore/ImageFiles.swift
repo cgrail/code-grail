@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 8
+    public static let version = 11
     public static let imageTag = "worktree-workspace:\(version)"
 
     public static let all: [String: String] = [
@@ -23,12 +23,13 @@ public enum ImageFiles {
 
     RUN apt-get update \
      && apt-get install -y --no-install-recommends \
-        git ca-certificates curl iptables ipset dnsutils iproute2 jq procps less ripgrep util-linux \
+        git git-lfs fish ca-certificates curl iptables ipset dnsutils iproute2 jq procps less ripgrep util-linux \
      && rm -rf /var/lib/apt/lists/*
 
     # The node image has a user "node" with uid 1000. Replace it with "dev" that has the host uid.
+    # fish is the shell of the terminal and of the editor terminal.
     RUN userdel -r node \
-     && useradd --create-home --uid "${USER_UID}" --shell /bin/bash dev
+     && useradd --create-home --uid "${USER_UID}" --shell /usr/bin/fish dev
 
     RUN npm install -g @anthropic-ai/claude-code
 
@@ -40,7 +41,8 @@ public enum ImageFiles {
      && rm /tmp/code.tgz
 
     # Mounted folders belong to the host user. Git must accept them.
-    RUN git config --system safe.directory '*'
+    RUN git config --system safe.directory '*' \
+     && git lfs install --system
 
     COPY entrypoint.sh init-firewall.sh git-credential-token.sh disable-trust.js allowed-hosts.txt /usr/local/share/worktree-workspace/
     RUN chmod 755 /usr/local/share/worktree-workspace/*.sh
@@ -60,7 +62,11 @@ public enum ImageFiles {
 
     for dir in /home/dev /data/server /data/cli /data/extensions /data/claude; do
       mkdir -p "$dir"
-      chown dev:dev "$dir"
+      if ! chown dev:dev "$dir" 2>/dev/null; then
+        # A folder of the Mac: root cannot change its owner, but the Mac lets dev write to it.
+        setpriv --reuid=dev --regid=dev --init-groups test -w "$dir" \
+          || { echo "ERROR: The user dev cannot write to $dir." >&2; exit 71; }
+      fi
     done
 
     # serve-web has no --extensions-dir: the server keeps extensions in <server-data-dir>/extensions.
