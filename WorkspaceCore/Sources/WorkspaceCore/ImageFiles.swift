@@ -4,7 +4,7 @@ import Foundation
 /// and runs `container build` there.
 public enum ImageFiles {
     /// Increase this number when a file below changes. The app then builds a new image.
-    public static let version = 18
+    public static let version = 19
     public static let imageTag = "code-grail:\(version)"
 
     public static let all: [String: String] = [
@@ -25,7 +25,7 @@ public enum ImageFiles {
 
     RUN apt-get update \
      && apt-get install -y --no-install-recommends \
-        git git-lfs fish ca-certificates curl iptables ipset dnsutils dnsmasq-base iproute2 jq procps less ripgrep util-linux \
+        git git-lfs fish ca-certificates curl iptables ipset dnsutils dnsmasq-base iproute2 jq procps less ripgrep util-linux vim wget \
      && rm -rf /var/lib/apt/lists/*
 
     # The node image has a user "node" with uid 1000. Replace it with "dev" that has the host uid.

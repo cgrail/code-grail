@@ -121,7 +121,7 @@ At the top of the window, switch between **Overview**, **VS Code**, **Terminal**
 VS Code and the terminal run in the container of the selected project or worktree.
 
 - The terminal is a Ghostty terminal. It uses your Ghostty settings from `~/.config/ghostty/config`, for example the font and the theme.
-- The terminal runs `fish` as the user `dev` in the folder of the worktree. `claude` and `git-lfs` are installed.
+- The terminal runs `fish` as the user `dev` in the folder of the worktree. `claude`, `git-lfs`, `vim`, `vi` and `wget` are installed.
 - The prompt shows only the name of the current folder, for example `project1-main> `.
 - The terminal stays open when you switch to VS Code or to another worktree.
 - If the shell ends, click **Start a New Shell**.

@@ -3,7 +3,7 @@ Todo
 - [x] move the history to overview. show like the last 3 network things and maybe even a complete list of requests and allow to go into a details view.
 - [ ] in the overview view allow reset to main/update to main if nothing is changed or rebase/merge
 - [x] in the overview tab add the open in vs code icon: https://code.visualstudio.com/brand#buttons-links
-- [ ] in the shell also add tools like vim/vi and wget which might be usefull
+- [x] in the shell also add tools like vim/vi and wget which might be usefull
 - [ ] get rid of multiple workspace and also + button
 - [ ] clone repo should move into the sidebar
 - [ ] move refresh into overview
