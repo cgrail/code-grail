@@ -11,6 +11,12 @@ extension AppModel {
         hasGitToken = GitTokenStore.load() != nil
     }
 
+    /// The saved token, else the token of the GitHub CLI sign-in for the git host.
+    func gitToken() async -> String? {
+        if let saved = GitTokenStore.load() { return saved }
+        return await gitHub.signInToken(host: settings.gitHost.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
     func removeGitToken() {
         GitTokenStore.delete()
         hasGitToken = GitTokenStore.load() != nil

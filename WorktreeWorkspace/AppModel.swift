@@ -236,7 +236,7 @@ final class AppModel {
             }
             let identity = await containers.gitIdentity()
             let spec = ContainerSpec(target: target, settings: settings, hostPort: port, token: editorToken,
-                                     gitIdentity: identity, gitToken: GitTokenStore.load(),
+                                     gitIdentity: identity, gitToken: await gitToken(),
                                      hostClaude: try EditorSupport.hostClaude(), proxyPort: Int(EditorProxy.standardPort))
             proxy.setRoute(spec.containerName, port: port)
             try await containers.start(spec, report: report)

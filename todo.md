@@ -5,7 +5,7 @@ Todo
 - [x] on startup or first start check if all prerequistes are there and show directly what needs to be downloaded. don't let users first clone something and then tell them they have to download something
 - [x] add ask claude a question which triggers claude cli and asks a question if for example something does not work
 - [ ] use claude cli for git commits
-- [ ] allow pushing to git from container
+- [x] allow pushing to git from container
 - [ ] add option to see network trace/http logs from container. what is he doing. which sites is the container contacting with what payload. maybe even show claude http requests to outside world. is that possible or ist that encrypted
 - [ ] improve startup/shutdown time
 - [ ] add git history as option/tab next to vscode/terminal

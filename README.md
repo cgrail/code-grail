@@ -158,13 +158,13 @@ Install the Claude Code extension one time from the Extensions view of any edito
 | --- | --- |
 | Files | The worktree, and the `.git` folder of its project. A main checkout mounts only its own folder. |
 | Claude Code setup | Read-only: `~/.claude/skills` and `~/.claude/plugins`. A copy of `~/.claude/settings.json`, with its `env` values. |
-| Network | With the firewall on, only the hosts in `allowed-hosts.txt`, the hosts from the settings and the git host when a git token is saved. |
+| Network | With the firewall on, only the hosts in `allowed-hosts.txt`, the hosts from the settings and the git host when the container has a git token. |
 | User | The editor and Claude Code run as the user `dev`, with no Linux capabilities. |
 | Root file system | Read-only when this setting is on. |
 | Resources | CPUs and memory from the settings. |
 | Editor port | Only on `127.0.0.1`. The app connects through port 47800, with a random token for each app start. |
 | Workspace trust | Off. The container is the sandbox, so the editor has no restricted mode. |
-| Git push | Over HTTPS to the git host from the settings, with the git token from the settings. The container has no SSH keys. |
+| Git push | Over HTTPS to the git host from the settings, with the git token from the settings or else the token of the GitHub CLI sign-in. The container has no SSH keys. |
 
 Shared between all containers: the VS Code server download, the extensions and the Claude Code settings, sign-in and history.
 They are in `~/Library/Application Support/WorktreeWorkspace/shared` on the Mac, so that several containers can use them at the same time.
@@ -176,7 +176,8 @@ For these commands, the app turns off git hooks, because a container can change 
 ## Push from the containers
 
 Agents and the editor push from the container over HTTPS.
-They use a git token that you save in the settings. The app keeps the token in the Keychain.
+If you signed in with the GitHub CLI (`gh auth login`), push works with no more setup: the container gets the token of that sign-in for the git host.
+To limit what the container can do, save your own git token in the settings. The app then uses it in place of the sign-in. The app keeps the token in the Keychain.
 
 1. Create a token on your git host. On GitHub, create a fine-grained personal access token.
 2. Give the token access only to the repositories that you work on, with the permission **Contents: Read and write**.
@@ -187,7 +188,7 @@ They use a git token that you save in the settings. The app keeps the token in t
 The container changes SSH remote addresses such as `git@github.com:me/project.git` to HTTPS.
 The firewall allows the git host when a token is saved.
 
-**Warning:** The agent can read the token.
+**Warning:** The agent can read the token. The token of the GitHub CLI sign-in can usually write to all your repositories.
 It can push to all branches of all repositories that the token can write to.
 Protect important branches on the git host, for example `main`.
 

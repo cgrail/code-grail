@@ -69,7 +69,7 @@ struct SettingsView: View {
             } header: {
                 Text("Git Push from Containers")
             } footer: {
-                Text("Agents and the editor push over HTTPS with this token. The agent can read the token. Use a token that can only write to the repositories that you work on. Changes apply when an editor starts again.")
+                Text("Agents and the editor push over HTTPS with this token. If no token is saved, they use the token of the GitHub CLI sign-in, which can write to all your repositories. The agent can read the token. Save a token that can only write to the repositories that you work on. Changes apply when an editor starts again.")
             }
 
             Section {
