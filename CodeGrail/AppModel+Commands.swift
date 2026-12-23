@@ -18,7 +18,12 @@ extension AppModel {
 
     /// The command buttons of the selected folder, the most used first. ⌥⌘1 to ⌥⌘5 run them.
     var selectedCommands: [FolderCommand] {
-        selectedTarget.map { topCommands(path: $0.path).map(FolderCommand.init(line:)) } ?? []
+        selectedTarget.map { target in topCommands(path: target.path).map { command(line: $0, path: target.path) } } ?? []
+    }
+
+    /// The command of a line of `topCommands`, with its label from the project files.
+    func command(line: String, path: String) -> FolderCommand {
+        ProjectActions.command(line: line, groups: projectActions[path] ?? [])
     }
 
     /// Runs `command` of the selected folder, like a click on its button.

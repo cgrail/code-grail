@@ -32,6 +32,7 @@ The git history, the changed files and the button of the main branch show the st
   - Python: the install into `.venv`, or with uv or Poetry, the start of `main.py`, `app.py` or `manage.py`, and the tests.
   - Maven and Gradle: install or build, run and test, with `mvnw` or `gradlew` if the project has it. The containers have no uv, Poetry or Bun of their own. **Tools** reads only the files at the root of the folder, so for a Maven, Gradle or Make project in a subfolder, select its tools there.
   - `Makefile`: `make`, then `make run`, `make start`, `make dev` and `make test` if the file has these targets, then the other targets. If the project has a `Kconfig` file but no `.config` yet, like the Linux kernel, `make defconfig` shows in place of `make`: it makes `.config` with the standard options. The app does not run `make` to find them, so targets from variables, patterns and included files do not show. Files that the makefile builds show only if `.PHONY` names them.
+    To give a button a readable name, write it after `##` in the line of the target, like `test: ## Run the tests`. The button then shows **Run the tests**, and its tooltip shows `make test`. If a project describes targets like this, only these are buttons, and **More** has all commands.
   - Xcode: build and test of the shared schemes, for a folder in a VM or on the Mac.
 
   Commands that need an install or a build show only after it, also the ones that you ran before. The app looks for the result in the folder after each command in the terminal, and every 10 seconds:

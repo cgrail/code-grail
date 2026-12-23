@@ -10,14 +10,14 @@ struct ProjectActionButtons: View {
     var body: some View {
         ForEach(model.projectActionLayout(for: target).buttons, id: \.line) { command in
             Button { model.typeCommand(command.line(root: target.path), for: target) } label: {
-                Text(command.title).font(.callout.monospaced()).lineLimit(1)
+                CommandTitle(command: command)
             }
             .help("Run “\(command.title)” in the terminal. In a shell on the Mac, the button only types it: press Return to run it.")
         }
     }
 }
 
-/// All commands of the project files, when they are too many for buttons. The main commands of each tool are on top,
+/// All commands of the project files, when the buttons do not show all. The main commands of each tool are on top,
 /// and the others are in a submenu.
 struct ProjectActionMenu: View {
     @Environment(AppModel.self) private var model
@@ -41,7 +41,8 @@ struct ProjectActionMenu: View {
 
     private func items(_ commands: [FolderCommand]) -> some View {
         ForEach(commands, id: \.line) { command in
-            Button(command.title) { model.typeCommand(command.line(root: target.path), for: target) }
+            Button(command.buttonTitle) { model.typeCommand(command.line(root: target.path), for: target) }
+                .help(command.title)
         }
     }
 }

@@ -40,7 +40,7 @@ struct CodeGrailApp: App {
                 let commands = model.selectedCommands
                 if !commands.isEmpty { Divider() }
                 ForEach(Array(commands.enumerated()), id: \.offset) { index, command in
-                    Button("Run \(command.title)") { model.runSelectedCommand(command) }
+                    Button(command.label == nil ? "Run \(command.title)" : command.buttonTitle) { model.runSelectedCommand(command) }
                         .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: [.command, .option])
                 }
             }

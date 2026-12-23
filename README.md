@@ -42,6 +42,13 @@ To build and run the app:
 2. Open `CodeGrail.xcodeproj` in Xcode.
 3. Select the scheme `CodeGrail` and run it.
 
+Or use `make`. **Commands** in Code Grail shows these as buttons:
+
+- `make test` runs the tests with coverage.
+- `make run` builds the app and starts it. An app that runs already stays open. Both use the same data, so quit the other one first if it has open editors.
+- `make install` builds the app, quits Code Grail, replaces `/Applications/CodeGrail.app` and starts it. This ends the open terminals and stops the containers.
+- `make dmg` builds the dmg of a release.
+
 The logic is in the Swift package `WorkspaceCore`. The app target only connects it to the views.
 
 Run the tests with coverage:

@@ -120,6 +120,24 @@ final class ProjectActionsTests: XCTestCase {
         XCTAssertEqual(make.others, ["make all", "make app", "make docs/html", "make clean"])
     }
 
+    func testOnlyTheDescribedTargetsAreButtons() throws {
+        try write(["ui/Makefile": """
+            all: run
+            run: all ## Build the app and start it
+            lint: ##
+            install:## Replace the app: now
+            """, "package.json": #"{"scripts":{"start":"x"}}"#])
+        let groups = groups()
+        let layout = ProjectActions.layout(groups, used: [])
+        XCTAssertEqual(layout.buttons.map(\.buttonTitle), ["ui: Build the app and start it", "ui: Replace the app: now"])
+        XCTAssertEqual(layout.buttons.map(\.title), ["ui: make run", "ui: make install"])
+        XCTAssertEqual(layout.menu, groups, "the menu has the other commands")
+        let line = "cd ui && make run"
+        XCTAssertEqual(ProjectActions.layout(groups, used: [line]).buttons.map(\.command), ["make install"])
+        XCTAssertEqual(ProjectActions.command(line: line, groups: groups).label, "Build the app and start it")
+        XCTAssertEqual(ProjectActions.command(line: "make x", groups: groups).buttonTitle, "make x")
+    }
+
     func testAProjectWithKconfigNeedsItsConfigurationFirst() throws {
         try write(["Makefile": "all:\n", "Kconfig": ""])
         XCTAssertEqual(try onlyGroup().main, ["make defconfig"])

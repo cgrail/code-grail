@@ -14,11 +14,11 @@ struct CommandButtons: View {
         // The shortcuts run the commands of the selected folder, so they do not work in the terminal of the workspace.
         let hasShortcuts = model.selectedTarget?.path == target.path
         ForEach(Array(lines.enumerated()), id: \.element) { index, line in
-            let command = FolderCommand(line: line)
+            let command = model.command(line: line, path: target.path)
             let count = model.commands.count(of: line, path: target.path)
             Button { model.typeCommand(command.line(root: target.path), for: target) } label: {
                 HStack(spacing: 6) {
-                    Text(command.title).font(.callout.monospaced()).lineLimit(1)
+                    CommandTitle(command: command)
                     Text("×\(count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     if hasShortcuts { Text("⌥⌘\(index + 1)").font(.callout).foregroundStyle(.secondary) }
                 }
@@ -27,6 +27,17 @@ struct CommandButtons: View {
                    : "Run “\(command.command)” in the subfolder \(command.folder) in the terminal.")
                   + " It ran \(count) \(count == 1 ? "time" : "times"). In a shell on the Mac, the button only types it: press Return to run it.")
         }
+    }
+}
+
+/// What the command does, or else the command itself in the font of the terminal.
+struct CommandTitle: View {
+    let command: FolderCommand
+
+    var body: some View {
+        Text(command.buttonTitle)
+            .font(command.label == nil ? .callout.monospaced() : .callout)
+            .lineLimit(1)
     }
 }
 

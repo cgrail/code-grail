@@ -68,10 +68,13 @@ public struct FolderCommand: Equatable, Sendable {
     /// The subfolder, relative to the root of the folder, or empty for the root.
     public let folder: String
     public let command: String
+    /// What the command does, like `Run the tests`, if the project file says it.
+    public let label: String?
 
-    public init(folder: String, command: String) {
+    public init(folder: String, command: String, label: String? = nil) {
         self.folder = folder
         self.command = command
+        self.label = label
     }
 
     /// Reads a saved line. A line that does not start with `cd <folder> && ` is a command of the root.
@@ -87,8 +90,11 @@ public struct FolderCommand: Equatable, Sendable {
     /// The line that `FolderCommands` saves.
     public var line: String { folder.isEmpty ? command : "cd " + TerminalCommand.quoted(folder) + " && " + command }
 
-    /// The title of the button, like `ui: npm start`.
+    /// The command with its subfolder, like `ui: npm start`.
     public var title: String { folder.isEmpty ? command : folder + ": " + command }
+
+    /// The title of the button: the label, like `ui: Run the tests`, or else the command.
+    public var buttonTitle: String { label.map { folder.isEmpty ? $0 : folder + ": " + $0 } ?? title }
 
     /// The line that a button types into a shell of the folder in `root`. The shell can be in another subfolder,
     /// so it goes to the subfolder by its full path. It works in fish, zsh and bash.

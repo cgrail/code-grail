@@ -12,11 +12,11 @@ public struct ProjectActionGroup: Equatable, Identifiable, Sendable {
     /// The commands that do not work before the install or the build. `main` and `others` do not have them.
     public let waiting: [FolderCommand]
 
-    init(tool: String, folder: String, main: [String], others: [String], waiting: [String] = []) {
+    init(tool: String, folder: String, main: [String], others: [String], waiting: [String] = [], labels: [String: String] = [:]) {
         self.tool = tool
         self.folder = folder
-        self.main = main.map { FolderCommand(folder: folder, command: $0) }
-        self.others = others.map { FolderCommand(folder: folder, command: $0) }
+        self.main = main.map { FolderCommand(folder: folder, command: $0, label: labels[$0]) }
+        self.others = others.map { FolderCommand(folder: folder, command: $0, label: labels[$0]) }
         self.waiting = waiting.map { FolderCommand(folder: folder, command: $0) }
     }
 
@@ -60,12 +60,19 @@ public enum ProjectActions {
     }
 
     /// The commands for the buttons, and the groups for the menu, which is empty when the buttons show all.
+    /// If the project describes some of its commands, only these are buttons, because the project chose them.
     /// The buttons leave out the commands in `used`, because they have a button already.
     public static func layout(_ groups: [ProjectActionGroup], used: [String]) -> (buttons: [FolderCommand], menu: [ProjectActionGroup]) {
         let all = groups.flatMap { $0.main + $0.others }
-        let fits = all.count <= maxButtons
-        let buttons = (fits ? all : Array(groups.flatMap(\.main).prefix(maxButtons))).filter { !used.contains($0.line) }
-        return (buttons, fits ? [] : groups)
+        let labeled = all.filter { $0.label != nil }
+        let wanted = labeled.isEmpty ? all : labeled
+        let shown = wanted.count <= maxButtons ? wanted : Array((labeled.isEmpty ? groups.flatMap(\.main) : labeled).prefix(maxButtons))
+        return (shown.filter { !used.contains($0.line) }, wanted.count == all.count && all.count <= maxButtons ? [] : groups)
+    }
+
+    /// The command of a line that `FolderCommands` saved, with its label from `groups`.
+    public static func command(line: String, groups: [ProjectActionGroup]) -> FolderCommand {
+        groups.lazy.flatMap { $0.main + $0.others }.first { $0.line == line } ?? FolderCommand(line: line)
     }
 
     private static func groups(in root: String, folder: String, macOS: Bool, missingTools: Set<String>) -> [ProjectActionGroup] {
@@ -76,7 +83,7 @@ public enum ProjectActions {
         let sharesPackages = !folder.isEmpty && ProjectFile.object(ProjectFile.read(root + "/package.json"))?["workspaces"] != nil
             && hasPackages(Set((try? FileManager.default.contentsOfDirectory(atPath: root)) ?? []))
         let found = [node(names, read, missingTools, sharesPackages: sharesPackages), python(names, read), maven(names, read), gradle(names, read), make(names, read), macOS ? xcode(names, path) : nil]
-        return found.compactMap { $0 }.map { ProjectActionGroup(tool: $0.tool, folder: folder, main: $0.main, others: $0.others, waiting: $0.waiting) }
+        return found.compactMap { $0 }.map { ProjectActionGroup(tool: $0.tool, folder: folder, main: $0.main, others: $0.others, waiting: $0.waiting, labels: $0.labels) }
     }
 
     private struct Commands {
@@ -84,6 +91,7 @@ public enum ProjectActions {
         var main: [String]
         var others: [String]
         var waiting: [String] = []
+        var labels: [String: String] = [:]
     }
 
     /// `true` after an install of npm, pnpm, Yarn or Bun. Yarn can write `.pnp.cjs` in place of `node_modules`.
@@ -166,13 +174,14 @@ public enum ProjectActions {
     /// The targets of the makefile that `make` reads. One without targets is a part of another makefile, like in the Linux kernel.
     private static func make(_ names: Set<String>, _ read: (String) -> String?) -> Commands? {
         guard let file = ["GNUmakefile", "makefile", "Makefile"].first(where: names.contains), let text = read(file) else { return nil }
-        let targets = MakeTargets.names(in: text)
+        let (targets, labels) = MakeTargets.read(text)
         guard !targets.isEmpty else { return nil }
         let main = ["run", "start", "dev", "test"].filter(targets.contains)
         let run = { (target: String) in "make " + TerminalCommand.quoted(target) }
         // A project like the Linux kernel stops without `.config`. `defconfig` makes it with the standard options.
         let first = names.contains("Kconfig") && !names.contains(".config") ? "make defconfig" : "make"
-        return Commands(tool: "Make", main: [first] + main.map(run), others: targets.filter { !main.contains($0) }.map(run))
+        return Commands(tool: "Make", main: [first] + main.map(run), others: targets.filter { !main.contains($0) }.map(run),
+                        labels: Dictionary(uniqueKeysWithValues: labels.map { (run($0.key), $0.value) }))
     }
 
     /// The file at the root of the folder in `path` that Xcode opens: a workspace, a project or a Swift package.

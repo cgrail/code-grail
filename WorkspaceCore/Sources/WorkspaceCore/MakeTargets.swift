@@ -6,9 +6,11 @@ enum MakeTargets {
 
     /// The targets in the order of the file. A name with a point or a slash is most likely a file that the makefile
     /// builds, so it counts only when `.PHONY` has it. Names from variables and patterns are left out.
-    static func names(in text: String) -> [String] {
+    /// `labels` has the text after `##` in the line of a target, like `test: ## Run the tests`, a common convention.
+    static func read(_ text: String) -> (names: [String], labels: [String: String]) {
         var phony: Set<String> = []
         var targets: [String] = []
+        var labels: [String: String] = [:]
         let lines = text.replacing("\\\r\n", with: " ").replacing("\\\n", with: " ").split(whereSeparator: \.isNewline)
         for line in lines {
             guard let colon = line.firstIndex(of: ":") else { continue }
@@ -20,9 +22,12 @@ enum MakeTargets {
                 phony.formUnion(rest.split(whereSeparator: \.isWhitespace).map(String.init))
             } else if line.first?.isWhitespace == false, names.allSatisfy(isName) {
                 targets += names.filter { !targets.contains($0) }
+                guard let mark = rest.firstRange(of: "##") else { continue }
+                let label = rest[mark.upperBound...].trimmingCharacters(in: .whitespaces)
+                if !label.isEmpty { for name in names where labels[name] == nil { labels[name] = label } }
             }
         }
-        return targets.filter { phony.contains($0) || !$0.contains(where: { "./".contains($0) }) }
+        return (targets.filter { phony.contains($0) || !$0.contains(where: { "./".contains($0) }) }, labels)
     }
 
     /// `_name` and `.NAME` are internal targets. `-name` would be an option.
