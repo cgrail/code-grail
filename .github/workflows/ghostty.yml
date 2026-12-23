@@ -1,0 +1,28 @@
+name: GhosttyKit
+
+# Builds the terminal library one time for each version of scripts/build-ghostty.sh and publishes it as a release.
+on:
+  push:
+    branches: [main]
+    paths: [scripts/build-ghostty.sh, scripts/get-ghostty.sh, .github/workflows/ghostty.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/get-ghostty.sh
+      - name: Publish the library if it has no release
+        run: |
+          tag="$(scripts/get-ghostty.sh tag)"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          ditto -c -k --keepParent Vendor/GhosttyKit/GhosttyKit.xcframework GhosttyKit.xcframework.zip
+          gh release create "$tag" GhosttyKit.xcframework.zip --target "$GITHUB_SHA" --prerelease \
+            --title "$tag" --notes "The terminal library for the build of the app. This is not a version of Code Grail."

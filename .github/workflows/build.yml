@@ -3,6 +3,16 @@ name: Build
 on:
   push:
     branches: [main]
+    paths:
+      - CodeGrail/**
+      - CodeGrail.xcodeproj/**
+      - CodeGrail-Info.plist
+      - WorkspaceCore/Package.swift
+      - WorkspaceCore/Sources/**
+      - Vendor/**
+      - scripts/*-ghostty.sh
+      - .github/workflows/build.yml
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,23 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Test WorkspaceCore
-        run: swift test
-        working-directory: WorkspaceCore
-
-      - name: Get GhosttyKit from the cache
-        id: ghostty
-        uses: actions/cache@v6
-        with:
-          path: Vendor/GhosttyKit/GhosttyKit.xcframework
-          key: ghostty-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-ghostty.sh') }}
-
-      - name: Build GhosttyKit
-        if: steps.ghostty.outputs.cache-hit != 'true'
-        run: |
-          brew install zig
-          xcodebuild -downloadComponent MetalToolchain
-          scripts/build-ghostty.sh
+      - name: Get GhosttyKit
+        run: scripts/get-ghostty.sh
 
       # The runner has no certificate, so the build does not sign the app.
       - name: Build the app

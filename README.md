@@ -33,12 +33,12 @@ Read the [documentation](docs/content/start.md): how to start, all features, the
 
 You need these items only to build the app. The App Store version does not need them.
 
-- Xcode 16 or later, with the Metal Toolchain: `xcodebuild -downloadComponent MetalToolchain`.
-- Zig 0.17, to build the terminal library: `brew install zig`.
+- Xcode 16 or later.
+- Only to build the terminal library from source: Zig 0.17 and the Metal Toolchain. `scripts/get-ghostty.sh` installs them if they are missing.
 
 To build and run the app:
 
-1. Run `scripts/build-ghostty.sh` one time. It builds libghostty, the terminal of Ghostty, to `Vendor/GhosttyKit`. The first build takes some minutes.
+1. Run `scripts/get-ghostty.sh` one time. It downloads libghostty, the terminal of Ghostty, to `Vendor/GhosttyKit`. If there is no download for your version of `scripts/build-ghostty.sh`, it builds the library from source. This takes some minutes.
 2. Open `CodeGrail.xcodeproj` in Xcode.
 3. Select the scheme `CodeGrail` and run it.
 
@@ -51,9 +51,14 @@ cd WorkspaceCore
 swift test --enable-code-coverage
 ```
 
-After each push to `main`, GitHub runs the tests and builds the app without a signature (`.github/workflows/build.yml`). It keeps the terminal library in a cache until `scripts/build-ghostty.sh` changes.
+After a push to `main`, GitHub runs only the workflows whose files changed:
 
-Xcode Cloud builds the terminal library in each build, with `ci_scripts/ci_post_clone.sh`.
+- `test.yml` runs the tests when `WorkspaceCore` changes.
+- `build.yml` builds the app without a signature when the app, the sources of `WorkspaceCore` or the terminal library change.
+- `ghostty.yml` builds the terminal library when `scripts/build-ghostty.sh` changes, and publishes it as a GitHub release.
+- `docs.yml` publishes the documentation when `docs` or `README.md` changes.
+
+Xcode Cloud gets the terminal library with `scripts/get-ghostty.sh` too, in `ci_scripts/ci_post_clone.sh`.
 
 Up to version 0.3, the app was named Worktree Workspace.
 The first start of Code Grail moves its data: `~/Library/Application Support/WorktreeWorkspace` to `CodeGrail`, and the web view storage with the VS Code settings.
