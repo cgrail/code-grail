@@ -10,7 +10,8 @@ export default {
   title: 'Code Grail',
   tagline: 'Each project and each worktree gets its own VS Code in its own Linux container',
   url: 'https://grails.de',
-  baseUrl: '/code/',
+  // GitHub Pages serves the repository at its name.
+  baseUrl: '/code-grail/',
   trailingSlash: true,
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',

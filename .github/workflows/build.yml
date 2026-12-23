@@ -8,19 +8,6 @@ permissions:
   contents: read
 
 jobs:
-  docs:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: docs
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm run build
-
   build:
     # The app needs the macOS 27 SDK. The image of macos-latest does not have it.
     runs-on: xcode-27

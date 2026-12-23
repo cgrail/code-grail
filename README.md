@@ -74,4 +74,4 @@ npm ci
 npm start
 ```
 
-`npm run build` writes the site to `docs/build` and fails on a broken link. The site is made for the address <https://grails.de/code/>.
+`npm run build` writes the site to `docs/build` and fails on a broken link. After each push to `main` that changes it, GitHub publishes the site at <https://grails.de/code-grail/> (`.github/workflows/docs.yml`).
