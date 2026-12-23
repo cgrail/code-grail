@@ -32,6 +32,8 @@ public struct WorkspaceDiskUsage: Codable, Equatable, Sendable {
     public var imageBytes: Int64?
     /// The container images that no folder uses, or `nil` without the `container` tool. `DiskUsage` does not read it.
     public var unusedImages: UnusedImages?
+    /// Bytes of the builder of the `container` tool with its cache, or `nil` without a builder. `usage(of:)` does not read it.
+    public var buildCacheBytes: Int64?
 
     public init(projects: [String: ProjectDiskUsage], unusedVolumes: [String: Int64]) {
         self.projects = projects
@@ -76,6 +78,24 @@ public struct DiskUsage: Sendable {
         let system = root.appendingPathComponent("containers/\(ContainerSpec.containerName(for: target))/rootfs.ext4").path
         let sizes = await bytes(of: [system, volume])
         return sizes[system].map { $0 + (sizes[volume] ?? 0) }
+    }
+
+    /// The bytes of the container `buildkit`, which builds the images and keeps the cache of all builds. `nil` when it does not exist.
+    public func buildCacheBytes() async -> Int64? {
+        struct Status: Decodable {
+            struct Paths: Decodable { let appRoot: String }
+            let paths: Paths
+        }
+        guard let result = try? await runner.run(ContainerManager.tool, ["system", "status", "--format", "json"]), result.succeeded,
+              let status = try? JSONDecoder().decode(Status.self, from: Data(result.output.utf8)) else { return nil }
+        let builder = URL(fileURLWithPath: status.paths.appRoot).appendingPathComponent("containers/buildkit").path
+        return await bytes(of: [builder])[builder]
+    }
+
+    /// Deletes the builder with its cache. The next build makes a new one.
+    public func deleteBuildCache() async throws {
+        // The builder runs on after a build, so a delete always needs `--force`.
+        try await runner.runChecked(ContainerManager.tool, ["builder", "delete", "--force"])
     }
 
     /// Deletes the data volumes with these names. The container of a volume must not run.

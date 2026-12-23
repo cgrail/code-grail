@@ -74,6 +74,23 @@ final class DiskUsageTests: XCTestCase {
         XCTAssertEqual(runner.calls, [["git"] + HostGit.arguments(in: project.path, ["gc", "--quiet"])])
     }
 
+    func testMeasuresAndDeletesTheBuildCache() async throws {
+        let runner = FakeRunner()
+        let builder = "/App Support/containers/buildkit"
+        runner.on(["container", "system", "status"], output: #"{"paths":{"appRoot":"/App Support/"},"status":"running"}"#)
+        runner.on(["du", "-sk", builder], output: "9\t\(builder)\n")
+
+        let size = await DiskUsage(runner: runner).buildCacheBytes()
+        XCTAssertEqual(size, 9 * 1024)
+        try await DiskUsage(runner: runner).deleteBuildCache()
+        XCTAssertEqual(runner.calls.last, ["container", "builder", "delete", "--force"])
+
+        let stopped = FakeRunner()
+        stopped.on(["container"], status: 1)
+        let unknown = await DiskUsage(runner: stopped).buildCacheBytes()
+        XCTAssertNil(unknown)
+    }
+
     func testDeletesTheVolumes() async throws {
         let runner = FakeRunner()
         let usage = DiskUsage(runner: runner)

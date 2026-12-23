@@ -136,9 +136,9 @@ struct HomeView: View {
     private func projectCard(_ project: Project, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(project.name, systemImage: "folder") {
-                Button("Open") { model.selectedPath = WorkspaceSnapshot.selection(ofProject: project.path) }
+                Button("Open") { model.selectedPath = project.selection }
                     .buttonStyle(.link)
-                    .help("Show the page of the project")
+                    .help("Show the project")
             }
             let projectCommits = model.home.commits[project.path] ?? []
             if projectCommits.isEmpty {

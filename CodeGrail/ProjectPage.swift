@@ -2,26 +2,15 @@ import AppKit
 import SwiftUI
 import WorkspaceCore
 
-/// The page of a git project: its worktrees, the open pull requests without a worktree, and the history
+/// The page of a git project with worktrees: its worktrees, the open pull requests without a worktree, and the history
 /// of the main checkout. It starts no container.
 struct ProjectPage: View {
     @Environment(\.theme) private var theme
     @Environment(AppModel.self) private var model
     let project: Project
     @State private var historyMessage: String?
-    /// What the project is about, for a project of someone else.
-    @State private var summary: String?
-    @State private var shownPullRequests = 3
-    @State private var checkingOut: PullRequest.ID?
-    @State private var pullRequestMessage: String?
 
     private var content: OverviewContent { model.overviews[project.path] }
-    private var pullRequests: [PullRequest] {
-        Array(HomeFeed.notCheckedOut(content.pullRequests, branches: branches).prefix(shownPullRequests))
-    }
-    /// At most one pull request per worktree drops out, so asking for that many more fills the list.
-    private var pullRequestLimit: Int { shownPullRequests + branches.count }
-    private var branches: [String?] { ([project.mainCheckout] + project.worktrees).map(\.branch) }
 
     var body: some View {
         CardPage {
@@ -32,10 +21,7 @@ struct ProjectPage: View {
                         Text(project.name).font(.largeTitle.weight(.bold)).lineLimit(1)
                         FolderLine(path: project.path)
                         if let remote = project.remote { RemoteLine(remote: remote) }
-                        if let summary, model.context(of: project) != nil {
-                            Text(summary).lineLimit(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-                                .help("From the README file of the project")
-                        }
+                        if model.context(of: project) != nil { ProjectSummary(project: project) }
                     }
                 }
                 HStack(spacing: 12) {
@@ -49,10 +35,7 @@ struct ProjectPage: View {
             .padding(.horizontal, 4)
             .padding(.bottom, 8)
             worktreesCard
-            BranchesCard(project: project)
-            if !pullRequests.isEmpty {
-                pullRequestCard
-            }
+            ProjectGitCards(project: project)
             // Git of the project page, not of the main checkout: a selection of the main checkout starts its container.
             HistoryCard(branch: project.mainCheckout.branch, commits: content.commits, message: historyMessage, open: { hash in
                 model.terminals.showProjectGit(path: project.path, commit: hash)
@@ -63,8 +46,6 @@ struct ProjectPage: View {
             DiskSpaceCard(projects: [project])
         }
         .readsHistory(of: project.path, runner: model.runner, into: model.overviewCommits(project.path), message: $historyMessage)
-        .task(id: project.path) { summary = ProjectReadme.summary(in: project.path) }
-        .task(id: "\(project.path) \(shownPullRequests) \(branches)") { await loadPullRequests() }
     }
 
     /// The **Sandbox** card in the overview of a folder has the network and the other settings, and the **Container** card the memory.
@@ -104,59 +85,5 @@ struct ProjectPage: View {
             }
         }
         .card()
-    }
-
-    private var pullRequestCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            CardHeader("Pull Requests", systemImage: "arrow.triangle.pull") {
-                if content.pullRequests.count >= pullRequestLimit {
-                    Button("Load More") { shownPullRequests += 10 }.buttonStyle(.link)
-                }
-            }
-            ForEach(Array(pullRequests.enumerated()), id: \.element.id) { index, pullRequest in
-                if index > 0 { Divider() }
-                HStack(spacing: 12) {
-                    IconBadge(systemImage: "arrow.triangle.pull", color: theme.success)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Button("#\(pullRequest.number) \(pullRequest.title)") { NSWorkspace.shared.open(pullRequest.url) }
-                            .buttonStyle(.link)
-                            .lineLimit(1)
-                        Text(pullRequest.author.login + " · " + pullRequest.headRefName).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Text(Age.text(of: pullRequest.createdAt)).font(.caption).foregroundStyle(.secondary)
-                    if checkingOut == pullRequest.id {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Button("Check Out") { checkOut(pullRequest) }
-                            .disabled(checkingOut != nil)
-                            .help("Fetch the pull request to the branch \(GitSync.pullRequestBranch(pullRequest.number)) and open it in a new worktree")
-                    }
-                }
-            }
-            if let pullRequestMessage {
-                Text(pullRequestMessage).foregroundStyle(theme.danger).textSelection(.enabled)
-            }
-        }
-        .card()
-    }
-
-    /// When GitHub does not answer, for example offline, the last pull requests stay.
-    private func loadPullRequests() async {
-        guard let all = await HomeFeed(runner: model.runner).openPullRequests(of: project.path, limit: pullRequestLimit) else { return }
-        model.updateOverview(project.path) { $0.pullRequests = all }
-    }
-
-    private func checkOut(_ pullRequest: PullRequest) {
-        checkingOut = pullRequest.id
-        pullRequestMessage = nil
-        Task {
-            do {
-                try await model.createPullRequestWorktree(project: project, number: pullRequest.number)
-            } catch {
-                pullRequestMessage = error.localizedDescription
-            }
-            checkingOut = nil
-        }
     }
 }

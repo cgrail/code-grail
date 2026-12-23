@@ -4,7 +4,7 @@ import WorkspaceCore
 /// The disk space of projects: their folders and the data of their containers.
 /// A click on a project shows **Folder Sizes** of its main checkout. **Clean Up…** deletes the data of the containers that do not run, and runs `git gc` in the project.
 /// With `showsUnused`, a last row shows the data of folders that are gone, for example of removed worktrees,
-/// and rows show the container images that no folder uses and the macOS images that Tart downloaded for the VMs.
+/// and rows show the container images that no folder uses, the build cache and the macOS images that Tart downloaded for the VMs.
 struct DiskSpaceCard: View {
     @Environment(AppModel.self) private var model
     let projects: [Project]
@@ -15,6 +15,7 @@ struct DiskSpaceCard: View {
     @State private var isLoading = false
     @State private var asksToDeleteImages = false
     @State private var asksToDeleteContainerImages = false
+    @State private var asksToDeleteBuildCache = false
     @State private var reloads = 0
     /// The clean up that the confirmation dialog asks for.
     @State private var request: CleanUp?
@@ -56,6 +57,10 @@ struct DiskSpaceCard: View {
                         imagesRow("Container images without a folder (\(images.tags.count))", bytes: images.bytes, asks: $asksToDeleteContainerImages,
                                   help: "Delete the container images that no folder uses, like the ones of older versions of the app. Images share data, so this can free less.")
                     }
+                    if showsUnused, let cacheBytes = usage.buildCacheBytes {
+                        imagesRow("Container build cache", bytes: cacheBytes, asks: $asksToDeleteBuildCache,
+                                  help: "Delete the builder of the container tool with its cache. The next build of an image makes a new one.")
+                    }
                     if showsUnused, let imageBytes = usage.imageBytes, imageBytes > 0 {
                         // All VMs share one download of each image, so the images count once here.
                         imagesRow("macOS images", bytes: imageBytes, asks: $asksToDeleteImages,
@@ -74,6 +79,7 @@ struct DiskSpaceCard: View {
             var measured = await DiskUsage(runner: model.runner).usage(of: projects)
             if showsUnused {
                 measured.imageBytes = await model.vms.imageCacheBytes()
+                measured.buildCacheBytes = await DiskUsage(runner: model.runner).buildCacheBytes()
                 measured.unusedImages = try? await model.containers.unusedImages(used: model.usedImages)
             }
             guard !Task.isCancelled else { return }
@@ -96,6 +102,11 @@ struct DiskSpaceCard: View {
             }
         } message: {
             Text("Your folders and the data of the containers stay. If a folder needs one of the images again, its next start builds it, which takes some minutes.")
+        }
+        .confirmationDialog("Delete the container build cache?", isPresented: $asksToDeleteBuildCache) {
+            Button("Delete Build Cache", role: .destructive) { deleteImages { try await DiskUsage(runner: model.runner).deleteBuildCache() } }
+        } message: {
+            Text("Your folders, containers and images stay. The cache is for all container builds on this Mac, also outside the app. A build that runs now fails. The next build takes longer.")
         }
         .confirmationDialog(request.map(title) ?? "", isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } })) {
             if let request {

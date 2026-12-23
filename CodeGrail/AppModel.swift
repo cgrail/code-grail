@@ -178,6 +178,8 @@ final class AppModel {
         let projects = ProjectClone.complete(settings.ordered(snapshot?.projects ?? []), clones: clones)
         snapshot?.projects = projects
         snapshot?.groups = settings.groups.map { $0.target(projects: projects) }
+        // The last worktree is gone, so the page of the project has no row in the sidebar anymore.
+        if let folder = selectedProject?.onlyFolder { selectedPath = folder.path }
     }
 
     // MARK: Editors

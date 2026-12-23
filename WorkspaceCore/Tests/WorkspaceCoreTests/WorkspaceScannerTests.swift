@@ -104,6 +104,15 @@ final class WorkspaceScannerTests: XCTestCase {
         XCTAssertNil(snapshot.project(forSelection: project.path))
     }
 
+    func testAProjectWithOnlyOneFolderSelectsTheFolder() {
+        let single = Sample.project("project1")
+        XCTAssertEqual(single.onlyFolder, single.mainCheckout)
+        XCTAssertEqual(single.selection, single.mainCheckout.path)
+        let project = Sample.project("project1", worktrees: [Sample.worktree("project1-a", project: "project1")])
+        XCTAssertNil(project.onlyFolder)
+        XCTAssertEqual(project.selection, WorkspaceSnapshot.selection(ofProject: project.path))
+    }
+
     func testWindowTitleShowsTheProjectAndTheBranch() {
         let worktree = Sample.worktree("project1-feature1", project: "project1", branch: "feature1")
         let project = Sample.project("project1", worktrees: [worktree])

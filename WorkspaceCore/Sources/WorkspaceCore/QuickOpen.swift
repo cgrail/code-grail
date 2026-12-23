@@ -45,10 +45,10 @@ public enum QuickOpen {
         }
     }
 
-    /// The projects and their folders.
+    /// The projects and their folders. A project with only one folder shows once.
     public static func items(of snapshot: WorkspaceSnapshot) -> [QuickOpenItem] {
         snapshot.projects.flatMap { project in
-            [QuickOpenItem(kind: .project, title: project.name, detail: "Project", selection: WorkspaceSnapshot.selection(ofProject: project.path), file: nil)]
+            (project.onlyFolder == nil ? [QuickOpenItem(kind: .project, title: project.name, detail: "Project", selection: project.selection, file: nil)] : [])
                 + ([project.mainCheckout] + project.worktrees).map { QuickOpenItem(kind: .folder, title: $0.name, detail: $0.branch ?? project.name, selection: $0.path, file: nil) }
         }
     }

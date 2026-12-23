@@ -4,7 +4,7 @@ import WorkspaceCore
 
 /// The state of one worktree at a glance. The header has the branch, and a row with **Fetch**, **Push**, and the main branch card. **Update Automatically** is at the top right.
 /// Below it, cards show the git history and the changed files, and then the container and the network.
-/// A folder without a container has no network card.
+/// A folder without a container has no network card. The only folder of a project also has the branches and the pull requests.
 struct OverviewView: View {
     @Environment(\.theme) private var theme
     @Environment(AppModel.self) private var model
@@ -16,6 +16,9 @@ struct OverviewView: View {
     @State private var isSyncing = false
 
     private var content: OverviewContent { model.overviews[target.path] }
+    private var project: Project? { model.snapshot?.projects.first { $0.path == target.projectPath } }
+    /// The project when `target` is its only folder. The sidebar then has no page of the project, so its cards show here.
+    private var mergedProject: Project? { project?.onlyFolder == nil ? nil : project }
 
     var body: some View {
         CardPage {
@@ -38,7 +41,7 @@ struct OverviewView: View {
                 GridRow {
                     SandboxCard(projectPath: target.projectPath, intro: "Where VS Code, the terminal and the agents of this folder run. The other folders stay.",
                                 selected: model.settings.runtime(target),
-                                projectRuntime: model.settings.runtime(projectPath: target.projectPath),
+                                projectRuntime: mergedProject == nil ? model.settings.runtime(projectPath: target.projectPath) : nil,
                                 folderPath: target.path) { model.setRuntime($0, for: target) }
                         .gridCellColumns(2)
                 }
@@ -55,6 +58,7 @@ struct OverviewView: View {
                     }
                 }
             }
+            if let mergedProject { ProjectGitCards(project: mergedProject) }
         }
         .readsHistory(of: target.path, runner: model.runner, into: model.overviewCommits(target.path), message: $historyMessage)
         .task(id: target.path) {
@@ -96,9 +100,8 @@ struct OverviewView: View {
                             .chip(theme.accent)
                     }
                     FolderLine(path: target.path)
-                    if let remote = model.snapshot?.projects.first(where: { $0.path == target.projectPath })?.remote {
-                        RemoteLine(remote: remote)
-                    }
+                    if let remote = project?.remote { RemoteLine(remote: remote) }
+                    if let mergedProject, model.context(of: mergedProject) != nil { ProjectSummary(project: mergedProject) }
                 }
                 Spacer(minLength: 16)
                 if target.branch != nil { updateToggle.frame(maxWidth: 360, alignment: .trailing) }
@@ -114,6 +117,7 @@ struct OverviewView: View {
                 ActionCardButton(systemImage: "square.grid.3x3.square", title: "Folder Sizes", detail: "See what uses the disk space") {
                     model.folderSizesPath = target.path
                 }
+                OpenOnMacButton(target: target)
             }
         }
         .padding(.horizontal, 4)

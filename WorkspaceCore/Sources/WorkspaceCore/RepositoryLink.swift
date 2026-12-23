@@ -35,12 +35,12 @@ public struct RepositoryLink: Equatable, Sendable {
         branch = nil
     }
 
-    /// What the sidebar selects: the folder of the project on `branch`, else the page of the project.
+    /// What the sidebar selects: the folder of the project on `branch`, else the project.
     /// `nil` when the workspace folder has no clone of the repository.
     public func selection(in snapshot: WorkspaceSnapshot) -> String? {
         let path = GitHubProjects.clonePath(for: repository, rootPath: snapshot.rootPath)
         guard let project = snapshot.projects.first(where: { $0.path == path }) else { return nil }
         let folder = ([project.mainCheckout] + project.worktrees).first { branch != nil && $0.branch == branch }
-        return folder?.path ?? WorkspaceSnapshot.selection(ofProject: project.path)
+        return folder?.path ?? project.selection
     }
 }

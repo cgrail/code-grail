@@ -67,6 +67,12 @@ public struct Project: Codable, Hashable, Identifiable, Sendable {
         self.worktrees = worktrees
         self.remote = remote
     }
+
+    /// The main checkout of a project without worktrees. The sidebar shows both as one row.
+    public var onlyFolder: EditorTarget? { worktrees.isEmpty ? mainCheckout : nil }
+
+    /// What the sidebar selects for the project: its only folder, else the page of the project.
+    public var selection: String { onlyFolder?.path ?? WorkspaceSnapshot.selection(ofProject: path) }
 }
 
 /// The result of one scan of the workspace root.
@@ -85,7 +91,7 @@ public struct WorkspaceSnapshot: Equatable, Sendable {
     /// Folder that holds all linked worktrees, for example `<root>/worktrees`.
     public var worktreesPath: String { rootPath + "/" + WorkspaceLayout.worktreesFolderName }
 
-    /// The sidebar selection of a project. The main checkout has the same path, so the project gets a prefix.
+    /// The sidebar selection of the page of a project. The main checkout has the same path, so the project gets a prefix.
     public static func selection(ofProject path: String) -> String { "project:" + path }
 
     /// The project of a sidebar selection from `selection(ofProject:)`, else `nil`.

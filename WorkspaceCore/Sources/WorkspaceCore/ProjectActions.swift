@@ -138,11 +138,20 @@ public enum ProjectActions {
         return ("Make", [first] + main.map(run), targets.filter { !main.contains($0) }.map(run))
     }
 
+    /// The file at the root of the folder in `path` that Xcode opens: a workspace, a project or a Swift package.
+    static func xcodeFile(in path: String) -> String? {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: path))?.sorted() ?? []
+        return xcodeProject(names) ?? names.first { $0 == "Package.swift" }
+    }
+
+    private static func xcodeProject(_ names: [String]) -> String? {
+        names.first { $0.hasSuffix(".xcworkspace") } ?? names.first { $0.hasSuffix(".xcodeproj") }
+    }
+
     /// The commands for each shared scheme. A project without one has a scheme with its own name.
     private static func xcode(_ names: Set<String>, _ path: String) -> Commands? {
         let projects = names.filter { !$0.contains(where: \.isNewline) }.sorted()
-        guard let file = projects.first(where: { $0.hasSuffix(".xcworkspace") })
-                ?? projects.first(where: { $0.hasSuffix(".xcodeproj") }) else { return nil }
+        guard let file = xcodeProject(projects) else { return nil }
         let schemes = projects.filter { $0.hasSuffix(".xcodeproj") || $0 == file }.flatMap { project in
             (try? FileManager.default.contentsOfDirectory(atPath: path + "/" + project + "/xcshareddata/xcschemes")) ?? []
         }

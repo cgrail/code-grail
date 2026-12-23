@@ -155,7 +155,7 @@ struct SidebarView: View {
         var selection: String {
             switch self {
             case .home: AppModel.homeSelection
-            case .project(let project): WorkspaceSnapshot.selection(ofProject: project.path)
+            case .project(let project): project.selection
             case .clone(let clone): clone.id
             case .groups: "groups"
             case .target(let target): target.path
@@ -171,7 +171,7 @@ struct SidebarView: View {
     private func rows(of snapshot: WorkspaceSnapshot?) -> [SidebarItem] {
         [.home] + (snapshot?.projects ?? []).flatMap { project in
             let targets = project.targets(matching: filter)
-            return targets.isEmpty ? [] : [.project(project)] + targets.map(SidebarItem.target)
+            return targets.isEmpty ? [] : [.project(project)] + (project.onlyFolder == nil ? targets.map(SidebarItem.target) : [])
         } + model.clones.filter { filter.isEmpty || $0.repository.name.localizedCaseInsensitiveContains(filter) }.map(SidebarItem.clone)
             + groupRows(snapshot?.groups ?? [])
     }
@@ -182,16 +182,19 @@ struct SidebarView: View {
     }
 
     /// The project itself: its page shows the history and starts no container.
+    /// A project without worktrees is one row with its only folder.
     private func projectRow(_ project: Project) -> some View {
         HStack {
             Image(systemName: "book.closed").foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 1) {
                 Text(project.name).font(.headline).lineLimit(1)
+                if let folder = project.onlyFolder { SidebarBranch(target: folder) }
                 if let context = model.context(of: project) {
                     Text(context).font(.caption).foregroundStyle(.secondary).lineLimit(1).help(context)
                 }
             }
             Spacer()
+            if let folder = project.onlyFolder { SidebarStatus(target: folder) }
             Menu {
                 projectMenu(project)
             } label: {
@@ -203,8 +206,14 @@ struct SidebarView: View {
             .help("Add a worktree or delete the project")
         }
         .padding(.top, 8)
-        .tag(WorkspaceSnapshot.selection(ofProject: project.path) as String?)
-        .contextMenu { projectMenu(project) }
+        .tag(project.selection as String?)
+        .contextMenu {
+            if let folder = project.onlyFolder {
+                SidebarFolderActions(target: folder)
+                Divider()
+            }
+            projectMenu(project)
+        }
     }
 
     @ViewBuilder
@@ -224,43 +233,14 @@ struct SidebarView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(target.kind == .mainCheckout ? "\(target.name) (main checkout)" : target.name)
                     .lineLimit(1)
-                if let branch = target.branch {
-                    HStack(spacing: 4) {
-                        Text(branch).lineLimit(1)
-                        if let sync = model.branchSyncs[target.path], !sync.label.isEmpty {
-                            Text(sync.label).monospacedDigit()
-                                .help("\(sync.behind) commits behind and \(sync.ahead) commits ahead of the upstream branch")
-                        }
-                    }
-                    .font(.caption).foregroundStyle(.secondary)
-                }
+                SidebarBranch(target: target)
             }
             Spacer()
-            if let count = model.changedFileCounts[target.path], let badge = WorkingChanges.badge(count: count) {
-                Text(badge).font(.caption.weight(.medium)).monospacedDigit()
-                    .padding(.horizontal, 6).padding(.vertical, 1)
-                    .background(.secondary.opacity(0.15), in: Capsule())
-                    .help("\(count) changed files are not committed")
-            }
-            if model.terminals.asksForAttention(path: target.path) || model.editorAttention.contains(target.path) {
-                Image(systemName: "bell.badge.fill").foregroundStyle(theme.warning)
-                    .help("Claude Code or another program in the terminal or VS Code waits for you")
-            }
-            statusDot(for: target)
+            SidebarStatus(target: target)
         }
         .tag(target.path as String?)
         .contextMenu {
-            if model.sessions[target.path] != nil {
-                Button("Restart Editor") { model.restartEditor(for: target) }
-                Button("Stop Editor") { Task { await model.stopEditor(for: target) } }
-            }
-            if target.branch != nil {
-                Button("Update Branch") { Task { await model.update(target) } }
-                    .disabled((model.branchSyncs[target.path]?.behind ?? 0) == 0)
-            }
-            Button("Show in Finder") {
-                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: target.path)])
-            }
+            SidebarFolderActions(target: target)
             if target.kind == .worktree {
                 Divider()
                 Button("Remove Worktree…", role: .destructive) { worktreeToRemove = target }
@@ -278,18 +258,6 @@ struct SidebarView: View {
         case .mainCheckout: "folder"
         case .worktree: "arrow.triangle.branch"
         case .group: "square.stack.3d.up"
-        }
-    }
-
-    @ViewBuilder
-    private func statusDot(for target: EditorTarget) -> some View {
-        switch model.sessions[target.path]?.state {
-        case .starting:
-            ProgressView().controlSize(.mini).help("Editor is starting")
-        case .failed, .missingContainerTool, .missingTart, .macFirewallBlocks:
-            Circle().fill(theme.danger).frame(width: 7, height: 7).help("Editor did not start")
-        case .running, .none:
-            EmptyView()
         }
     }
 }

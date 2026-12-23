@@ -70,22 +70,24 @@ If changes that are not committed are in the way, the branch stays as it is.
 
 - **Projects on GitHub** lists the 3 projects with the newest pushes that you made, committed to or opened pull requests in, and that are not in the workspace folder. Archived projects do not show. **Clone…** shows **Clone from GitHub** with only this project, with its options. **Show More** shows 10 more, from the 50 repositories that the app reads. **Search…** opens **Clone from GitHub**, where you can search all your repositories and the ones of your organizations.
 - **Clone a Repository** clones a repository from its address, also from another git host than GitHub. See [Clone from an address](#clone-from-an-address).
-- Below, a card for each project shows the last 3 commits of its main branch. **Open** shows the page of the project.
+- Below, a card for each project shows the last 3 commits of its main branch. **Open** shows the page of the project, or the **Overview** of its only folder.
 - Below the projects, **Recent Branches and Pull Requests** lists the 10 newest branches of `origin` and open pull requests of all projects, for example "2 hours ago". A branch shows the time of its last commit, because git does not keep the time when the branch was made. Click a pull request to open it in the browser. If there are no branches and no pull requests, the card does not show.
 - **Disk Space** at the bottom shows, for each project, the space of its folders and of the data of its containers. **Clean Up…** works like on the page of the project. The row **Folders that are gone** shows the container data of folders that are not in the workspace anymore, for example of removed worktrees. **Delete Container Data…** deletes it.
 - The row **Container images without a folder** shows the images of the app that no folder in the workspace uses, for example of older versions of the app or of other **Tools**. **Delete…** deletes them. The image of a container that exists stays. If a folder needs a deleted image again, its next start builds it. Images share data, so a delete can free less than the size in the row.
+- The row **Container build cache** shows the space of the builder of the `container` tool, the container `buildkit`. It keeps the cache of all container builds on the Mac, also of builds outside the app, and it can grow to many gigabytes. **Delete…** deletes the builder with its cache. Your containers and images stay. A build that runs at that time fails. The next build makes a new builder and takes longer.
 - The row **macOS images** shows the space of the macOS images that Tart downloaded for the VMs. Tart keeps one copy of each image, and each VM is a copy-on-write clone of it, so all VMs of an image share one download. **Delete…** deletes the images. The VMs keep their disks, and the next new VM downloads its image again.
 
 The app gets the pull requests and the GitHub projects with the GitHub CLI. If GitHub does not answer, for example offline, the page keeps the last ones. If the GitHub CLI was never signed in, the page shows only branches and commits.
 
 ## Projects and worktrees
 
-Each project in the sidebar has its own row, above its main checkout and its worktrees.
+A project without worktrees is one row in the sidebar. Select it to show the **Overview** of its folder, which also has **Branches** and **Pull Requests**. Click **…** in the row or right-click it to add a worktree or to delete the project.
+A project with worktrees has its own row, above its main checkout and its worktrees.
 A project of someone else shows its owner and its git host under the name, for example "Codeberg on codeberg.org". Your own projects are the GitHub repositories of your account and its organizations. **Home** reads them with the GitHub CLI. The app cannot know your accounts on other hosts, so the projects there always show the owner.
 Drag the row of a project up or down to change the order of the projects. The app keeps the order. A new project comes last.
 A number on the right of a folder shows its changed files that are not committed. A small wheel shows that its editor starts, and a red dot that it did not start.
 Type in **Filter** at the top of the sidebar to show only the projects, folders and branches whose name has the text. Press Escape to show all again. Press ⌘F to move the keyboard focus to **Filter**.
-Select the project row to see its page: the worktrees and the last 5 commits of the main checkout.
+Select the row of a project with worktrees to see its page: the worktrees and the last 5 commits of the main checkout.
 The page looks like **Overview**. The header shows the folder, and under it **New Branch…**, **Check Out Branch…** and **Check Out Pull Request…**, which create a worktree. The arrow next to the folder shows it in the Finder. A link under the folder opens the repository of `origin` in the browser, on any git host. **Overview** of each folder has it too. For a project of someone else, the header also shows the first paragraph of its README file. Below the header, cards show the worktrees, the pull requests and the history. Click a worktree to show it.
 **Show All** in the history card, a click on a commit, **Git** at the top of the window or ⌘2 show **Git** of the main checkout. **Git** is the same view as for a worktree. Click **Overview** at the top of the window to return to the page.
 **Branches** on the page lists the local branches of the project, the newest commit first. Click a branch that a folder has checked out to show the folder. The other branches have a trash button that deletes the branch. Right-click one for **New Worktree**, which checks it out in a new worktree, **Reset to main…**, which moves the branch to the branch of the main checkout, and **Delete…**. Reset and delete ask first, because the commits that only this branch has get lost.
@@ -108,11 +110,11 @@ Click the `…` button in the row of a project, or right-click the row. **New Wo
 - **Check Out Pull Request**: fetches a GitHub pull request from `origin` to the branch `pr-<number>` and checks it out in a new worktree. The branch `pr-<number>` has no upstream branch, so **Update Branch** does not work for it. Select the pull request in the list of open pull requests, or enter its number. This item shows only when the project has an open pull request.
 - **Delete Project**: stops the editors of the project and moves the project folder and its worktrees to the Trash.
 
-The same buttons are on the page of the project.
+The same buttons are on the page of a project with worktrees.
 
 **Sandbox** in **New Worktree** selects where the new worktree runs: **Container**, **macOS VM** or **Mac**. The tag **Default** marks the default of the project, which is selected first. Change it later in the **Sandbox** card in the **Overview** of the worktree. **Check Out** on the page of the project and **New Worktree** of a branch use the default.
 
-To remove a worktree, right-click it and select **Remove Worktree…**. Git removes the folder and the branch stays. Delete the branch in **Branches** on the page of the project. If the worktree has changed files, the dialog shows their number, and **Remove Worktree and Changes** deletes them too.
+To remove a worktree, right-click it and select **Remove Worktree…**. Git removes the folder and the branch stays. Delete the branch in **Branches** on the page of the project, or in the **Overview** of its only folder. If the worktree has changed files, the dialog shows their number, and **Remove Worktree and Changes** deletes them too.
 
 ## Clone projects from GitHub
 
@@ -157,7 +159,7 @@ Before the first clone from an SSH host, run `ssh git@<host>` one time in a term
 ### Open a repository from github.com
 
 The app opens the links of **Open with GitHub Desktop** on github.com, like `x-github-client://openRepo/https://github.com/owner/name?branch=main`.
-If the workspace folder has a clone of the repository, the app selects the folder on the branch of the link, else the page of the project.
+If the workspace folder has a clone of the repository, the app selects the folder on the branch of the link, else the project.
 If it has no clone, **Clone from GitHub** shows with only this repository and its options. Click **Clone** to clone it to `<workspace>/<repository name>`.
 If GitHub Desktop is installed too, macOS sends the link to one of the two apps. To select the app, open **Settings** and set **Open with GitHub Desktop opens** in **Links from GitHub** to **Code Grail**. The list shows each app that can open the links, so you can select GitHub Desktop again.
 
@@ -271,7 +273,7 @@ Node.js 22 is in each container, also without a `package.json`, because the app 
 
 The app reads the files when a container starts. To use a new version in a file, stop the container and start it again. If an image cannot install a version, the start fails, and the log shows the reason. Select another version then. A group has no version files of its own, so select its versions.
 
-**Default Sandbox for New Worktrees** on the page of a project selects where the worktrees run that you add later. The folders that the project has now stay where they are. In the **Overview** of a folder, the tag **Default** marks the default of the project.
+**Default Sandbox for New Worktrees** on the page of a project selects where the worktrees run that you add later. A project gets this page with its first worktree. Until then, select the sandbox in **New Worktree**. The folders that the project has now stay where they are. In the **Overview** of a folder, the tag **Default** marks the default of the project.
 The **Overview** of a folder on the Mac then shows a warning in place of the graphs, and has no **Network** card.
 An editor that runs or is selected starts again the other way.
 
@@ -359,6 +361,14 @@ The git history, the changed files and the button of the main branch show the st
 
 - The header shows the name, the branch and the folder. The arrow next to the folder shows it in the Finder.
 - A row under the name has buttons in one style: an icon, a title and a line under it. **Fetch** fetches the project and counts the commits again. Its line shows the time of the last fetch, for example "Last fetched 3 min. ago", also of a fetch in the terminal. Next to it are **Push** and the button of the main branch.
+- **Open on the Mac** in the same row opens the folder in an app on the Mac. Its menu shows only the apps that are installed:
+  - **Xcode** shows when the folder has an Xcode workspace, an Xcode project or a `Package.swift` at its root.
+  - **VS Code** opens the folder in the VS Code app.
+  - **IntelliJ IDEA** opens the folder as a project, also with the Community Edition.
+  - **Ghostty** opens the folder with the shell of your Ghostty settings. For fish, set `command` there.
+  - **Terminal** shows when Ghostty is not installed. It starts fish, or your login shell if fish is not installed.
+
+  These apps run outside the sandbox, also for a folder with a container or a VM.
 - **Update Automatically** is at the top right. After each fetch, it moves the branch to the newest commits of the remote when no file is changed and the branch has no own commits. It is on by default.
 - **Push** shows when the branch has commits that its upstream branch does not have, with a line like **3 commits not pushed** and a badge with the count. It pushes them with git on the Mac, without the hooks of the project. A branch without an upstream branch shows **The branch is not on the remote**: the push makes the branch of the same name on `origin`. **Git** shows the same button under the title **History**.
 - **Git history** shows the last 5 commits on a time line, with their branches and tags. **Show All** switches to **Git**.
