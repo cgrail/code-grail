@@ -16,12 +16,10 @@ public struct MainStatus: Codable, Equatable, Sendable {
         self.changedFiles = changedFiles
     }
 
-    /// Why `action` cannot run now, or `nil` when it can. Reset can always run when the branch or its files
-    /// differ from the main branch. Changed files block all other actions.
+    /// Why `action` cannot run now, or `nil` when it can. Reset can always run: also a branch
+    /// that is the same as the main branch can have ignored files to delete. Changed files block all other actions.
     public func blocker(for action: MainSyncAction) -> String? {
-        if action == .reset || action == .resetAndClean {
-            return hasChanges || sync.ahead > 0 || sync.behind > 0 ? nil : "The branch and its files are the same as \(main)."
-        }
+        if action == .reset || action == .resetAndClean { return nil }
         if hasChanges { return "Commit the changes first, or reset them." }
         switch action {
         case .update:

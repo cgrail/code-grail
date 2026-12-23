@@ -66,7 +66,6 @@ struct MainSyncButtons: View {
                 }
                 Divider()
                 Button(MainSyncAction.reset.title(main: status.main)) { confirmsReset = true }
-                    .disabled(status.blocker(for: .reset) != nil)
                 Divider()
                 Picker("Default", selection: $model.settings.mainSyncDefault) {
                     Text("Rebase").tag(MainSyncAction.rebase)

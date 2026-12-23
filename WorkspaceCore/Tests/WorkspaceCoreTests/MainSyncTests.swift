@@ -17,7 +17,7 @@ final class MainSyncTests: XCTestCase {
         XCTAssertEqual(possible(ahead: 2, behind: 3), [.rebase, .merge, .reset, .resetAndClean])
         XCTAssertEqual(possible(ahead: 2, behind: 0), [.reset, .resetAndClean])
         XCTAssertEqual(possible(ahead: 2, behind: 3, changedFiles: ["README.md"]), [.reset, .resetAndClean])
-        XCTAssertEqual(possible(ahead: 0, behind: 0), [])
+        XCTAssertEqual(possible(ahead: 0, behind: 0), [.reset, .resetAndClean], "ignored files can be there")
     }
 
     func testTitlesNameTheMainBranch() {
