@@ -57,6 +57,7 @@ struct PortForwardingCard: View {
     @Environment(AppModel.self) private var model
     /// The folder of the container.
     let path: String
+    let projectPath: String
     @State private var containerPort = ""
     @State private var macPort = ""
 
@@ -69,6 +70,10 @@ struct PortForwardingCard: View {
             Text("When a server starts in the container of \((path as NSString).lastPathComponent), the app forwards its port to the same port on the Mac. If that port is busy, the app uses a free port until the port is free again. A change applies at once, and only to this container.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Toggle("Open the page of a new server in the browser", isOn: Binding(
+                get: { model.settings.opensServerPages(projectPath: projectPath) },
+                set: { model.settings.setOpensServerPages($0, projectPath: projectPath) }))
+                .help("For all containers of the project. When it is off, a toast offers to open the page.")
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 6) {
                 GridRow {
                     Text("Container")

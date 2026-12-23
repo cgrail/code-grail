@@ -88,6 +88,8 @@ The Mac can reach servers in the container, for example a web app on port 3000. 
 2. Within some seconds, the app forwards its port to the same port on the Mac.
 3. Click **Ports** in the toolbar and select the port, or click its link next to **Port Forwarding** in the **Sandbox** card in **Overview**. The browser opens `http://localhost:<port>`.
 
+When a server with a web page starts in the container of the selected folder, a toast at the bottom of the window offers **Open**. **Always Open** opens the page, and from then on the page of each new server in the containers of the project, also of folders that are not selected. To turn it off, click **Edit** in the **Sandbox** card, then **Network Access…**, and turn off **Open the page of a new server in the browser** in **Port Forwarding**. To find out if the server has a page, the app asks it one time for `/`. A database or a server that answers only with data gets no toast. Servers that run before the app starts get none too.
+
 A relay in the container finds the servers of the user `dev` each second. VS Code and its extensions stay out.
 The server can listen only on `localhost`: the relay makes it reachable on the address of the container.
 When the server stops, the app stops the forward and the port on the Mac is free again.

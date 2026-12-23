@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- When a server with a web page starts in a container, a toast offers to open the page in the browser. **Always Open** opens the pages of all new servers of the project. **Port Forwarding** in **Network Access** turns it off.
 - **Reset to origin/main…** always works, also when the branch is the same as the main branch. So **Reset and Delete Ignored Files** can always clean the folder.
 - **Settings** have the cards and buttons of **Home** and **Overview**: turn off the ones that you do not use, and drag them to change their order.
 - When the firewall blocks a host while you look at the terminal, a bar at the top shows the host and offers **Allow**. The running container or VM can reach the host at once, without a restart. **Allow** in the network log works the same way.

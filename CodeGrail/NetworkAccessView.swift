@@ -96,7 +96,7 @@ struct NetworkAccessView: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 4)
-            if let folderPath { PortForwardingCard(path: folderPath) }
+            if let folderPath { PortForwardingCard(path: folderPath, projectPath: projectPath) }
         }
         .onChange(of: hostsText) { access.hosts = ContainerEnvironment.hosts(in: hostsText) }
         .onChange(of: access) { save() }

@@ -101,6 +101,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     var viewOrder: [WorkView] = []
     /// The cards and buttons of **Home** and **Overview**.
     public var pageLayout = PageLayout()
+    /// The projects that open the page of each new server. See `opensServerPages`.
+    var projectsOpeningServerPages: [String] = []
     /// How **Claude** in the sidebar shows Claude Code.
     public var claudeMode = ClaudeMode.chat
     /// The paths of the last used targets, the newest first.
@@ -205,6 +207,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case projectOrder
         case claudeMode
         case pageLayout
+        case projectsOpeningServerPages
     }
 
     /// Missing keys get the default value, so settings from older versions still load.
@@ -259,6 +262,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         projectOrder = try container.decodeIfPresent([String].self, forKey: .projectOrder) ?? []
         claudeMode = (try? container.decodeIfPresent(ClaudeMode.self, forKey: .claudeMode)) ?? .chat
         pageLayout = (try? container.decodeIfPresent(PageLayout.self, forKey: .pageLayout)) ?? PageLayout()
+        projectsOpeningServerPages = try container.decodeIfPresent([String].self, forKey: .projectsOpeningServerPages) ?? []
     }
 }
 

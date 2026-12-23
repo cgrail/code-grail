@@ -55,12 +55,29 @@ struct ReadyToast: View {
     }
 
     private func toast(_ notice: ReadyNotice) -> some View {
-        HStack(spacing: 12) {
-            Label(notice.text, systemImage: "checkmark.circle.fill").foregroundStyle(theme.success)
+        Toast(id: notice.id, text: notice.text, systemImage: "checkmark.circle.fill", color: theme.success, seconds: 8) {
             if model.openedView != .overview {
                 Button("Open \(model.openedView.title)") { model.openReadyView(notice) }
             }
-            Button { model.readyNotice = nil } label: { Image(systemName: "xmark") }
+        } close: { model.readyNotice = nil }
+    }
+}
+
+/// A message at the bottom of the window with some buttons. It closes itself after `seconds`.
+struct Toast<Actions: View>: View {
+    let id: UUID
+    let text: String
+    let systemImage: String
+    let color: Color
+    let seconds: Int
+    @ViewBuilder let actions: Actions
+    let close: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Label(text, systemImage: systemImage).foregroundStyle(color)
+            actions
+            Button(action: close) { Image(systemName: "xmark") }
                 .buttonStyle(.borderless)
                 .help("Close")
                 .accessibilityLabel("Close")
@@ -70,10 +87,10 @@ struct ReadyToast: View {
         .overlay { Capsule().strokeBorder(.separator) }
         .shadow(color: .black.opacity(0.15), radius: 8, y: 2)
         .padding(.bottom, 20)
-        .task(id: notice.id) {
-            AccessibilityNotification.Announcement(notice.text).post()
-            try? await Task.sleep(for: .seconds(8))
-            if !Task.isCancelled { model.readyNotice = nil }
+        .task(id: id) {
+            AccessibilityNotification.Announcement(text).post()
+            try? await Task.sleep(for: .seconds(seconds))
+            if !Task.isCancelled { close() }
         }
     }
 }

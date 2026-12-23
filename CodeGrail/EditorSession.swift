@@ -26,6 +26,10 @@ struct EditorSession: Equatable {
     var ports: [PortForward] = []
     /// The ports of the container in `ports` with a server that answers now. The others wait for their server.
     var servers: Set<Int> = []
+    /// `servers` of the last report, or `nil` before the first one. `noteServers` finds the new servers with it.
+    var seenServers: Set<Int>?
+    /// The ports of the container whose page the app opened in the browser since their server started.
+    var openedServers: Set<Int> = []
     /// The forwarded ports that a browser can open now.
     var openPorts: [PortForward] { ports.filter { servers.contains($0.containerPort) } }
     /// The address of the container in the network of the Mac. The forwarded ports connect to it.

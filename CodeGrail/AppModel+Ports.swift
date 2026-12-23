@@ -33,6 +33,7 @@ extension AppModel {
             let servers = report.reachable.intersection(ports.map(\.containerPort))
             if sessions[path]?.servers != servers { sessions[path]?.servers = servers }
             openPages(report.openRequests, path: path, forwards: ports)
+            noteServers(servers, path: path)
         }
         portForwarders.keep(owners: running)
     }
@@ -53,6 +54,7 @@ extension AppModel {
             switch ContainerPortReport.action(for: request, forwards: forwards) {
             case .open(let url):
                 NSWorkspace.shared.open(url)
+                if let port = forwards.first(where: { $0.hostPort == url.port })?.containerPort { sessions[path]?.openedServers.insert(port) }
                 pages[request] = nil
             case .wait: pages[request] = tries > 1 ? tries - 1 : nil
             case .ignore: pages[request] = nil

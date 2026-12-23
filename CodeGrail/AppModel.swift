@@ -82,6 +82,8 @@ final class AppModel {
     @ObservationIgnored var waitingPages: [String: [String: Int]] = [:]
     /// The link that the user clicked to a port of the container that is not forwarded.
     var portNotice: PortNotice?
+    /// The new server that a toast offers to open.
+    var serverNotice: ServerNotice?
     /// The recent stats and the data of the day of each container. `watchUsage` fills it.
     var usage = ContainerUsage.load()
     /// The folders whose Claude Code in VS Code waits for the user, by path. See `checkEditorAttention`.
