@@ -1,6 +1,6 @@
 # Code Grail: rules for agents
 
-Code Grail is a macOS app. It shows git projects and worktrees, and runs VS Code or a terminal for each worktree in its own Linux container. Read `README.md` for what the app does.
+Code Grail is a macOS app. It shows git projects and worktrees, and runs VS Code or a terminal for each worktree in its own Linux container. Read `docs/content/` for what the app does.
 
 ## Where code goes
 
@@ -56,6 +56,6 @@ UI text, docs and comments use Simplified Technical English: short sentences, ac
 ## Finishing a change
 
 - **Changelog:** a change a user can see gets a line at the top of the newest section in `CHANGELOG.md`. Say what the app does now.
-- **README:** a new or changed feature, control or setting updates `README.md`.
+- **Documentation:** a new or changed feature, control or setting updates its page in `docs/content/`. After a change there, run `npm run build` in `docs`: it fails on a broken link. `README.md` has only the introduction, which the first page of the documentation also shows down to `## Documentation`, and the development of the app.
 - **Backlog:** `todo.md` lists open items as `[ ]` and done items as `[x]`. Done items stay.
 - **Commit:** one item per commit, with an imperative subject of about 60 characters and no scope prefix. Push only when the developer asks.
