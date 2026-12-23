@@ -25,6 +25,15 @@ enum NewWorktreeMode: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The name of the button in the settings of **Overview**.
+    var pageItem: PageItem {
+        switch self {
+        case .newBranch: return .newBranch
+        case .existingBranch: return .checkOutBranch
+        case .pullRequest: return .checkOutPullRequest
+        }
+    }
+
     /// The line under the button in the header of the project page.
     var detail: String {
         switch self {

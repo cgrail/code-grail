@@ -29,7 +29,10 @@ struct ProjectPage: View {
             .padding(.horizontal, 4)
             .padding(.bottom, 8)
             worktreesCard
-            ProjectGitCards(project: project)
+            VStack(spacing: 0) {
+                BranchesCard(project: project)
+                PullRequestsCard(project: project)
+            }
             // Git of the project page, not of the main checkout: a selection of the main checkout starts its container.
             HistoryCard(branch: project.mainCheckout.branch, commits: content.commits, message: historyMessage, open: { hash in
                 model.terminals.showProjectGit(path: project.path, commit: hash)

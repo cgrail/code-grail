@@ -99,6 +99,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var hiddenViews: [WorkView] = []
     /// The order of the views at the top of the window, or empty for the standard order. Read `orderedViews`.
     var viewOrder: [WorkView] = []
+    /// The cards and buttons of **Home** and **Overview**.
+    public var pageLayout = PageLayout()
     /// How **Claude** in the sidebar shows Claude Code.
     public var claudeMode = ClaudeMode.chat
     /// The paths of the last used targets, the newest first.
@@ -202,6 +204,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case groups
         case projectOrder
         case claudeMode
+        case pageLayout
     }
 
     /// Missing keys get the default value, so settings from older versions still load.
@@ -255,6 +258,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         groups = try container.decodeIfPresent([FolderGroup].self, forKey: .groups) ?? []
         projectOrder = try container.decodeIfPresent([String].self, forKey: .projectOrder) ?? []
         claudeMode = (try? container.decodeIfPresent(ClaudeMode.self, forKey: .claudeMode)) ?? .chat
+        pageLayout = (try? container.decodeIfPresent(PageLayout.self, forKey: .pageLayout)) ?? PageLayout()
     }
 }
 

@@ -28,27 +28,9 @@ struct GroupOverview: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 4)
-            Grid(horizontalSpacing: 20, verticalSpacing: 20) {
-                GridRow {
-                    folders.gridCellColumns(2)
-                }
-                GridRow {
-                    SandboxCard(projectPath: target.projectPath,
-                                intro: "Where VS Code, the terminal and the agents of this group run. The folders of the projects keep their own sandbox.",
-                                selected: model.settings.runtime(target), folderPath: target.path) { model.setRuntime($0, for: target) }
-                        .gridCellColumns(2)
-                }
-                GridRow {
-                    if model.settings.usesContainer(target) {
-                        ContainerCard(target: target)
-                        NetworkCard(connections: model.settings.containerSettings(projectPath: target.projectPath).firewallEnabled ? connections : nil) {
-                            model.terminals.showNetwork(path: target.path, default: model.defaultView(for: target.path))
-                        }
-                        .frame(width: 400)
-                    } else {
-                        ContainerCard(target: target).gridCellColumns(2)
-                    }
-                }
+            VStack(spacing: 0) {
+                folders
+                OverviewRows(available: model.settings.usesContainer(target) ? [.sandbox, .container, .network] : [.sandbox, .container], card: card)
             }
         }
         .task(id: target.path) {
@@ -56,6 +38,22 @@ struct GroupOverview: View {
                 connections = await model.connections(path: target.path) ?? []
                 try? await Task.sleep(for: .seconds(3))
             }
+        }
+    }
+
+    @ViewBuilder
+    private func card(_ item: PageItem) -> some View {
+        switch item {
+        case .sandbox:
+            SandboxCard(projectPath: target.projectPath,
+                        intro: "Where VS Code, the terminal and the agents of this group run. The folders of the projects keep their own sandbox.",
+                        selected: model.settings.runtime(target), folderPath: target.path) { model.setRuntime($0, for: target) }
+        case .container: ContainerCard(target: target)
+        case .network:
+            NetworkCard(connections: model.settings.containerSettings(projectPath: target.projectPath).firewallEnabled ? connections : nil) {
+                model.terminals.showNetwork(path: target.path, default: model.defaultView(for: target.path))
+            }
+        default: EmptyView()
         }
     }
 

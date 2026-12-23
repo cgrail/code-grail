@@ -23,19 +23,8 @@ struct HomeView: View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             CardPage {
                 header
-                // The card shows before GitHub answers, so the page does not jump when the list comes.
-                if model.workspaceRootPath != nil {
-                    gitHubCard(gitHubProjects, now: context.date)
-                    CloneAddressCard()
-                }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 360), spacing: 20)], spacing: 20) {
-                    ForEach(projects) { projectCard($0, now: context.date) }
-                }
-                if !model.home.changes.isEmpty {
-                    recentCard(now: context.date)
-                }
-                if !projects.isEmpty {
-                    DiskSpaceCard(projects: projects, showsUnused: true)
+                ForEach(model.settings.pageLayout.shownItems(in: .homeCards), id: \.self) { item in
+                    card(item, projects: projects, gitHubProjects: gitHubProjects, now: context.date)
                 }
             }
         }
@@ -57,25 +46,48 @@ struct HomeView: View {
         }
     }
 
+    @ViewBuilder
+    private func card(_ item: PageItem, projects: [Project], gitHubProjects: [GitHubRepository], now: Date) -> some View {
+        switch item {
+        case .gitHubProjects:
+            // The card shows before GitHub answers, so the page does not jump when the list comes.
+            if model.workspaceRootPath != nil { gitHubCard(gitHubProjects, now: now) }
+        case .cloneAddress:
+            if model.workspaceRootPath != nil { CloneAddressCard() }
+        case .projects:
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 360), spacing: 20)], spacing: 20) {
+                ForEach(projects) { projectCard($0, now: now) }
+            }
+        case .recentChanges:
+            if !model.home.changes.isEmpty { recentCard(now: now) }
+        case .diskSpace:
+            if !projects.isEmpty { DiskSpaceCard(projects: projects, showsUnused: true) }
+        default: EmptyView()
+        }
+    }
+
     private var header: some View {
         HStack(alignment: .top, spacing: 16) {
             PageIcon(systemImage: "house")
             Text("Home").font(.largeTitle.weight(.bold))
             Spacer()
-            ActionCardButton(systemImage: "arrow.clockwise", title: isRefreshing || isLoading ? "Refreshing…" : "Refresh",
-                             detail: "Fetch all projects, and update the branches without own commits",
-                             isBusy: isRefreshing || isLoading) {
-                isRefreshing = true
-                Task {
-                    await model.fetchAll(updatesBranches: true)
-                    reloads += 1
-                    isRefreshing = false
-                }
-            }
-            .frame(maxWidth: 400)
+            if model.settings.pageLayout[.refresh] { refreshButton.frame(maxWidth: 400) }
         }
         .padding(.horizontal, 4)
         .padding(.bottom, 8)
+    }
+
+    private var refreshButton: some View {
+        ActionCardButton(systemImage: "arrow.clockwise", title: isRefreshing || isLoading ? "Refreshing…" : "Refresh",
+                         detail: "Fetch all projects, and update the branches without own commits",
+                         isBusy: isRefreshing || isLoading) {
+            isRefreshing = true
+            Task {
+                await model.fetchAll(updatesBranches: true)
+                reloads += 1
+                isRefreshing = false
+            }
+        }
     }
 
     private func recentCard(now: Date) -> some View {

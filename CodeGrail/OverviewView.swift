@@ -3,7 +3,7 @@ import SwiftUI
 import WorkspaceCore
 
 /// The state of one worktree at a glance. The header has the branch, and a row with **Fetch**, **Push**, and the main branch card. **Update Automatically** is at the top right.
-/// Below it, cards show the git history and the changed files, and then the container and the network.
+/// Below it, cards show for example the git history, the changed files and the container. The settings set their order and hide them.
 /// A folder without a container has no network card. The only folder of a project also has the branches and the pull requests.
 struct OverviewView: View {
     @Environment(\.theme) private var theme
@@ -22,43 +22,10 @@ struct OverviewView: View {
 
     var body: some View {
         CardPage {
-            header
-            Grid(horizontalSpacing: 20, verticalSpacing: 20) {
-                GridRow {
-                    HistoryCard(branch: target.branch, commits: content.commits, message: historyMessage, open: { hash in
-                        model.terminals.showGit(path: target.path, commit: hash)
-                    }, showAll: {
-                        model.terminals.showGit(path: target.path, commit: nil)
-                    })
-                    ChangesCard(files: content.files, mainStatus: content.mainStatus) { file in
-                        model.terminals.showGit(path: target.path, commit: WorkingChanges.id, file: file)
-                    }
-                    .frame(width: 400)
-                }
-                GridRow {
-                    CommandsCard(target: target).gridCellColumns(2)
-                }
-                GridRow {
-                    SandboxCard(projectPath: target.projectPath, intro: "Where VS Code, the terminal and the agents of this folder run. The other folders stay.",
-                                selected: model.settings.runtime(target),
-                                projectRuntime: mergedProject == nil ? model.settings.runtime(projectPath: target.projectPath) : nil,
-                                folderPath: target.path) { model.setRuntime($0, for: target) }
-                        .gridCellColumns(2)
-                }
-                GridRow {
-                    // On the Mac, the app sees no network of the folder: the firewall is in the container.
-                    if model.settings.usesContainer(target) {
-                        ContainerCard(target: target)
-                        NetworkCard(connections: model.settings.containerSettings(projectPath: target.projectPath).firewallEnabled ? connections : nil) {
-                            model.terminals.showNetwork(path: target.path, default: model.defaultView(for: target.path))
-                        }
-                        .frame(width: 400)
-                    } else {
-                        ContainerCard(target: target).gridCellColumns(2)
-                    }
-                }
+            VStack(spacing: 0) {
+                header
+                OverviewRows(available: availableCards, card: card)
             }
-            if let mergedProject { ProjectGitCards(project: mergedProject) }
         }
         .readsHistory(of: target.path, runner: model.runner, into: model.overviewCommits(target.path), message: $historyMessage)
         .task(id: target.path) {
@@ -73,6 +40,47 @@ struct OverviewView: View {
                 connections = await model.connections(path: target.path) ?? []
                 try? await Task.sleep(for: .seconds(3))
             }
+        }
+    }
+
+    private var availableCards: [PageItem] {
+        PageSection.overviewCards.items.filter { item in
+            switch item {
+            // On the Mac, the app sees no network of the folder: the firewall is in the container.
+            case .network: model.settings.usesContainer(target)
+            case .branches, .pullRequests: mergedProject != nil
+            default: true
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func card(_ item: PageItem) -> some View {
+        switch item {
+        case .history:
+            HistoryCard(branch: target.branch, commits: content.commits, message: historyMessage, open: { hash in
+                model.terminals.showGit(path: target.path, commit: hash)
+            }, showAll: {
+                model.terminals.showGit(path: target.path, commit: nil)
+            })
+        case .changedFiles:
+            ChangesCard(files: content.files, mainStatus: content.mainStatus) { file in
+                model.terminals.showGit(path: target.path, commit: WorkingChanges.id, file: file)
+            }
+        case .commands: CommandsCard(target: target)
+        case .sandbox:
+            SandboxCard(projectPath: target.projectPath, intro: "Where VS Code, the terminal and the agents of this folder run. The other folders stay.",
+                        selected: model.settings.runtime(target),
+                        projectRuntime: mergedProject == nil ? model.settings.runtime(projectPath: target.projectPath) : nil,
+                        folderPath: target.path) { model.setRuntime($0, for: target) }
+        case .container: ContainerCard(target: target)
+        case .network:
+            NetworkCard(connections: model.settings.containerSettings(projectPath: target.projectPath).firewallEnabled ? connections : nil) {
+                model.terminals.showNetwork(path: target.path, default: model.defaultView(for: target.path))
+            }
+        case .branches: if let mergedProject { BranchesCard(project: mergedProject) }
+        case .pullRequests: if let mergedProject { PullRequestsCard(project: mergedProject) }
+        default: EmptyView()
         }
     }
 
@@ -104,25 +112,38 @@ struct OverviewView: View {
                     if let mergedProject, model.context(of: mergedProject) != nil { ProjectSummary(project: mergedProject) }
                 }
                 Spacer(minLength: 16)
-                if target.branch != nil { updateToggle.frame(maxWidth: 360, alignment: .trailing) }
+                if target.branch != nil, model.settings.pageLayout[.updateAutomatically] { updateToggle.frame(maxWidth: 360, alignment: .trailing) }
             }
             // One row of actions under the name, so the header uses the full width.
-            HStack(spacing: 12) {
-                FetchButton(target: target) { await reloadChanges() }
-                if target.branch != nil { PushButton(target: target) }
-                if let mainStatus = content.mainStatus {
-                    MainSyncButtons(target: target, status: mainStatus, isSyncing: $isSyncing) { await reloadChanges() }
-                        .disabled(!isLoaded)
-                }
-                ActionCardButton(systemImage: "square.grid.3x3.square", title: "Folder Sizes", detail: "See what uses the disk space") {
-                    model.folderSizesPath = target.path
-                }
-                OpenOnMacButton(target: target)
+            let buttons = model.settings.pageLayout.shownItems(in: .overviewButtons)
+            if !buttons.isEmpty {
+                HStack(spacing: 12) { ForEach(buttons, id: \.self) { button($0) } }
             }
-            if let mergedProject { NewWorktreeButtons(project: mergedProject) }
+            if let mergedProject {
+                NewWorktreeButtons(project: mergedProject, items: model.settings.pageLayout.shownItems(in: .worktreeButtons))
+            }
         }
         .padding(.horizontal, 4)
         .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
+    private func button(_ item: PageItem) -> some View {
+        switch item {
+        case .fetch: FetchButton(target: target) { await reloadChanges() }
+        case .push: if target.branch != nil { PushButton(target: target) }
+        case .mainBranch:
+            if let mainStatus = content.mainStatus {
+                MainSyncButtons(target: target, status: mainStatus, isSyncing: $isSyncing) { await reloadChanges() }
+                    .disabled(!isLoaded)
+            }
+        case .folderSizes:
+            ActionCardButton(systemImage: "square.grid.3x3.square", title: "Folder Sizes", detail: "See what uses the disk space") {
+                model.folderSizesPath = target.path
+            }
+        case .openOnMac: OpenOnMacButton(target: target)
+        default: EmptyView()
+        }
     }
 
     private var updateToggle: some View {

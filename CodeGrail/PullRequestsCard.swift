@@ -2,9 +2,9 @@ import AppKit
 import SwiftUI
 import WorkspaceCore
 
-/// The branches of a project and its open pull requests without a worktree. They are on the page of the project,
-/// or in the overview of its only folder.
-struct ProjectGitCards: View {
+/// The open pull requests of a project without a worktree, on the page of the project or in the overview of its only folder.
+/// The card has the space above it, because without pull requests it shows nothing.
+struct PullRequestsCard: View {
     @Environment(\.theme) private var theme
     @Environment(AppModel.self) private var model
     let project: Project
@@ -21,10 +21,9 @@ struct ProjectGitCards: View {
     private var branches: [String?] { ([project.mainCheckout] + project.worktrees).map(\.branch) }
 
     var body: some View {
-        VStack(spacing: 20) {
-            BranchesCard(project: project)
+        VStack(spacing: 0) {
             if !pullRequests.isEmpty {
-                pullRequestCard
+                pullRequestCard.padding(.top, 20)
             }
         }
         .task(id: "\(project.path) \(shownPullRequests) \(branches)") { await loadPullRequests() }
@@ -89,12 +88,18 @@ struct ProjectGitCards: View {
 struct NewWorktreeButtons: View {
     @Environment(AppModel.self) private var model
     let project: Project
+    /// The buttons that show, in their order.
+    var items = PageSection.worktreeButtons.items
 
     var body: some View {
-        HStack(spacing: 12) {
-            ForEach(model.newWorktreeModes(projectPath: project.path)) { mode in
-                ActionCardButton(systemImage: mode.systemImage, title: mode.menuTitle, detail: mode.detail) {
-                    model.newWorktreeRequest = NewWorktreeRequest(projectPath: project.path, mode: mode)
+        let possible = model.newWorktreeModes(projectPath: project.path)
+        let modes = items.compactMap { item in possible.first { $0.pageItem == item } }
+        if !modes.isEmpty {
+            HStack(spacing: 12) {
+                ForEach(modes) { mode in
+                    ActionCardButton(systemImage: mode.systemImage, title: mode.menuTitle, detail: mode.detail) {
+                        model.newWorktreeRequest = NewWorktreeRequest(projectPath: project.path, mode: mode)
+                    }
                 }
             }
         }

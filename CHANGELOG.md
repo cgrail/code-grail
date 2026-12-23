@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Settings** have the cards and buttons of **Home** and **Overview**: turn off the ones that you do not use, and drag them to change their order.
 - When the firewall blocks a host while you look at the terminal, a bar at the top shows the host and offers **Allow**. The running container or VM can reach the host at once, without a restart. **Allow** in the network log works the same way.
 - A project without worktrees is one row in the sidebar, with its branch and its changed files. Before, the project and its main checkout had two rows. Its **Overview** also has **New Branch…**, the check outs, **Branches** and **Pull Requests**. The page of the project and **Default Sandbox for New Worktrees** show when it has a worktree.
 - **Disk Space** on **Home** shows the **Container build cache**, which can use many gigabytes. **Delete…** deletes it. Your containers and images stay.

@@ -36,6 +36,8 @@ struct SettingsView: View {
                 Text("Drag a view to change its place at the top of the window. A view that is off has no place there and no shortcut. A link in a card still opens it. Overview is always first.")
             }
 
+            PageLayoutSettings()
+
             Section {
                 Picker("Theme", selection: $model.settings.appearance) {
                     ForEach(AppAppearance.allCases, id: \.self) { Text($0.title).tag($0) }
