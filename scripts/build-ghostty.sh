@@ -16,7 +16,8 @@ fi
 git -C "$source_dir" fetch --depth 1 origin tag "$version"
 git -C "$source_dir" checkout --quiet "$version"
 
-(cd "$source_dir" && zig build -Doptimize=ReleaseFast -Demit-macos-app=false -Dxcframework-target=native)
+# The app does not use the translations of Ghostty. Without them, the build does not need msgfmt.
+(cd "$source_dir" && zig build -Doptimize=ReleaseFast -Demit-macos-app=false -Dxcframework-target=native -Di18n=false)
 
 rm -rf "$output"
 cp -R "$source_dir/macos/GhosttyKit.xcframework" "$output"
