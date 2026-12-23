@@ -48,6 +48,7 @@ Or use `make`. **Commands** in Code Grail shows these as buttons:
 - `make run` builds the app and starts it. An app that runs already stays open. Both use the same data, so quit the other one first if it has open editors.
 - `make install` builds the app, quits Code Grail, replaces `/Applications/CodeGrail.app` and starts it. This ends the open terminals and stops the containers.
 - `make dmg` builds the dmg of a release.
+- `make release` builds the dmg and publishes it on GitHub.
 
 The logic is in the Swift package `WorkspaceCore`. The app target only connects it to the views.
 
@@ -78,13 +79,15 @@ If you change them, increase `ImageFiles.version`. The app then builds a new ima
 
 ### Release
 
-`scripts/make-dmg.sh` builds the app and packs it into `DerivedData/CodeGrail.dmg`.
+`scripts/make-dmg.sh build` builds the app and packs it into `DerivedData/CodeGrail.dmg`.
 
 To publish a version:
 
-1. Set `MARKETING_VERSION` in `Config/Version.xcconfig` to the new version.
-2. Commit and push to `main`.
-3. Run `scripts/make-dmg.sh upload`. It builds the dmg and publishes it as the GitHub release `v<version>` with the GitHub CLI. If the release exists, the upload fails.
+1. Commit and push to `main`.
+2. Run `scripts/make-dmg.sh`. It builds the dmg and publishes it as the GitHub release `v<version>` with the GitHub CLI.
+
+If the version in `Config/Version.xcconfig` is released already, the script first sets the next version, commits it and pushes it to `main`.
+The next version is the newest one in `CHANGELOG.md`. If that one is released too, the script raises the middle number, like 0.3.0 to 0.4.0.
 
 The download link in the documentation always gives the newest release. Keep the file name `CodeGrail.dmg`.
 

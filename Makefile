@@ -1,5 +1,5 @@
 # Code Grail shows the text after ## as the name of the button.
-.PHONY: run test install dmg
+.PHONY: run test install dmg release
 
 run: ## Build the app and start it
 	scripts/build-app.sh Debug
@@ -12,4 +12,7 @@ install: ## Build the app and replace the installed version
 	scripts/install-app.sh
 
 dmg: ## Build the dmg
+	scripts/make-dmg.sh build
+
+release: ## Publish a new version on GitHub
 	scripts/make-dmg.sh

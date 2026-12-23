@@ -58,5 +58,5 @@ UI text, docs and comments use Simplified Technical English: short sentences, ac
 - **Changelog:** a change a user can see gets a line at the top of the newest section in `CHANGELOG.md`. Say what the app does now.
 - **Documentation:** a new or changed feature, control or setting updates its page in `docs/content/`. After a change there, run `npm run build` in `docs`: it fails on a broken link. `README.md` has only the introduction, which the first page of the documentation also shows down to `## Documentation`, and the development of the app.
 - **Backlog:** `todo.md` lists open items as `[ ]` and done items as `[x]`. Done items stay.
-- **Version:** each commit raises `CURRENT_PROJECT_VERSION` in `Config/Version.xcconfig` by 1, in the same commit. `MARKETING_VERSION` changes only for a release. Set both only in this file, not in Xcode or in `project.pbxproj`.
+- **Version:** each commit raises `CURRENT_PROJECT_VERSION` in `Config/Version.xcconfig` by 1, in the same commit. `MARKETING_VERSION` changes only for a release: `scripts/make-dmg.sh` sets it. Set both only in this file, not in Xcode or in `project.pbxproj`.
 - **Commit:** one item per commit, with an imperative subject of about 60 characters and no scope prefix. Push only when the developer asks.
