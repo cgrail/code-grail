@@ -35,6 +35,7 @@ export default {
       items: [
         { to: '/start', label: 'Get started', position: 'left' },
         { to: '/help', label: 'Help', position: 'left' },
+        { href: `${repository}/releases/latest/download/CodeGrail.dmg`, label: 'Download', position: 'right' },
         { href: repository, label: 'GitHub', position: 'right' },
       ],
     },

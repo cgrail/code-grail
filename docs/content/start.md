@@ -19,6 +19,13 @@ Later starts show the page only when a required item is missing. **Install** run
 Click **Install** to install an item in a terminal, or **Download** to open its download page.
 To check again, select **Code Grail > Check Requirements…**.
 
+## Install
+
+1. Download [CodeGrail.dmg](https://github.com/cgrail/code-grail/releases/latest/download/CodeGrail.dmg). Older versions are on the [releases page](https://github.com/cgrail/code-grail/releases).
+2. Open the file and drag **CodeGrail** to **Applications**.
+3. Start the app from **Applications**. macOS can refuse to run it from another folder.
+4. macOS blocks the first start, because the app is not notarized. Open **System Settings > Privacy & Security** and click **Open Anyway**.
+
 ## Workspace layout
 
 Select one workspace folder. To select another folder later, open **Code Grail > Settings…** and click **General**. The app expects this layout:

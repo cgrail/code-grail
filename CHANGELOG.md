@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- Code Grail is available as a [`.dmg` file](https://github.com/cgrail/code-grail/releases/latest/download/CodeGrail.dmg). Open it and drag the app to **Applications**.
 - **Disk Space** on **Home** has **Clean Up All…**. It cleans up all projects, and deletes the data of all containers that do not run and the container images that no folder uses.
 - **Disk Space** on **Home** shows the container data of your groups in the row **Groups**. Before, it was in **Folders that are gone**, and **Delete Container Data…** there deleted it.
 - **Settings** is a list of pages: **General**, **Appearance**, **Editors**, **Containers**, **Views**, **Home** and **Overview**. Click a page to open it. **Back** (⌘[) returns to the list.

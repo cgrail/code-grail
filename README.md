@@ -69,6 +69,18 @@ The app icon is drawn by `scripts/draw-icon.swift`. To change it, edit the scrip
 The container image files are in `WorkspaceCore/Sources/WorkspaceCore/ImageFiles.swift`.
 If you change them, increase `ImageFiles.version`. The app then builds a new image.
 
+### Release
+
+`scripts/make-dmg.sh` builds the app and packs it into `DerivedData/CodeGrail.dmg`.
+
+To publish a version:
+
+1. Set `MARKETING_VERSION` in `Config/Version.xcconfig` to the new version.
+2. Commit and push to `main`.
+3. Run `scripts/make-dmg.sh upload`. It builds the dmg and publishes it as the GitHub release `v<version>` with the GitHub CLI. If the release exists, the upload fails.
+
+The download link in the documentation always gives the newest release. Keep the file name `CodeGrail.dmg`.
+
 ### Documentation
 
 The documentation is a Docusaurus site in `docs`. The pages are in `docs/content`. The first page also shows the start of this file.
