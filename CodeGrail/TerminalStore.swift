@@ -84,18 +84,18 @@ final class TerminalStore {
     }
 
     /// Types `command` into the shell with the keyboard in the selected tab of `target`, or else into a new tab of `profile`.
-    /// A container or VM shell runs it with Return, a shell on the Mac does not. A pane that runs one command,
+    /// The shell runs it with Return if `runs` allows it for its profile. A pane that runs one command,
     /// like Claude Code, gets no text.
-    func type(_ command: String, for target: EditorTarget, default profile: TerminalProfile) {
+    func type(_ command: String, for target: EditorTarget, default profile: TerminalProfile, runs: (TerminalProfile) -> Bool) {
         let selected = tabs[target.path]?.selectedTab
         let focused = selected?.panes.first { $0.view.window?.firstResponder === $0.view } ?? selected?.panes.last
         if let focused, !focused.runsCommand {
             focused.view.type(command)
-            if focused.profile.runsCommandButtons { focused.view.pressReturn() }
+            if runs(focused.profile) { focused.view.pressReturn() }
             DispatchQueue.main.async { focused.view.window?.makeFirstResponder(focused.view) }
         } else {
-            let runs = profile.on(runtime(target), macShells: macShells).runsCommandButtons
-            tabs[target.path, default: TerminalTabs()].add(pane(profile, for: target, input: command + (runs ? "\n" : "")))
+            let end = runs(profile.on(runtime(target), macShells: macShells)) ? "\n" : ""
+            tabs[target.path, default: TerminalTabs()].add(pane(profile, for: target, input: command + end))
         }
     }
 

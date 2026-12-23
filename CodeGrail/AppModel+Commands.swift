@@ -29,13 +29,23 @@ extension AppModel {
     /// Runs `command` of the selected folder, like a click on its button.
     func runSelectedCommand(_ command: FolderCommand) {
         guard let target = selectedTarget else { return }
-        typeCommand(command.line(root: target.path), for: target)
+        typeCommand(command, for: target)
     }
 
-    /// Shows the terminal of `target` and types `command` without Return, so the user checks it and presses Return.
-    func typeCommand(_ command: String, for target: EditorTarget) {
+    /// Shows the terminal of `target` and types `command`. If the shell must not run it at once
+    /// (`TerminalProfile.runs`), the user checks it and presses Return.
+    func typeCommand(_ command: FolderCommand, for target: EditorTarget) {
         terminals.pickedViews[target.path] = .terminal
-        terminals.type(command, for: target, default: defaultTerminal)
+        terminals.type(command.line(root: target.path), for: target, default: defaultTerminal) { runs(command, in: $0, for: target) }
+    }
+
+    private func runs(_ command: FolderCommand, in profile: TerminalProfile, for target: EditorTarget) -> Bool {
+        profile.runs(command, runtime: runtime(target), groups: projectActions[target.path] ?? [])
+    }
+
+    /// The end of the tooltip of a button that only types its command in a shell on the Mac.
+    func macShellHelp(_ command: FolderCommand, for target: EditorTarget) -> String {
+        runs(command, in: .mac(shell: ""), for: target) ? "" : " In a shell on the Mac, the button only types it: press Return to run it."
     }
 
     /// Reads the commands of the project files, like `package.json`, away from the main thread.

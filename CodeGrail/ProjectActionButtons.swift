@@ -9,10 +9,10 @@ struct ProjectActionButtons: View {
 
     var body: some View {
         ForEach(model.projectActionLayout(for: target).buttons, id: \.line) { command in
-            Button { model.typeCommand(command.line(root: target.path), for: target) } label: {
+            Button { model.typeCommand(command, for: target) } label: {
                 CommandTitle(command: command)
             }
-            .help("Run “\(command.title)” in the terminal. In a shell on the Mac, the button only types it: press Return to run it.")
+            .help("Run “\(command.title)” in the terminal." + model.macShellHelp(command, for: target))
         }
     }
 }
@@ -41,7 +41,7 @@ struct ProjectActionMenu: View {
 
     private func items(_ commands: [FolderCommand]) -> some View {
         ForEach(commands, id: \.line) { command in
-            Button(command.buttonTitle) { model.typeCommand(command.line(root: target.path), for: target) }
+            Button(command.buttonTitle) { model.typeCommand(command, for: target) }
                 .help(command.title)
         }
     }

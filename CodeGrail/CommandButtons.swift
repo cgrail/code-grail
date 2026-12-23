@@ -2,7 +2,7 @@ import SwiftUI
 import WorkspaceCore
 
 /// The commands that a folder uses most, as buttons. A click runs the command in the container or VM of the folder.
-/// In a shell on the Mac, it only types the command (`TerminalProfile.runsCommandButtons`).
+/// In a shell on the Mac, it only types some commands (`TerminalProfile.runs`).
 /// A command of a subfolder, like `ui: npm start`, goes to its subfolder first. Each button shows how often the command ran
 /// and its shortcut: ⌥⌘1 to ⌥⌘5 run the buttons by their place.
 struct CommandButtons: View {
@@ -16,7 +16,7 @@ struct CommandButtons: View {
         ForEach(Array(lines.enumerated()), id: \.element) { index, line in
             let command = model.command(line: line, path: target.path)
             let count = model.commands.count(of: line, path: target.path)
-            Button { model.typeCommand(command.line(root: target.path), for: target) } label: {
+            Button { model.typeCommand(command, for: target) } label: {
                 HStack(spacing: 6) {
                     CommandTitle(command: command)
                     Text("×\(count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
@@ -25,7 +25,7 @@ struct CommandButtons: View {
             }
             .help((command.folder.isEmpty ? "Run “\(command.command)” in the terminal."
                    : "Run “\(command.command)” in the subfolder \(command.folder) in the terminal.")
-                  + " It ran \(count) \(count == 1 ? "time" : "times"). In a shell on the Mac, the button only types it: press Return to run it.")
+                  + " It ran \(count) \(count == 1 ? "time" : "times")." + model.macShellHelp(command, for: target))
         }
     }
 }

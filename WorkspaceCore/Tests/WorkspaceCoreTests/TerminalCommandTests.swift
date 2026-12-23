@@ -35,10 +35,15 @@ final class TerminalCommandTests: XCTestCase {
         XCTAssertEqual(TerminalCommand.shell(.container, for: target), TerminalCommand.containerShell(for: target))
     }
 
-    func testCommandButtonsRunOnlyInTheContainerAndTheVM() {
-        XCTAssertTrue(TerminalProfile.container.runsCommandButtons)
-        XCTAssertTrue(TerminalProfile.vm.runsCommandButtons)
-        XCTAssertFalse(TerminalProfile.mac(shell: "/bin/zsh").runsCommandButtons, "a program in the container can make up a command")
+    func testOnTheMacAButtonRunsOnlyCommandsOfTheProjectFiles() {
+        let groups = [ProjectActionGroup(tool: "Make", folder: "ui", main: ["make"], others: ["make run"])]
+        let known = FolderCommand(folder: "ui", command: "make run"), other = FolderCommand(folder: "", command: "make run")
+        let mac = TerminalProfile.mac(shell: "/bin/zsh")
+        XCTAssertTrue(TerminalProfile.container.runs(other, runtime: .container, groups: []))
+        XCTAssertTrue(TerminalProfile.vm.runs(other, runtime: .vm, groups: []))
+        XCTAssertTrue(mac.runs(known, runtime: .mac, groups: groups))
+        XCTAssertFalse(mac.runs(other, runtime: .mac, groups: groups), "a program in the terminal can make up a command")
+        XCTAssertFalse(mac.runs(known, runtime: .container, groups: groups), "the container can write the project files")
     }
 
     func testFishPromptMarksSendOSC133() throws {

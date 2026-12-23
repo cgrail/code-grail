@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- If a folder runs on the Mac, a click in **Commands** runs a command of the project files at once, like `make test` or `npm start`. Each other command is still only typed in a shell on the Mac.
 - **Commands** shows readable names for the targets of a `Makefile`. Write the name after `##`, like `test: ## Run the tests`. The tooltip shows the command. If a project describes targets like this, only these are buttons, and **More** has all commands.
 - Code Grail is available as a [`.dmg` file](https://github.com/cgrail/code-grail/releases/latest/download/CodeGrail.dmg). Open it and drag the app to **Applications**.
 - **Disk Space** on **Home** has **Clean Up All…**. It cleans up all projects, and deletes the data of all containers that do not run and the container images that no folder uses.
