@@ -21,7 +21,7 @@ To check again, select **Code Grail > Check Requirements…**.
 
 ## Workspace layout
 
-Select one workspace folder. To select another folder later, open **Code Grail > Settings**. The app expects this layout:
+Select one workspace folder. To select another folder later, open **Code Grail > Settings…** and click **General**. The app expects this layout:
 
 ```
 workspace/

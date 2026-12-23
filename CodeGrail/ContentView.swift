@@ -8,6 +8,7 @@ struct ContentView: View {
     private var windowTitle: (title: String, subtitle: String) {
         if model.showsWorkspaceTerminal { return ("Terminal", model.workspaceTerminalTarget.path) }
         if model.showsClaude { return ("Claude", model.workspaceTerminalTarget.path) }
+        if let page = model.settingsPage { return (page.title, "Settings") }
         if model.showsSettings { return ("Settings", "") }
         if let clone = model.selectedClone { return (clone.repository.name, "Clone") }
         return model.snapshot?.windowTitle(forSelection: model.selectedPath) ?? ("Code Grail", "")

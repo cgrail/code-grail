@@ -15,7 +15,7 @@ The app clones GitHub repositories with the GitHub CLI on the Mac. It uses the s
 5. Set the options of the project, then click **Clone**:
    - **Sandbox**: **Container**, **macOS VM** or **Mac**, for the main checkout and as the default for new worktrees.
    - **Start the container when you select a folder**, on by default. For a VM it is off by default.
-   - **Memory** of each container or VM of the project. The default is **Memory** of **Settings**.
+   - **Memory** of each container or VM of the project. The default is **Memory** in **Containers** of **Settings**.
    - **Network Access**: **Full** is the default and allows all hosts. **Limited** turns on the firewall. Select it only if you know which hosts the project needs: installs, builds and tools can fail until you allow their hosts. The option does not show for the **Mac**, which has no firewall.
    - **Update Automatically**: after each fetch, the main checkout moves forward to its upstream branch when no file is changed. It is on by default.
 
@@ -50,4 +50,4 @@ Before the first clone from an SSH host, run `ssh git@<host>` one time in a term
 The app opens the links of **Open with GitHub Desktop** on github.com, like `x-github-client://openRepo/https://github.com/owner/name?branch=main`.
 If the workspace folder has a clone of the repository, the app selects the folder on the branch of the link, else the project.
 If it has no clone, **Clone from GitHub** shows with only this repository and its options. Click **Clone** to clone it to `<workspace>/<repository name>`.
-If GitHub Desktop is installed too, macOS sends the link to one of the two apps. To select the app, open **Settings** and set **Open with GitHub Desktop opens** in **Links from GitHub** to **Code Grail**. The list shows each app that can open the links, so you can select GitHub Desktop again.
+If GitHub Desktop is installed too, macOS sends the link to one of the two apps. To select the app, open **General** in **Settings** and set **Open with GitHub Desktop opens** in **Links from GitHub** to **Code Grail**. The list shows each app that can open the links, so you can select GitHub Desktop again.

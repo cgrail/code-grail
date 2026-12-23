@@ -17,7 +17,7 @@ Select **Code Grail > Check Requirements…**. The page shows the items that are
 ## A container does not start
 
 1. Read the log in the editor area. It stays open after a failed start.
-2. If a program is missing or old in the container, click **Rebuild Image** at the bottom of **Settings**. This stops all editors.
+2. If a program is missing or old in the container, click **Rebuild Image** in **Containers** of **Settings**. This stops all editors.
 3. If an install or a build cannot reach a host, look at **Network Access** of the project. See [the network connections of a container](sandbox.md#see-the-network-connections-of-a-container).
 
 ## Report a bug

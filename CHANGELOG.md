@@ -4,6 +4,7 @@
 
 - **Disk Space** on **Home** has **Clean Up All…**. It cleans up all projects, and deletes the data of all containers that do not run and the container images that no folder uses.
 - **Disk Space** on **Home** shows the container data of your groups in the row **Groups**. Before, it was in **Folders that are gone**, and **Delete Container Data…** there deleted it.
+- **Settings** is a list of pages: **General**, **Appearance**, **Editors**, **Containers**, **Views**, **Home** and **Overview**. Click a page to open it. **Back** (⌘[) returns to the list.
 - The command buttons in the terminal and in **Overview** update when a command in the terminal ends, for example `pnpm install`. Before, it took up to 10 seconds.
 - When a server with a web page starts in a container, a toast offers to open the page in the browser. **Always Open** opens the pages of all new servers of the project. **Port Forwarding** in **Network Access** turns it off.
 - **Reset to origin/main…** always works, also when the branch is the same as the main branch. So **Reset and Delete Ignored Files** can always clean the folder.

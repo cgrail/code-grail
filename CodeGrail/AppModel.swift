@@ -37,6 +37,8 @@ final class AppModel {
     var errorMessage: String?
     /// The project whose **Network Access** shows as a sub view, or `nil`.
     var networkAccessPath: String?
+    /// The page of **Settings** that shows as a sub view, or `nil` for the list of the pages.
+    var settingsPage: SettingsPage?
     /// The folder whose **Folder Sizes** shows as a sub view, or `nil`.
     var folderSizesPath: String?
     /// `true` while **Open Quickly** (⌘G) shows.

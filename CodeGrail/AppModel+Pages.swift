@@ -24,7 +24,7 @@ extension AppModel {
 
     /// `true` while a sub view shows in place of the content, with **Back** at the top.
     var showsSubView: Bool {
-        showsPrerequisites || newWorktreeRequest != nil || showsCloneProject || editedGroup != nil
+        showsPrerequisites || newWorktreeRequest != nil || showsCloneProject || editedGroup != nil || settingsPage != nil
             || shownNetworkAccessPath != nil || shownFolderSizesPath != nil
     }
 
@@ -34,6 +34,7 @@ extension AppModel {
         else if newWorktreeRequest != nil { newWorktreeRequest = nil }
         else if showsCloneProject { showsCloneProject = false; pendingClone = nil }
         else if editedGroup != nil { editedGroup = nil }
+        else if settingsPage != nil { settingsPage = nil }
         else if shownNetworkAccessPath != nil { networkAccessPath = nil }
         else { folderSizesPath = nil }
     }
@@ -45,6 +46,7 @@ extension AppModel {
         showsCloneProject = false
         pendingClone = nil
         editedGroup = nil
+        settingsPage = nil
         networkAccessPath = nil
         folderSizesPath = nil
     }
