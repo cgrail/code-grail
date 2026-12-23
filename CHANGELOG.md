@@ -2,7 +2,7 @@
 
 ## 0.3.0
 
-- A project without worktrees is one row in the sidebar, with its branch and its changed files. Before, the project and its main checkout had two rows. Its **Overview** also has **Branches** and **Pull Requests**. The page of the project and **Default Sandbox for New Worktrees** show when it has a worktree.
+- A project without worktrees is one row in the sidebar, with its branch and its changed files. Before, the project and its main checkout had two rows. Its **Overview** also has **New Branch…**, the check outs, **Branches** and **Pull Requests**. The page of the project and **Default Sandbox for New Worktrees** show when it has a worktree.
 - **Disk Space** on **Home** shows the **Container build cache**, which can use many gigabytes. **Delete…** deletes it. Your containers and images stay.
 - **Overview** of a folder has **Open on the Mac**. It opens the folder in Xcode, in the VS Code app, in IntelliJ IDEA or in Ghostty. Without Ghostty, it opens Terminal with fish.
 - **Reset to origin/main…** also offers **Reset and Delete Ignored Files**. It deletes the files that git ignores too, like `.env`, `node_modules` and build output.

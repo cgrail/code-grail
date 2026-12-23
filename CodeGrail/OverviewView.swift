@@ -119,6 +119,7 @@ struct OverviewView: View {
                 }
                 OpenOnMacButton(target: target)
             }
+            if let mergedProject { NewWorktreeButtons(project: mergedProject) }
         }
         .padding(.horizontal, 4)
         .padding(.bottom, 8)

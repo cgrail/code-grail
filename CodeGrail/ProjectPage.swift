@@ -24,13 +24,7 @@ struct ProjectPage: View {
                         if model.context(of: project) != nil { ProjectSummary(project: project) }
                     }
                 }
-                HStack(spacing: 12) {
-                    ForEach(model.newWorktreeModes(projectPath: project.path)) { mode in
-                        ActionCardButton(systemImage: mode.systemImage, title: mode.menuTitle, detail: mode.detail) {
-                            model.newWorktreeRequest = NewWorktreeRequest(projectPath: project.path, mode: mode)
-                        }
-                    }
-                }
+                NewWorktreeButtons(project: project)
             }
             .padding(.horizontal, 4)
             .padding(.bottom, 8)

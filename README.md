@@ -81,7 +81,7 @@ The app gets the pull requests and the GitHub projects with the GitHub CLI. If G
 
 ## Projects and worktrees
 
-A project without worktrees is one row in the sidebar. Select it to show the **Overview** of its folder, which also has **Branches** and **Pull Requests**. Click **…** in the row or right-click it to add a worktree or to delete the project.
+A project without worktrees is one row in the sidebar. Select it to show the **Overview** of its folder, which also has **New Branch…**, **Check Out Branch…**, **Check Out Pull Request…**, **Branches** and **Pull Requests**. Click **…** in the row or right-click it to add a worktree or to delete the project.
 A project with worktrees has its own row, above its main checkout and its worktrees.
 A project of someone else shows its owner and its git host under the name, for example "Codeberg on codeberg.org". Your own projects are the GitHub repositories of your account and its organizations. **Home** reads them with the GitHub CLI. The app cannot know your accounts on other hosts, so the projects there always show the owner.
 Drag the row of a project up or down to change the order of the projects. The app keeps the order. A new project comes last.
@@ -110,7 +110,7 @@ Click the `…` button in the row of a project, or right-click the row. **New Wo
 - **Check Out Pull Request**: fetches a GitHub pull request from `origin` to the branch `pr-<number>` and checks it out in a new worktree. The branch `pr-<number>` has no upstream branch, so **Update Branch** does not work for it. Select the pull request in the list of open pull requests, or enter its number. This item shows only when the project has an open pull request.
 - **Delete Project**: stops the editors of the project and moves the project folder and its worktrees to the Trash.
 
-The same buttons are on the page of a project with worktrees.
+The same buttons are on the page of a project with worktrees, and in the **Overview** of the only folder of a project.
 
 **Sandbox** in **New Worktree** selects where the new worktree runs: **Container**, **macOS VM** or **Mac**. The tag **Default** marks the default of the project, which is selected first. Change it later in the **Sandbox** card in the **Overview** of the worktree. **Check Out** on the page of the project and **New Worktree** of a branch use the default.
 

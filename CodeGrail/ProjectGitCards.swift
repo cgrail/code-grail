@@ -85,6 +85,22 @@ struct ProjectGitCards: View {
     }
 }
 
+/// **New Branch…** and the check outs of a project, as a row of the header of its page or of the overview of its only folder.
+struct NewWorktreeButtons: View {
+    @Environment(AppModel.self) private var model
+    let project: Project
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ForEach(model.newWorktreeModes(projectPath: project.path)) { mode in
+                ActionCardButton(systemImage: mode.systemImage, title: mode.menuTitle, detail: mode.detail) {
+                    model.newWorktreeRequest = NewWorktreeRequest(projectPath: project.path, mode: mode)
+                }
+            }
+        }
+    }
+}
+
 /// What a project of someone else is about: the start of its README file.
 struct ProjectSummary: View {
     let project: Project
