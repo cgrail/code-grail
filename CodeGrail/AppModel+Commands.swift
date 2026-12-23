@@ -6,6 +6,9 @@ extension AppModel {
     func recordCommand(_ command: String, path: String) {
         commands.record(command, path: path)
         try? commands.save()
+        // An install, a build or a generator can add commands, so do not wait for the next read.
+        guard let target = terminalTarget(path: path) else { return }
+        Task { await loadProjectActions(of: target) }
     }
 
     /// The command buttons of the selected folder, the most used first. ⌥⌘1 to ⌥⌘5 run them.

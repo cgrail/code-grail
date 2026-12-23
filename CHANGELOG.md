@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- The command buttons in the terminal and in **Overview** update when a command in the terminal ends, for example `pnpm install`. Before, it took up to 10 seconds.
 - When a server with a web page starts in a container, a toast offers to open the page in the browser. **Always Open** opens the pages of all new servers of the project. **Port Forwarding** in **Network Access** turns it off.
 - **Reset to origin/main…** always works, also when the branch is the same as the main branch. So **Reset and Delete Ignored Files** can always clean the folder.
 - **Settings** have the cards and buttons of **Home** and **Overview**: turn off the ones that you do not use, and drag them to change their order.
