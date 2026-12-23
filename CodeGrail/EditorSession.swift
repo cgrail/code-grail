@@ -30,4 +30,8 @@ struct EditorSession: Equatable {
     var openPorts: [PortForward] { ports.filter { servers.contains($0.containerPort) } }
     /// The address of the container in the network of the Mac. The forwarded ports connect to it.
     var address: String?
+    /// The hosts that the firewall blocked and that the bar over the terminal offers to allow.
+    var blockedHosts: [String] = []
+    /// The blocked hosts that the user closed the bar for. The bar offers them again after a restart.
+    var dismissedHosts: Set<String> = []
 }

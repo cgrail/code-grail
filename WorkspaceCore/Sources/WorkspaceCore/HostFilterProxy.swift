@@ -7,7 +7,10 @@ public final class HostFilterProxy: @unchecked Sendable {
     private let queue = DispatchQueue(label: "CodeGrail.HostFilterProxy")
     private let listener: NWListener
     /// The hosts that the VM can reach, or `nil` for all hosts. `*.example.com` allows all subdomains of `example.com`.
-    private let allowedHosts: Set<String>?
+    private var allowedHosts: Set<String>?
+    private var blocked: [String] = []
+    /// Guards `allowedHosts` and `blocked`: the app and the queue of the proxy use both.
+    private let lock = NSLock()
     /// Gets each request: the host and if the proxy allowed it.
     private let onRequest: @Sendable (_ host: String, _ allowed: Bool) -> Void
 
@@ -48,8 +51,21 @@ public final class HostFilterProxy: @unchecked Sendable {
         listener.cancel()
     }
 
+    /// The hosts that the proxy blocked, each one time, the most recent first.
+    public var blockedHosts: [String] { lock.withLock { blocked } }
+
+    /// Allows `host` from now on.
+    public func allow(_ host: String) {
+        _ = lock.withLock { allowedHosts?.insert(host.lowercased()) }
+    }
+
+    /// A program in the VM selects the hosts, so the list keeps only the last 100.
+    private func noteBlocked(_ host: String) {
+        lock.withLock { blocked = Array(([host] + blocked.filter { $0 != host }).prefix(100)) }
+    }
+
     public func allows(_ host: String) -> Bool {
-        guard let allowedHosts else { return true }
+        guard let allowedHosts = lock.withLock({ allowedHosts }) else { return true }
         let host = host.lowercased()
         if allowedHosts.contains(host) { return true }
         // Each parent domain of the host, as a wildcard: a.b.example.com gives *.b.example.com, *.example.com and *.com.
@@ -84,6 +100,7 @@ public final class HostFilterProxy: @unchecked Sendable {
                 return self.reply(ProxyRequest.badRequest, to: client)
             }
             let allowed = self.allows(request.host)
+            if !allowed { self.noteBlocked(request.host) }
             self.onRequest(request.host, allowed)
             guard allowed, let port = NWEndpoint.Port(rawValue: request.port) else {
                 return self.reply(ProxyRequest.forbidden, to: client)

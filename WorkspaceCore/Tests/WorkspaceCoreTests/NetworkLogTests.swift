@@ -46,6 +46,7 @@ final class NetworkLogTests: XCTestCase {
         XCTAssertEqual(change("a.example", allowed: false), .allow("a.example"))
         XCTAssertEqual(change(nil, allowed: false), .allow("1.2.3.4"))
         XCTAssertEqual(change("pypi.org", allowed: true), .block("pypi.org"))
+        XCTAssertEqual(change("pypi.org", allowed: false), .block("pypi.org"), "allowed after the blocked connection")
         XCTAssertNil(change("api.anthropic.com", allowed: true))
     }
 

@@ -9,7 +9,7 @@ struct NetworkView: View {
     @State private var connections: [NetworkConnection] = []
     /// The owner of each address without a host name. An empty owner marks a failed lookup.
     @State private var owners: [String: String] = [:]
-    /// Network Access of the project changed. The firewall reads its hosts when the container starts.
+    /// **Block** removed a host from Network Access of the project. The firewall reads its hosts when the container starts.
     @State private var needsRestart = false
     @State private var selection = Set<NetworkConnection.ID>()
 
@@ -99,6 +99,7 @@ struct NetworkView: View {
     }
 
     private func apply(_ change: FirewallChange) {
+        if case .allow(let host) = change { return model.allowHosts([host], path: path) }
         guard var access, let projectPath = model.snapshot?.target(withPath: path)?.projectPath else { return }
         access.hosts = change.applied(to: access.hosts)
         model.settings.setNetworkAccess(access, projectPath: projectPath)

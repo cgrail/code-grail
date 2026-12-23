@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- When the firewall blocks a host while you look at the terminal, a bar at the top shows the host and offers **Allow**. The running container or VM can reach the host at once, without a restart. **Allow** in the network log works the same way.
 - A project without worktrees is one row in the sidebar, with its branch and its changed files. Before, the project and its main checkout had two rows. Its **Overview** also has **New Branch…**, the check outs, **Branches** and **Pull Requests**. The page of the project and **Default Sandbox for New Worktrees** show when it has a worktree.
 - **Disk Space** on **Home** shows the **Container build cache**, which can use many gigabytes. **Delete…** deletes it. Your containers and images stay.
 - **Overview** of a folder has **Open on the Mac**. It opens the folder in Xcode, in the VS Code app, in IntelliJ IDEA or in Ghostty. Without Ghostty, it opens Terminal with fish.

@@ -10,6 +10,7 @@ public enum KnownHosts {
         ("claude.com", "Claude Code: the sign-in with a Claude account. Claude Code needs it."),
         ("sentry.io", "Error reports, for example of Claude Code. Not needed."),
         ("statsig.com", "Feature flags and usage data, for example of Claude Code. Not needed."),
+        ("datadoghq.com", "Logs and usage data, for example of Claude Code. Not needed."),
         ("events.data.microsoft.com", "VS Code usage data (telemetry). Not needed. Blocking it is fine."),
         ("dc.services.visualstudio.com", "VS Code usage data (telemetry). Not needed. Blocking it is fine."),
         ("applicationinsights.azure.com", "Usage data of VS Code or an extension. Not needed. Blocking it is fine."),
@@ -33,6 +34,16 @@ public enum KnownHosts {
         ("pythonhosted.org", "Python package downloads. Needed for `pip install`."),
         ("debian.org", "Debian packages. Needed for `apt-get install`."),
     ]
+
+    /// The hosts of `all` that only get usage data and error reports, or that VS Code asks by itself.
+    static let usageData = ["statsig.anthropic.com", "sentry.io", "statsig.com", "datadoghq.com", "events.data.microsoft.com",
+                            "dc.services.visualstudio.com", "applicationinsights.azure.com", "vscode-sync.trafficmanager.net",
+                            "exp.enterprise.githubcopilot.com", "exp.individual.githubcopilot.com"]
+
+    /// `true` for a host that no command of the user needs.
+    static func isUsageData(_ host: String) -> Bool {
+        usageData.contains { host == $0 || host.hasSuffix("." + $0) }
+    }
 
     /// What `host` is, or `nil` for a host that this list does not know.
     public static func about(_ host: String) -> String? {

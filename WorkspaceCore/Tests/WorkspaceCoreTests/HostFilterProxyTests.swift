@@ -60,6 +60,18 @@ final class HostFilterProxyTests: XCTestCase {
         XCTAssertTrue(blocked.hasPrefix("HTTP/1.1 403"))
     }
 
+    func testAllowsABlockedHostWhileItRuns() async throws {
+        let proxy = try HostFilterProxy(address: "127.0.0.1", allowedHosts: [])
+        defer { proxy.stop() }
+        for host in ["a.example", "b.example", "a.example"] {
+            _ = try await RawClient(port: proxy.port).send("CONNECT \(host):443 HTTP/1.1\r\n\r\n")
+        }
+        XCTAssertEqual(proxy.blockedHosts, ["a.example", "b.example"])
+        proxy.allow("A.example")
+        XCTAssertTrue(proxy.allows("a.example"))
+        XCTAssertFalse(proxy.allows("b.example"))
+    }
+
     func testAWildcardAllowsTheSubdomains() throws {
         let proxy = try HostFilterProxy(address: "127.0.0.1", allowedHosts: ["*.githubusercontent.com", "github.com"])
         defer { proxy.stop() }

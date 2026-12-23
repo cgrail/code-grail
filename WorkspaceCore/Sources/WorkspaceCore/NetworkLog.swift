@@ -67,12 +67,13 @@ public enum FirewallChange: Equatable, Sendable {
     case allow(String)
     case block(String)
 
-    /// Allow for a blocked connection. Block only for a host of the list in `extraAllowedHosts`: the built-in hosts stay allowed.
+    /// Block for a host of the list in `extraAllowedHosts`, also when its last connection was blocked: the built-in hosts stay allowed.
+    /// Allow for another blocked connection.
     /// An address without a host name uses the address.
     public static func change(for connection: NetworkConnection, extraAllowedHosts: [String]) -> FirewallChange? {
         let name = connection.host ?? connection.address
-        if !connection.isAllowed { return .allow(name) }
-        return extraAllowedHosts.contains(name) ? .block(name) : nil
+        if extraAllowedHosts.contains(name) { return .block(name) }
+        return connection.isAllowed ? nil : .allow(name)
     }
 
     public func applied(to hosts: [String]) -> [String] {

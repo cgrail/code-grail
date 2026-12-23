@@ -1,7 +1,7 @@
 import SwiftUI
 import WorkspaceCore
 
-/// Bars at the top of the content, in place of alerts: the last error, a link to a port that is not forwarded, and the question for the default view.
+/// Bars at the top of the content, in place of alerts: the last error, a link to a port that is not forwarded, the hosts that the firewall blocked, and the question for the default view.
 struct NoticeBars: View {
     @Environment(\.theme) private var theme
     @Environment(AppModel.self) private var model
@@ -31,6 +31,30 @@ struct NoticeBars: View {
                         .accessibilityLabel("Close")
                 }
             }
+            if let path = model.shownTerminalPath, let hosts = model.sessions[path]?.blockedHosts, let host = hosts.first {
+                bar(systemImage: "network.badge.shield.half.filled", color: theme.warning) {
+                    Text("The firewall blocked \(hosts.formatted()). Allow what you need, then run the command again.").lineLimit(4)
+                } actions: {
+                    if hosts.count == 1 {
+                        Button("Allow \(host)") { model.allowHosts(hosts, path: path) }
+                            .help("Add \(host) to Network Access of the project")
+                    } else {
+                        Menu("Allow") {
+                            ForEach(hosts, id: \.self) { host in
+                                Button(host) { model.allowHosts([host], path: path) }
+                            }
+                            Divider()
+                            Button("All \(hosts.count) Hosts") { model.allowHosts(hosts, path: path) }
+                        }
+                        .fixedSize()
+                        .help("Add hosts to Network Access of the project")
+                    }
+                    Button { model.dismissBlockedHosts(path: path) } label: { Image(systemName: "xmark") }
+                        .buttonStyle(.borderless)
+                        .help("Close")
+                        .accessibilityLabel("Close")
+                }
+            }
             // With VS Code or the terminal hidden, there is no choice.
             if model.settings.defaultView == nil && model.selectedTarget != nil && model.settings.hiddenViews.allSatisfy({ !WorkView.openable.contains($0) }) {
                 bar(systemImage: "questionmark.circle.fill", color: theme.accent) {
@@ -40,6 +64,13 @@ struct NoticeBars: View {
                         Button(view.title) { model.settings.defaultView = view }
                     }
                 }
+            }
+        }
+        .task(id: model.shownTerminalPath) {
+            guard let path = model.shownTerminalPath else { return }
+            while !Task.isCancelled {
+                await model.updateBlockedHosts(path: path)
+                try? await Task.sleep(for: .seconds(3))
             }
         }
     }
