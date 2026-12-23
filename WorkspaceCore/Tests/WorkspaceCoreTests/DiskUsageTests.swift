@@ -15,10 +15,11 @@ final class DiskUsageTests: XCTestCase {
             """)
         runner.on(["du"], status: 1, output: "10\t\(Sample.root)/project1\n5\t\(worktree.path)\n3\t/v/a.img\n2\t/v/gone.img\n")
 
-        let usage = await DiskUsage(runner: runner).usage(of: [project])
+        let usage = await DiskUsage(runner: runner).usage(of: [project], groups: [])
 
         XCTAssertEqual(usage, WorkspaceDiskUsage(
             projects: [project.path: ProjectDiskUsage(folders: 15 * 1024, volumes: [worktree.path: 3 * 1024])],
+            groups: [:],
             unusedVolumes: ["ww-gone-123-data": 2 * 1024]))
         XCTAssertEqual(usage.projects[project.path]?.volumesTotal, 3 * 1024)
         XCTAssertEqual(runner.calls.last, ["du", "-sk", Sample.root + "/project1", worktree.path, "/v/a.img", "/v/gone.img"])
@@ -53,7 +54,7 @@ final class DiskUsageTests: XCTestCase {
         runner.on(["container"], status: 1)
         runner.on(["du"], output: "bad line\n7\t\(Sample.root)/project1\n")
 
-        let usage = await DiskUsage(runner: runner).usage(of: [project])
+        let usage = await DiskUsage(runner: runner).usage(of: [project], groups: [])
 
         XCTAssertEqual(usage.projects[project.path], ProjectDiskUsage(folders: 7 * 1024, volumes: [:]))
         XCTAssertEqual(usage.unusedVolumes, [:])
@@ -99,5 +100,43 @@ final class DiskUsageTests: XCTestCase {
         try await usage.deleteVolumes(named: ["ww-a-data", "ww-b-data"])
 
         XCTAssertEqual(runner.calls, [["container", "volume", "delete", "ww-a-data", "ww-b-data"]])
+    }
+
+    func testAGroupIsNotAFolderThatIsGone() async {
+        let group = FolderGroup(name: "Services", paths: [worktree.path]).target(root: "/groups", projects: [project])
+        let volume = ContainerSpec.dataVolumeName(for: group)
+        let runner = FakeRunner()
+        runner.on(["container", "volume", "list"], output: #"[{"configuration":{"name":"\#(volume)","source":"/v/g.img"}}]"#)
+        runner.on(["du"], output: "4\t/v/g.img\n")
+
+        let usage = await DiskUsage(runner: runner).usage(of: [project], groups: [group])
+
+        XCTAssertEqual(usage.groups, [group.path: 4 * 1024])
+        XCTAssertEqual(usage.unusedVolumes, [:])
+    }
+
+    func testAllVolumesThatCanGoLeaveOutTheRunningContainers() {
+        let groups = ["A", "B"].map { FolderGroup(name: $0, paths: []).target(root: "/groups", projects: []) }
+        let usage = WorkspaceDiskUsage(
+            projects: [project.path: ProjectDiskUsage(folders: 0, volumes: [project.path: 1, worktree.path: 1])],
+            groups: [groups[0].path: 1, groups[1].path: 1], unusedVolumes: ["ww-gone-data": 1])
+
+        XCTAssertEqual(usage.deletableVolumes(of: [project], groups: groups, running: [project.path, groups[0].path]),
+                       [ContainerSpec.dataVolumeName(for: worktree), ContainerSpec.dataVolumeName(for: groups[1]), "ww-gone-data"])
+    }
+
+    func testACleanUpGoesOnAfterAnErrorAndThrowsTheFirst() async {
+        let other = Sample.project("project2")
+        let runner = FakeRunner()
+        runner.on(["container", "volume", "delete"], status: 1, errorOutput: "volume in use")
+        runner.on(["git"], status: 1, errorOutput: "gc failed")
+
+        do {
+            try await DiskUsage(runner: runner).cleanUp([project, other], volumes: ["ww-a-data"])
+            XCTFail("The clean up must throw.")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("volume in use"), error.localizedDescription)
+        }
+        XCTAssertEqual(runner.calls.map { $0[0] }, ["container", "git", "git"])
     }
 }

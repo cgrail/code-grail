@@ -22,11 +22,13 @@ public struct ProjectDiskUsage: Codable, Equatable, Sendable {
     }
 }
 
-/// The disk space of the projects, and of the data volumes of folders that are gone.
+/// The disk space of the projects and the groups, and of the data volumes of folders that are gone.
 public struct WorkspaceDiskUsage: Codable, Equatable, Sendable {
     /// By project path.
     public var projects: [String: ProjectDiskUsage]
-    /// Bytes of the data volumes of no folder of the projects, by volume name. For example, the folder of a removed worktree.
+    /// Bytes of the data volumes of the groups, by group path. `nil` in a file of an older version.
+    public var groups: [String: Int64]?
+    /// Bytes of the data volumes of no project and no group, by volume name. For example, the folder of a removed worktree.
     public var unusedVolumes: [String: Int64]
     /// Bytes of the macOS images that Tart downloaded, or `nil` without Tart. `DiskUsage` does not read it.
     public var imageBytes: Int64?
@@ -35,9 +37,21 @@ public struct WorkspaceDiskUsage: Codable, Equatable, Sendable {
     /// Bytes of the builder of the `container` tool with its cache, or `nil` without a builder. `usage(of:)` does not read it.
     public var buildCacheBytes: Int64?
 
-    public init(projects: [String: ProjectDiskUsage], unusedVolumes: [String: Int64]) {
+    public init(projects: [String: ProjectDiskUsage], groups: [String: Int64]? = nil, unusedVolumes: [String: Int64]) {
         self.projects = projects
+        self.groups = groups
         self.unusedVolumes = unusedVolumes
+    }
+
+    /// The data volumes of `groups` whose container does not run.
+    public func deletableVolumes(ofGroups groups: [EditorTarget], running: Set<String>) -> [String] {
+        groups.filter { self.groups?[$0.path] != nil && !running.contains($0.path) }.map(ContainerSpec.dataVolumeName)
+    }
+
+    /// All data volumes that can go: of the projects, of the groups and of the folders that are gone.
+    public func deletableVolumes(of projects: [Project], groups: [EditorTarget], running: Set<String>) -> [String] {
+        projects.flatMap { self.projects[$0.path]?.deletableVolumes(of: $0, running: running) ?? [] }
+            + deletableVolumes(ofGroups: groups, running: running) + unusedVolumes.keys.sorted()
     }
 }
 
@@ -49,14 +63,14 @@ public struct DiskUsage: Sendable {
         self.runner = runner
     }
 
-    public func usage(of projects: [Project]) async -> WorkspaceDiskUsage {
+    public func usage(of projects: [Project], groups: [EditorTarget]) async -> WorkspaceDiskUsage {
         let sources = await volumeSources()
         let targets = projects.flatMap { [$0.mainCheckout] + $0.worktrees }
-        let used = Set(targets.map(ContainerSpec.dataVolumeName))
+        let used = Set((targets + groups).map(ContainerSpec.dataVolumeName))
         let unused = sources.filter {
             $0.key.hasPrefix(ContainerSpec.namePrefix) && $0.key.hasSuffix("-data") && !used.contains($0.key)
         }
-        let volumePaths = targets.compactMap { target in
+        let volumePaths = (targets + groups).compactMap { target in
             sources[ContainerSpec.dataVolumeName(for: target)].map { (target.path, $0) }
         }
         let sizes = await bytes(of: targets.map(\.path) + volumePaths.map(\.1) + unused.values.sorted())
@@ -67,6 +81,7 @@ public struct DiskUsage: Sendable {
                 return (project.path, ProjectDiskUsage(folders: paths.reduce(0) { $0 + (sizes[$1] ?? 0) },
                                                       volumes: volumes.filter { paths.contains($0.key) }))
             }, uniquingKeysWith: { first, _ in first }),
+            groups: volumes.filter { volume in groups.contains { $0.path == volume.key } },
             unusedVolumes: unused.mapValues { sizes[$0] ?? 0 })
     }
 
@@ -109,6 +124,17 @@ public struct DiskUsage: Sendable {
     /// The worktrees keep their objects in the project, so one run cleans them too.
     public func collectGarbage(in project: Project) async throws {
         try await runner.runChecked("git", HostGit.arguments(in: project.path, ["gc", "--quiet"]))
+    }
+
+    /// Deletes the volumes and packs the git objects of each project. An error does not stop the other steps:
+    /// the first one is thrown at the end.
+    public func cleanUp(_ projects: [Project], volumes: [String]) async throws {
+        var firstError: Error?
+        do { try await deleteVolumes(named: volumes) } catch { firstError = error }
+        for project in projects {
+            do { try await collectGarbage(in: project) } catch { firstError = firstError ?? error }
+        }
+        if let firstError { throw firstError }
     }
 
     /// The image file of each volume on the Mac, by volume name.
