@@ -10,7 +10,7 @@ struct CommandButtons: View {
     let target: EditorTarget
 
     var body: some View {
-        let lines = model.commands.top(path: target.path)
+        let lines = model.topCommands(path: target.path)
         // The shortcuts run the commands of the selected folder, so they do not work in the terminal of the workspace.
         let hasShortcuts = model.selectedTarget?.path == target.path
         ForEach(Array(lines.enumerated()), id: \.element) { index, line in

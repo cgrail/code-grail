@@ -32,9 +32,10 @@ public struct FolderCommands: Codable, Equatable, Sendable {
         counts[path] = folder
     }
 
-    /// The commands of the folder in `path` that ran most, the most first.
-    public func top(path: String) -> [String] {
-        Array(Self.ranked(counts[path] ?? [:]).prefix(Self.shownCount))
+    /// The commands of the folder in `path` that ran most, the most first, without the ones that wait for an install in `groups`.
+    public func top(path: String, groups: [ProjectActionGroup] = []) -> [String] {
+        let waiting = Set(groups.flatMap(\.waiting).map(\.line))
+        return Array(Self.ranked(counts[path] ?? [:]).filter { !waiting.contains($0) }.prefix(Self.shownCount))
     }
 
     /// How often the command `line` of `top(path:)` ran in the folder in `path`.

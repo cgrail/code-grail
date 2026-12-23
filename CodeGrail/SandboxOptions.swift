@@ -56,7 +56,9 @@ struct SandboxOptions: View {
                   factors: [("Disk", "About 0.5 GB", .good), ("Memory", "Only its programs", .good),
                             ("Overhead", "Small", .good), ("Start", "Seconds", .good)],
                   points: [(true, "Sees only its folder. Your other files and projects stay safe."),
-                           (true, "The firewall lets it reach only the hosts of its environment."),
+                           model.settings.containerSettings(projectPath: projectPath).firewallEnabled
+                               ? (true, "The firewall lets it reach only the hosts of its environment.")
+                               : (false, "No firewall: it can reach any host and your local network."),
                            (true, "Keeps your Mac clean: Python packages, Node runtimes, Java compilers and other tools stay in the container."),
                            (true, "A mistake breaks only the container. Restart it to get a clean one."),
                            (false, "Linux only: no Xcode.")])

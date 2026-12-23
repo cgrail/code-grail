@@ -1,3 +1,4 @@
+import Foundation
 import WorkspaceCore
 
 /// The images of the containers.
@@ -28,6 +29,17 @@ extension AppModel {
             guard let target = snapshot?.target(withPath: path), target.projectPath == projectPath,
                   settings.runtime(target) == runtime else { continue }
             restartEditor(for: target)
+        }
+    }
+
+    func rebuildImage() {
+        Task {
+            await stopAllEditors()
+            do {
+                try await containers.rebuild(usedImages, userID: getuid())
+            } catch {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 }

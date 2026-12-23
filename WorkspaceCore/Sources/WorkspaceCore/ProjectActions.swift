@@ -9,12 +9,15 @@ public struct ProjectActionGroup: Equatable, Identifiable, Sendable {
     /// The commands that each project of the tool uses, like `npm install` and `npm start`.
     public let main: [FolderCommand]
     public let others: [FolderCommand]
+    /// The commands that do not work before the install or the build. `main` and `others` do not have them.
+    public let waiting: [FolderCommand]
 
-    init(tool: String, folder: String, main: [String], others: [String]) {
+    init(tool: String, folder: String, main: [String], others: [String], waiting: [String] = []) {
         self.tool = tool
         self.folder = folder
         self.main = main.map { FolderCommand(folder: folder, command: $0) }
         self.others = others.map { FolderCommand(folder: folder, command: $0) }
+        self.waiting = waiting.map { FolderCommand(folder: folder, command: $0) }
     }
 
     public var id: String { title }
@@ -69,13 +72,24 @@ public enum ProjectActions {
         let path = folder.isEmpty ? root : root + "/" + folder
         let names = Set((try? FileManager.default.contentsOfDirectory(atPath: path)) ?? [])
         let read = { (name: String) in names.contains(name) ? ProjectFile.read(path + "/" + name) : nil }
-        let found = [node(names, read, missingTools), python(names, read), maven(names, read), gradle(names, read), make(names, read), macOS ? xcode(names, path) : nil]
-        return found.compactMap { $0 }.map { ProjectActionGroup(tool: $0.tool, folder: folder, main: $0.main, others: $0.others) }
+        // The packages of an npm or Yarn workspace are in the root folder.
+        let sharesPackages = !folder.isEmpty && ProjectFile.object(ProjectFile.read(root + "/package.json"))?["workspaces"] != nil
+            && hasPackages(Set((try? FileManager.default.contentsOfDirectory(atPath: root)) ?? []))
+        let found = [node(names, read, missingTools, sharesPackages: sharesPackages), python(names, read), maven(names, read), gradle(names, read), make(names, read), macOS ? xcode(names, path) : nil]
+        return found.compactMap { $0 }.map { ProjectActionGroup(tool: $0.tool, folder: folder, main: $0.main, others: $0.others, waiting: $0.waiting) }
     }
 
-    private typealias Commands = (tool: String, main: [String], others: [String])
+    private struct Commands {
+        let tool: String
+        var main: [String]
+        var others: [String]
+        var waiting: [String] = []
+    }
 
-    private static func node(_ names: Set<String>, _ read: (String) -> String?, _ missingTools: Set<String>) -> Commands? {
+    /// `true` after an install of npm, pnpm, Yarn or Bun. Yarn can write `.pnp.cjs` in place of `node_modules`.
+    private static func hasPackages(_ names: Set<String>) -> Bool { !names.isDisjoint(with: ["node_modules", ".pnp.cjs"]) }
+
+    private static func node(_ names: Set<String>, _ read: (String) -> String?, _ missingTools: Set<String>, sharesPackages: Bool) -> Commands? {
         guard let package = ProjectFile.object(read("package.json")) else { return nil }
         let locks = [("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("bun.lock", "bun"), ("bun.lockb", "bun")]
         let named = (package["packageManager"] as? String)?.split(separator: "@").first.map(String.init)
@@ -86,7 +100,16 @@ public enum ProjectActions {
         let main = ["start", "dev", "test"].filter(scripts.contains)
         let command = missingTools.contains(tool) ? "npx " + tool : tool
         let run = { (script: String) in script == "start" ? command + " start" : command + " run " + TerminalCommand.quoted(script) }
-        return (tool, [command + " install"] + main.map(run), scripts.filter { !main.contains($0) }.map(run))
+        let install = command + " install"
+        // Without packages, an install makes no folder, so the scripts would wait forever.
+        let needsPackages = ["dependencies", "devDependencies", "optionalDependencies"].contains { (package[$0] as? [String: Any])?.isEmpty == false }
+            || package["workspaces"] != nil
+        if needsPackages, !hasPackages(names), !sharesPackages {
+            // The user can also type the short form, like `pnpm dev` or `npm test`.
+            let short = (tool == "npm" ? scripts.filter { $0 == "test" } : scripts).map { command + " " + TerminalCommand.quoted($0) }
+            return Commands(tool: tool, main: [install], others: [], waiting: (scripts.map(run) + short).filter { $0 != install })
+        }
+        return Commands(tool: tool, main: [install] + main.map(run), others: scripts.filter { !main.contains($0) }.map(run))
     }
 
     private static func python(_ names: Set<String>, _ read: (String) -> String?) -> Commands? {
@@ -106,24 +129,38 @@ public enum ProjectActions {
         let start = isDjango ? "manage.py runserver" : ["main.py", "app.py"].first(where: names.contains)
         let hasTests = !names.isDisjoint(with: ["tests", "test", "pytest.ini", "conftest.py"])
         let test = isDjango ? "manage.py test" : hasTests ? "-m pytest" : nil
-        return ("Python", [install].compactMap { $0 } + [start, test].compactMap { $0 }.map { python + " " + $0 },
-                isDjango ? ["makemigrations", "migrate", "createsuperuser", "shell"].map { python + " manage.py " + $0 } : [])
+        let main = [start, test].compactMap { $0 }.map { python + " " + $0 }
+        let others = isDjango ? ["makemigrations", "migrate", "createsuperuser", "shell"].map { python + " manage.py " + $0 } : []
+        // `uv run` installs the packages itself, and Poetry keeps them outside of the folder.
+        if let install, python == ".venv/bin/python", !names.contains(".venv") {
+            return Commands(tool: "Python", main: [install], others: [], waiting: main + others)
+        }
+        return Commands(tool: "Python", main: [install].compactMap { $0 } + main, others: others)
     }
 
     private static func maven(_ names: Set<String>, _ read: (String) -> String?) -> Commands? {
         guard let pom = read("pom.xml") else { return nil }
         let tool = names.contains("mvnw") ? "./mvnw " : "mvn "
         let run = pom.contains("spring-boot-maven-plugin") ? ["spring-boot:run"] : pom.contains("quarkus-maven-plugin") ? ["quarkus:dev"] : []
-        return ("Maven", (["install"] + run + ["test"]).map { tool + $0 },
-                ["clean", "clean install", "compile", "package", "verify", "dependency:tree"].map { tool + $0 })
+        // With modules, the results are in the folders of the modules, at any depth.
+        let isBuilt = names.contains("target") || pom.contains("<modules>")
+        return java("Maven", build: tool + "install", then: (run + ["test"]).map { tool + $0 }, isBuilt: isBuilt,
+                    others: ["clean", "clean install", "compile", "package", "verify", "dependency:tree"].map { tool + $0 })
     }
 
     private static func gradle(_ names: Set<String>, _ read: (String) -> String?) -> Commands? {
         guard let build = read("build.gradle") ?? read("build.gradle.kts") else { return nil }
         let tool = names.contains("gradlew") ? "./gradlew " : "gradle "
         let run = build.contains("org.springframework.boot") ? ["bootRun"] : build.contains("application") ? ["run"] : []
-        return ("Gradle", (["build"] + run + ["test"]).map { tool + $0 },
-                ["clean", "assemble", "check", "dependencies", "tasks"].map { tool + $0 })
+        let settings = read("settings.gradle") ?? read("settings.gradle.kts") ?? ""
+        let isBuilt = names.contains("build") || settings.contains("include")
+        return java("Gradle", build: tool + "build", then: (run + ["test"]).map { tool + $0 }, isBuilt: isBuilt,
+                    others: ["clean", "assemble", "check", "dependencies", "tasks"].map { tool + $0 })
+    }
+
+    /// Run and test wait for the first build. The other commands build what they need.
+    private static func java(_ tool: String, build: String, then: [String], isBuilt: Bool, others: [String]) -> Commands {
+        Commands(tool: tool, main: [build] + (isBuilt ? then : []), others: others, waiting: isBuilt ? [] : then)
     }
 
     /// The targets of the makefile that `make` reads. One without targets is a part of another makefile, like in the Linux kernel.
@@ -135,7 +172,7 @@ public enum ProjectActions {
         let run = { (target: String) in "make " + TerminalCommand.quoted(target) }
         // A project like the Linux kernel stops without `.config`. `defconfig` makes it with the standard options.
         let first = names.contains("Kconfig") && !names.contains(".config") ? "make defconfig" : "make"
-        return ("Make", [first] + main.map(run), targets.filter { !main.contains($0) }.map(run))
+        return Commands(tool: "Make", main: [first] + main.map(run), others: targets.filter { !main.contains($0) }.map(run))
     }
 
     /// The file at the root of the folder in `path` that Xcode opens: a workspace, a project or a Swift package.
@@ -162,7 +199,7 @@ public enum ProjectActions {
         let commands = (schemes.isEmpty ? [name] : schemes).map { scheme in
             ["build", "test", "clean"].map { start + " -scheme " + TerminalCommand.quoted(scheme) + " " + $0 }
         }
-        return ("Xcode", Array(commands[0].prefix(2)),
-                [commands[0][2]] + commands.dropFirst().flatMap { $0 } + [start + " -list", "open " + TerminalCommand.quoted(file)])
+        return Commands(tool: "Xcode", main: Array(commands[0].prefix(2)),
+                        others: [commands[0][2]] + commands.dropFirst().flatMap { $0 } + [start + " -list", "open " + TerminalCommand.quoted(file)])
     }
 }

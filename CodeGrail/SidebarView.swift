@@ -21,14 +21,16 @@ struct SidebarView: View {
             ForEach(items, id: \.selection) { item in
                 switch item {
                 case .home: Label("Home", systemImage: "house").moveDisabled(true)
-                case .project(let project): projectRow(project)
+                case .project(let project): projectRow(project).selectionDisabled(model.deletions[project.path] != nil)
                 case .clone(let clone): CloneRow(clone: clone).moveDisabled(true)
                 case .groups:
                     Label("Groups", systemImage: "square.stack.3d.up").font(.headline).foregroundStyle(.primary)
                         .padding(.top, 8)
                         .selectionDisabled()
                         .moveDisabled(true)
-                case .target(let target): row(target).moveDisabled(true)
+                case .target(let target):
+                    row(target).moveDisabled(true).disabled(model.deletions[target.projectPath] != nil)
+                        .selectionDisabled(model.deletions[target.projectPath] != nil)
                 }
             }
             .onMove { source, destination in
@@ -97,7 +99,7 @@ struct SidebarView: View {
                 }
             }
         } message: {
-            Text("The app stops the editors of the project and moves the project folder and its \(projectToDelete?.worktrees.count ?? 0) worktrees to the Trash. Commits that are not pushed and changes that are not committed stay only in the Trash.")
+            Text("The app stops the editors of the project and moves the project folder and its \(projectToDelete?.worktrees.count ?? 0) worktrees to the Trash. Then it deletes their containers and VMs. The files that are only in a container or VM are gone and do not go to the Trash. Commits that are not pushed and changes that are not committed stay only in the Trash.")
         }
         .confirmationDialog("Delete the group \(groupToDelete?.name ?? "")?",
                             isPresented: Binding(get: { groupToDelete != nil },
@@ -184,35 +186,46 @@ struct SidebarView: View {
     /// The project itself: its page shows the history and starts no container.
     /// A project without worktrees is one row with its only folder.
     private func projectRow(_ project: Project) -> some View {
-        HStack {
+        let deletion = model.deletions[project.path]
+        return HStack {
             Image(systemName: "book.closed").foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 1) {
                 Text(project.name).font(.headline).lineLimit(1)
-                if let folder = project.onlyFolder { SidebarBranch(target: folder) }
-                if let context = model.context(of: project) {
+                if let deletion {
+                    Text(deletion).font(.caption).foregroundStyle(.secondary).lineLimit(1).help(deletion)
+                } else if let folder = project.onlyFolder {
+                    SidebarBranch(target: folder)
+                }
+                if deletion == nil, let context = model.context(of: project) {
                     Text(context).font(.caption).foregroundStyle(.secondary).lineLimit(1).help(context)
                 }
             }
             Spacer()
-            if let folder = project.onlyFolder { SidebarStatus(target: folder) }
-            Menu {
-                projectMenu(project)
-            } label: {
-                Image(systemName: "ellipsis.circle")
+            if deletion != nil {
+                ProgressView().controlSize(.mini).help("The app deletes the project")
+            } else {
+                if let folder = project.onlyFolder { SidebarStatus(target: folder) }
+                Menu {
+                    projectMenu(project)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("Add a worktree or delete the project")
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .help("Add a worktree or delete the project")
         }
         .padding(.top, 8)
         .tag(project.selection as String?)
         .contextMenu {
-            if let folder = project.onlyFolder {
-                SidebarFolderActions(target: folder)
-                Divider()
+            if deletion == nil {
+                if let folder = project.onlyFolder {
+                    SidebarFolderActions(target: folder)
+                    Divider()
+                }
+                projectMenu(project)
             }
-            projectMenu(project)
         }
     }
 
@@ -240,8 +253,8 @@ struct SidebarView: View {
         }
         .tag(target.path as String?)
         .contextMenu {
-            SidebarFolderActions(target: target)
-            if target.kind == .worktree {
+            if model.deletions[target.projectPath] == nil { SidebarFolderActions(target: target) }
+            if target.kind == .worktree, model.deletions[target.projectPath] == nil {
                 Divider()
                 Button("Remove Worktree…", role: .destructive) { worktreeToRemove = target }
             }

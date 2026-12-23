@@ -39,11 +39,16 @@ extension AppSettings {
         Self.set(own == .container, path: target.path, in: &pathsInContainer)
     }
 
-    /// `true` when the VMs of the project reach only the Mac and the hosts that the proxy of the app allows. On by default.
-    public func vmFirewall(projectPath: String) -> Bool { !projectsWithOpenVMNetwork.contains(projectPath) }
+    /// `true` when the VMs of the project reach only the Mac and the hosts that the proxy of the app allows.
+    /// Off by default: it needs **Limited** in **Network Access**.
+    public func vmFirewall(projectPath: String) -> Bool {
+        networkAccess(projectPath: projectPath, name: "").network == .allowedHosts && !projectsWithOpenVMNetwork.contains(projectPath)
+    }
 
+    /// On also selects **Limited**, because the firewall has no effect with **Full**.
     public mutating func setVMFirewall(_ on: Bool, projectPath: String) {
         Self.set(!on, path: projectPath, in: &projectsWithOpenVMNetwork)
+        if on { setNetwork(.allowedHosts, projectPath: projectPath) }
     }
 
     /// The image of the VMs of the project.

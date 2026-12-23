@@ -8,8 +8,7 @@ final class ContainerEnvironmentTests: XCTestCase {
         let open = ContainerEnvironment(name: "Open", network: .full)
         settings.environments = [python, open]
 
-        XCTAssertEqual(settings.containerSettings(projectPath: "/p").extraAllowedHosts, ContainerEnvironment.packageManagerHosts,
-                       "Default allows the package managers")
+        XCTAssertFalse(settings.containerSettings(projectPath: "/p").firewallEnabled, "Default allows all hosts")
         settings.setEnvironment(python.id, projectPath: "/p")
         XCTAssertEqual(settings.environment(projectPath: "/p"), python)
         XCTAssertEqual(settings.containerSettings(projectPath: "/p").extraAllowedHosts.prefix(2), ["pypi.org", "registry.npmjs.org"])
@@ -35,6 +34,7 @@ final class ContainerEnvironmentTests: XCTestCase {
         var access = settings.networkAccess(projectPath: "/p", name: "p")
         XCTAssertEqual(access.name, "p")
         XCTAssertTrue(access.packageManagers, "a new project allows the package managers")
+        access.network = .allowedHosts
         access.hosts = ["example.com"]
         settings.setNetworkAccess(access, projectPath: "/p")
 

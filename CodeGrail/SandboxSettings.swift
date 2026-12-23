@@ -113,8 +113,8 @@ struct SandboxSettings: View {
             }
             Text(isOn
                  ? "The VM reaches only your Mac and the hosts of the environment. The agent in the VM cannot turn this off."
-                   + " A proxy in the app on the Mac lets the requests through, and the log of the editor shows the hosts that it blocks. A tool that does not use the proxy cannot reach the internet. A change starts a VM that runs again."
-                 : "The VM can reach any host on the internet and in your local network. A change starts a VM that runs again.")
+                   + " A proxy in the app on the Mac lets the requests through, and the log of the editor shows the hosts that it blocks. A tool that does not use the proxy cannot reach the internet. Installs, builds and tools can fail until you allow their hosts. A change starts a VM that runs again."
+                 : "The VM can reach any host on the internet and in your local network. Turn the firewall on only if you know which hosts the project needs: it selects Limited in Network Access, also for the containers of the project. A change starts a VM that runs again.")
                 .font(.callout)
                 .foregroundStyle(isOn ? AnyShapeStyle(.secondary) : AnyShapeStyle(theme.warning))
                 .fixedSize(horizontal: false, vertical: true)

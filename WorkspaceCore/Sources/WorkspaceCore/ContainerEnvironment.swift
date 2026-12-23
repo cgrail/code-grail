@@ -15,6 +15,16 @@ public struct ContainerEnvironment: Codable, Equatable, Hashable, Identifiable, 
             case .full: return "Full"
             }
         }
+
+        /// What the selection means, for **Network Access** and **Clone from GitHub**.
+        public var detail: String {
+            switch self {
+            case .allowedHosts:
+                return "For people who know which hosts the project needs. The firewall blocks all other hosts, so installs, builds and tools can fail until you allow their hosts."
+            case .full:
+                return "The containers and VMs of the project can reach any host. The firewall is off, and the network log stays empty."
+            }
+        }
     }
 
     public var id: UUID
@@ -71,7 +81,7 @@ public struct ContainerEnvironment: Codable, Equatable, Hashable, Identifiable, 
 }
 
 extension AppSettings {
-    /// The environment of the project, or `nil` for **Default**: a new environment, which allows the package managers.
+    /// The environment of the project, or `nil` for **Default**: all hosts.
     public func environment(projectPath: String) -> ContainerEnvironment? {
         environmentIDs[projectPath].flatMap { id in environments.first { $0.id == id } }
     }
@@ -97,9 +107,18 @@ extension AppSettings {
         return settings
     }
 
-    /// The network access of the project for the **Network Access** dialog: its environment, or a new one with `name`.
+    /// The network access of the project: its environment, or a new one with `name`.
+    /// The new one allows all hosts, because **Limited** must be a decision of the user.
     public func networkAccess(projectPath: String, name: String) -> ContainerEnvironment {
-        environment(projectPath: projectPath) ?? ContainerEnvironment(name: name)
+        environment(projectPath: projectPath) ?? ContainerEnvironment(name: name, network: .full)
+    }
+
+    /// Selects **Limited** or **Full** and keeps the hosts of the project.
+    public mutating func setNetwork(_ network: ContainerEnvironment.Network, projectPath: String) {
+        var access = networkAccess(projectPath: projectPath, name: (projectPath as NSString).lastPathComponent)
+        guard access.network != network else { return }
+        access.network = network
+        setNetworkAccess(access, projectPath: projectPath)
     }
 
     /// Saves the network access of the project. An environment that other projects use too gets a copy,

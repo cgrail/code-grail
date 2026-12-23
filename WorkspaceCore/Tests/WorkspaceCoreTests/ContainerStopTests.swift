@@ -25,6 +25,28 @@ final class ContainerStopTests: XCTestCase {
         XCTAssertEqual(runner.calls, [list, ["container", "volume", "delete", volume]])
     }
 
+    func testDeleteSandboxesDeletesTheVMAndTheContainerOfOnlyTheGivenFolders() async throws {
+        let (vm, box, other) = (Sample.worktree("a", project: "app"), Sample.worktree("b", project: "app"), Sample.worktree("c", project: "app"))
+        let runner = FakeRunner()
+        runner.on(["tart", "list"], output: #"[{"Name":"\#(TartVM.name(for: vm))","Running":false},{"Name":"\#(TartVM.name(for: other))","Running":false}]"#)
+        runner.on(["container", "volume", "list"],
+                  output: #"[{"name":"\#(ContainerSpec.dataVolumeName(for: box))"},{"name":"\#(ContainerSpec.dataVolumeName(for: other))"}]"#)
+        try await ContainerManager(runner: runner).deleteSandboxes(of: [vm, box])
+        XCTAssertEqual(runner.calls.filter { $0.contains("delete") }, [
+            ["tart", "delete", TartVM.name(for: vm)],
+            ["container", "delete", "--force", ContainerSpec.containerName(for: box)],
+            ["container", "volume", "delete", ContainerSpec.dataVolumeName(for: box)]
+        ])
+    }
+
+    func testDeleteSandboxesWithoutTheToolsIsNoError() async throws {
+        let runner = FakeRunner()
+        runner.on(["tart"], status: 127)
+        runner.on(["container"], status: 127)
+        try await ContainerManager(runner: runner).deleteSandboxes(of: [Sample.worktree("a", project: "app")])
+        XCTAssertFalse(runner.calls.contains { $0.contains("delete") })
+    }
+
     func testStopAllAlsoFindsStoppedContainers() async {
         let runner = FakeRunner()
         await ContainerManager(runner: runner).stopAll()

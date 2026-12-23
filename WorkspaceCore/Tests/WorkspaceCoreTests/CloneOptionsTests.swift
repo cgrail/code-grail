@@ -22,4 +22,22 @@ final class CloneOptionsTests: XCTestCase {
         settings.apply(settings.cloneOptions, projectPath: "/other")
         XCTAssertEqual(settings.projectMemoryGB.keys.sorted(), [project.path], "the default memory needs no own value")
     }
+
+    func testCloneLimitsTheNetworkOnlyWhenTheUserSelectsIt() {
+        var settings = AppSettings.defaults
+        var options = settings.cloneOptions
+        settings.apply(options, projectPath: "/open")
+        XCTAssertEqual(settings.environments, [], "the default needs no own value")
+
+        options.network = .allowedHosts
+        options.runtime = .vm
+        settings.setVMFirewall(false, projectPath: "/limited")
+        settings.apply(options, projectPath: "/limited")
+        XCTAssertTrue(settings.containerSettings(projectPath: "/limited").firewallEnabled)
+        XCTAssertTrue(settings.vmFirewall(projectPath: "/limited"))
+
+        options.runtime = .mac
+        settings.apply(options, projectPath: "/limited")
+        XCTAssertFalse(settings.containerSettings(projectPath: "/limited").firewallEnabled, "the form shows no network for the Mac")
+    }
 }

@@ -17,6 +17,8 @@ final class AppModel {
     var openPullRequests: [String: [PullRequest]] = [:]
     /// The number of changed files that are not committed, by target path. `watchChangedFiles` fills it.
     var changedFileCounts: [String: Int] = [:]
+    /// The step of each project that the app deletes now, by project path. The sidebar shows it.
+    var deletions: [String: String] = [:]
     var selectedPath: String? {
         didSet {
             if selectedPath != oldValue { (heldOverviewPath, readyNotice) = (nil, nil) }
@@ -197,6 +199,7 @@ final class AppModel {
     }
 
     func openEditor(for target: EditorTarget) {
+        guard deletions[target.projectPath] == nil else { return }
         if let session = sessions[target.path], !isFailed(session.state) { return }
         let runtime = settings.runtime(target)
         let name = switch runtime {
@@ -284,16 +287,5 @@ final class AppModel {
         }
         stops[path] = stop
         await stop.value
-    }
-
-    func rebuildImage() {
-        Task {
-            await stopAllEditors()
-            do {
-                try await containers.rebuild(usedImages, userID: getuid())
-            } catch {
-                errorMessage = error.localizedDescription
-            }
-        }
     }
 }

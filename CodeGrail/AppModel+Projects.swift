@@ -91,16 +91,38 @@ extension AppModel {
         await refresh()
     }
 
-    /// Stops the editors of `project`, then moves its worktrees and its folder to the Trash.
+    /// Stops the editors of `project`, moves its worktrees and its folder to the Trash, then deletes their containers and VMs.
     func deleteProject(_ project: Project) async {
+        guard deletions[project.path] == nil else { return }
+        // The worktrees first: without the project folder, git cannot tell what is in them.
         let targets = project.worktrees + [project.mainCheckout]
-        for target in targets { await stopEditor(for: target) }
-        if let selectedPath, targets.contains(where: { $0.path == selectedPath }) { self.selectedPath = nil }
+        deletions[project.path] = "Stopping the editors…"
+        defer { deletions[project.path] = nil }
+        if let selectedPath, selectedPath == project.selection || targets.contains(where: { $0.path == selectedPath }) {
+            self.selectedPath = nil
+        }
+        for target in targets {
+            let start = starts[target.path]
+            await stopEditor(for: target)
+            // A cancelled start can still make the container or the VM.
+            await start?.value
+        }
+        deletions[project.path] = "Moving the folders to the Trash…"
+        // Only a folder in the Trash loses its container or VM.
+        var trashed: [EditorTarget] = []
         do {
-            // The worktrees first: without the project folder, git cannot tell what is in them.
             for target in targets {
-                try FileManager.default.trashItem(at: URL(fileURLWithPath: target.path), resultingItemURL: nil)
+                let url = URL(fileURLWithPath: target.path)
+                // In the background: a move to the Trash can take long, and the sidebar must show the progress.
+                try await Task.detached { try FileManager.default.trashItem(at: url, resultingItemURL: nil) }.value
+                trashed.append(target)
             }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        deletions[project.path] = "Deleting containers and VMs…"
+        do {
+            try await containers.deleteSandboxes(of: trashed)
         } catch {
             errorMessage = error.localizedDescription
         }

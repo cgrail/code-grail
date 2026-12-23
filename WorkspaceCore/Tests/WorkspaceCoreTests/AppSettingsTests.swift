@@ -174,7 +174,10 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(settings.runtime(project.mainCheckout), .vm)
         XCTAssertEqual(settings.runtime(worktree), .container, "the own selection of a folder stays")
         XCTAssertEqual(FolderRuntime.allCases.map(\.title), ["Mac", "Container", "VM"])
-        XCTAssertTrue(settings.vmFirewall(projectPath: project.path), "on by default")
+        XCTAssertFalse(settings.vmFirewall(projectPath: project.path), "off by default")
+        settings.setVMFirewall(true, projectPath: project.path)
+        XCTAssertTrue(settings.vmFirewall(projectPath: project.path))
+        XCTAssertTrue(settings.containerSettings(projectPath: project.path).firewallEnabled, "on selects Limited")
         settings.setVMFirewall(false, projectPath: project.path)
         XCTAssertFalse(settings.vmFirewall(projectPath: project.path))
     }

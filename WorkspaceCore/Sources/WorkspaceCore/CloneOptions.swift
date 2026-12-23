@@ -9,6 +9,8 @@ public struct CloneOptions: Equatable, Sendable {
     public var memoryGB: Int
     /// The main checkout moves forward to its upstream branch after each fetch, when no file is changed.
     public var updatesAutomatically = true
+    /// **Limited** is a decision of the user, so a new project can reach all hosts.
+    public var network = ContainerEnvironment.Network.full
 
     public init(memoryGB: Int) {
         self.memoryGB = memoryGB
@@ -30,5 +32,11 @@ extension AppSettings {
         setStartsAutomatically(options.startsAutomaticallyShown, projectPath: projectPath, runtime: options.runtime)
         if options.memoryGB != memoryGB { setMemoryGB(options.memoryGB, projectPath: projectPath) }
         setUpdatesAutomatically(options.updatesAutomatically, path: projectPath)
+        // The Mac has no firewall, so the form does not show the network for it.
+        if options.network == .allowedHosts, options.runtime != .mac {
+            setVMFirewall(true, projectPath: projectPath)
+        } else {
+            setNetwork(.full, projectPath: projectPath)
+        }
     }
 }

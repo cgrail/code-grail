@@ -1,8 +1,8 @@
 import SwiftUI
 import WorkspaceCore
 
-/// The options of a new project in **Clone from GitHub**: where it runs, if it starts by itself, its memory and
-/// its updates. The **Sandbox** card and **Overview** of the project change them later.
+/// The options of a new project in **Clone from GitHub**: where it runs, if it starts by itself, its memory,
+/// its network and its updates. The **Sandbox** card and **Overview** of the project change them later.
 struct CloneOptionsForm: View {
     @Environment(\.theme) private var theme
     @Binding var options: CloneOptions
@@ -28,6 +28,14 @@ struct CloneOptionsForm: View {
                     .help("Also when the app starts. A VM needs more memory and time, so this is off for VMs by default.")
                 Stepper("Memory: \(options.memoryGB) GB", value: $options.memoryGB, in: AppSettings.memoryRangeGB)
                     .help("The memory of each \(sandbox) of the project.")
+                Picker("Network Access", selection: $options.network) {
+                    ForEach(ContainerEnvironment.Network.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .fixedSize()
+                Text(options.network.detail + (options.network == .allowedHosts ? " Allow them in Network Access of the project." : ""))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Toggle("Update Automatically", isOn: $options.updatesAutomatically)
                 .help("After each fetch, the main checkout moves forward to its upstream branch when no file is changed.")

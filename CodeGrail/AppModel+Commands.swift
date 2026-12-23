@@ -11,9 +11,14 @@ extension AppModel {
         Task { await loadProjectActions(of: target) }
     }
 
+    /// The commands that ran most in the folder in `path` and that work now.
+    func topCommands(path: String) -> [String] {
+        commands.top(path: path, groups: projectActions[path] ?? [])
+    }
+
     /// The command buttons of the selected folder, the most used first. ⌥⌘1 to ⌥⌘5 run them.
     var selectedCommands: [FolderCommand] {
-        selectedTarget.map { commands.top(path: $0.path).map(FolderCommand.init(line:)) } ?? []
+        selectedTarget.map { topCommands(path: $0.path).map(FolderCommand.init(line:)) } ?? []
     }
 
     /// Runs `command` of the selected folder, like a click on its button.
@@ -41,11 +46,11 @@ extension AppModel {
     }
 
     func projectActionLayout(for target: EditorTarget) -> (buttons: [FolderCommand], menu: [ProjectActionGroup]) {
-        ProjectActions.layout(projectActions[target.path] ?? [], used: commands.top(path: target.path))
+        ProjectActions.layout(projectActions[target.path] ?? [], used: topCommands(path: target.path))
     }
 
     /// `true` when the folder has a command that ran, or project files with commands.
     func hasCommands(path: String) -> Bool {
-        !commands.top(path: path).isEmpty || !(projectActions[path] ?? []).isEmpty
+        !topCommands(path: path).isEmpty || !(projectActions[path] ?? []).isEmpty
     }
 }

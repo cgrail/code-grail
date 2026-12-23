@@ -3,8 +3,9 @@
 A Mac app for people who work on many git and GitHub projects at the same time.
 Each project and each worktree gets its own VS Code, and that VS Code runs in its own Linux container.
 
-- **Secure by default:** a container can only see its own worktree and can only reach a short list of hosts.
+- **Secure by default:** a container can only see its own worktree.
   An agent in one container cannot see the rest of your Mac or your other projects.
+  If you know which hosts a project needs, you can also limit its network to them.
 - **No Docker:** the app uses Apple's free `container` tool.
   You do not need Docker Desktop or a Docker license, and you do not need to start a Docker app first.
 - **No new sign-in:** the app uses the GitHub CLI `gh` that you already use.

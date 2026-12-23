@@ -69,7 +69,7 @@ final class ProjectActionsTests: XCTestCase {
     }
 
     func testPython() throws {
-        try write(["requirements.txt": "", "main.py": "", "tests/test_a.py": ""])
+        try write(["requirements.txt": "", "main.py": "", "tests/test_a.py": "", ".venv/pyvenv.cfg": ""])
         XCTAssertEqual(try onlyGroup().main, ["python3 -m venv .venv && .venv/bin/pip install -r requirements.txt",
                                               ".venv/bin/python main.py", ".venv/bin/python -m pytest"])
         try write(["poetry.lock": "", "manage.py": ""])
@@ -87,10 +87,10 @@ final class ProjectActionsTests: XCTestCase {
     }
 
     func testMavenAndGradleUseTheirWrapper() throws {
-        try write(["pom.xml": "<artifactId>spring-boot-maven-plugin</artifactId>"])
+        try write(["pom.xml": "<artifactId>spring-boot-maven-plugin</artifactId>", "target/a": ""])
         XCTAssertEqual(try onlyGroup().main, ["mvn install", "mvn spring-boot:run", "mvn test"])
         try FileManager.default.removeItem(at: root.appendingPathComponent("pom.xml"))
-        try write(["build.gradle.kts": "plugins { application }", "gradlew": ""])
+        try write(["build.gradle.kts": "plugins { application }", "gradlew": "", "build/a": ""])
         XCTAssertEqual(try onlyGroup().main, ["./gradlew build", "./gradlew run", "./gradlew test"])
     }
 

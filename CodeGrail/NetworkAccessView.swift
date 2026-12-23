@@ -16,7 +16,7 @@ struct NetworkAccessRow: View {
     }
 
     private var summary: String {
-        guard let access = model.settings.environment(projectPath: projectPath) else { return "Limited to the standard hosts" }
+        let access = model.settings.networkAccess(projectPath: projectPath, name: "")
         switch access.network {
         case .full: return "Full: any host"
         case .allowedHosts:
@@ -59,9 +59,7 @@ struct NetworkAccessView: View {
                     ForEach(ContainerEnvironment.Network.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .fixedSize()
-                Text(access.network == .full
-                     ? "The containers and VMs of the project can reach any host. The firewall is off, and the network log stays empty."
-                     : "The containers and VMs of the project can reach only the allowed hosts.")
+                Text(access.network.detail)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if access.network == .allowedHosts {
