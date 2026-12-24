@@ -5,7 +5,7 @@
 #                                released already, it first sets, commits and pushes the next version.
 #   scripts/make-dmg.sh build    builds only the dmg
 # With a Developer ID certificate, it signs the app and Apple notarizes the dmg. A release needs this.
-# See "Release" in README.md for the setup.
+# See "Release" in DEVELOPMENT.md for the setup.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,12 +17,12 @@ if grep -q "$identity" <<<"$(security find-identity -v -p codesigning)"; then si
 
 mode="${1:-upload}"
 if [ "$signed" = true ] && ! xcrun notarytool history "${notary[@]}" >/dev/null; then
-  echo "The notary credentials do not work. See Release in README.md." >&2; exit 1
+  echo "The notary credentials do not work. See Release in DEVELOPMENT.md." >&2; exit 1
 fi
 case "$mode" in
   build) ;;
   upload)
-    if [ "$signed" = false ]; then echo "A release needs a $identity certificate. See Release in README.md." >&2; exit 1; fi
+    if [ "$signed" = false ]; then echo "A release needs a $identity certificate. See Release in DEVELOPMENT.md." >&2; exit 1; fi
     # The release tag must point to the code of the app.
     if [ -n "$(git status --porcelain)" ]; then echo "Commit your changes before the upload." >&2; exit 1; fi
     commit="$(git rev-parse HEAD)"

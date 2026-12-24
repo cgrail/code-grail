@@ -29,7 +29,7 @@ jobs:
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: |
-          : "${CERTIFICATE:?Add the secrets of the release. See Release in README.md.}"
+          : "${CERTIFICATE:?Add the secrets of the release. See Release in DEVELOPMENT.md.}"
           keychain="$RUNNER_TEMP/release.keychain-db"
           password="$(uuidgen)"
           security create-keychain -p "$password" "$keychain"
