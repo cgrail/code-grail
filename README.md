@@ -66,6 +66,8 @@ After a push to `main`, GitHub runs only the workflows whose files changed:
 - `ghostty.yml` builds the terminal library when `scripts/build-ghostty.sh` changes, and publishes it as a GitHub release.
 - `docs.yml` publishes the documentation when `docs` or `README.md` changes.
 
+`retry.yml` starts a macOS job again if GitHub had no runner for it.
+
 Xcode Cloud gets the terminal library with `scripts/get-ghostty.sh` too, in `ci_scripts/ci_post_clone.sh`.
 
 Up to version 0.3, the app was named Worktree Workspace.
