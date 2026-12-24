@@ -24,7 +24,7 @@ To check again, select **Code Grail > Check Requirements…**.
 1. Download [CodeGrail.dmg](https://github.com/cgrail/code-grail/releases/latest/download/CodeGrail.dmg). Older versions are on the [releases page](https://github.com/cgrail/code-grail/releases).
 2. Open the file and drag **CodeGrail** to **Applications**.
 3. Start the app from **Applications**. macOS can refuse to run it from another folder.
-4. macOS blocks the first start, because the app is not notarized. Open **System Settings > Privacy & Security** and click **Open Anyway**.
+4. Version 0.2.0 is not notarized, so macOS blocks its first start. For this version, open **System Settings > Privacy & Security** and click **Open Anyway**.
 
 ## Workspace layout
 

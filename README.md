@@ -82,6 +82,22 @@ If you change them, increase `ImageFiles.version`. The app then builds a new ima
 ### Release
 
 `scripts/make-dmg.sh build` builds the app and packs it into `DerivedData/CodeGrail.dmg`.
+If the Mac has a Developer ID certificate, the script signs the app and Apple notarizes the dmg. A release needs this.
+
+To set up your Mac one time:
+
+1. In Xcode, open **Settings > Accounts > Manage Certificates**, click **+** and select **Developer ID Application**. Only the Account Holder of the team can do this.
+2. In App Store Connect, open **Users and Access > Integrations** and make a team key for the App Store Connect API with the role **Developer**. Download the `.p8` file. You can download it only one time.
+3. Save the key in the keychain: `xcrun notarytool store-credentials CodeGrail --key <file.p8> --key-id <key ID> --issuer <issuer ID>`
+
+For the release on GitHub, export the certificate with its private key from Keychain Access as a `.p12` file. Then add these secrets in **Settings > Secrets and variables > Actions** of the repository:
+
+- `DEVELOPER_ID_CERTIFICATE`: the output of `base64 -i <file.p12>`.
+- `DEVELOPER_ID_PASSWORD`: the password of the `.p12` file.
+- `NOTARY_KEY`: the content of the `.p8` file.
+- `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID`: the IDs of the key.
+
+If Apple rejects the dmg, `xcrun notarytool log <submission ID> --keychain-profile CodeGrail` shows the reason.
 
 To publish a version:
 
