@@ -1,0 +1,26 @@
+name: Release
+
+# Publishes a new version. It runs only when you start it: Actions > Release > Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test WorkspaceCore
+        run: swift test
+        working-directory: WorkspaceCore
+      # The script can commit the next version.
+      - name: Build and publish the dmg
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          scripts/make-dmg.sh

@@ -61,11 +61,11 @@ swift test --enable-code-coverage
 
 After a push to `main`, GitHub runs only the workflows whose files changed:
 
-- `test.yml` runs the tests when `WorkspaceCore` changes.
-- `build.yml` builds the app without a signature when the app, the sources of `WorkspaceCore` or the terminal library change.
+- `build.yml` runs the tests and builds the app without a signature when the app, `WorkspaceCore` or the terminal library changes.
 - `ghostty.yml` builds the terminal library when `scripts/build-ghostty.sh` changes, and publishes it as a GitHub release.
 - `docs.yml` publishes the documentation when `docs` or `README.md` changes.
 
+`release.yml` runs only when you start it. See [Release](#release).
 `retry.yml` starts a macOS job again if GitHub had no runner for it.
 
 Xcode Cloud gets the terminal library with `scripts/get-ghostty.sh` too, in `ci_scripts/ci_post_clone.sh`.
@@ -86,7 +86,9 @@ If you change them, increase `ImageFiles.version`. The app then builds a new ima
 To publish a version:
 
 1. Commit and push to `main`.
-2. Run `scripts/make-dmg.sh`. It builds the dmg and publishes it as the GitHub release `v<version>` with the GitHub CLI.
+2. On GitHub, open **Actions > Release** and click **Run workflow**. It runs `scripts/make-dmg.sh`, which builds the dmg and publishes it as the GitHub release `v<version>`.
+
+To publish from your Mac, run `make release`. It runs the same script.
 
 If the version in `Config/Version.xcconfig` is released already, the script first sets the next version, commits it and pushes it to `main`.
 The next version is the newest one in `CHANGELOG.md`. If that one is released too, the script raises the middle number, like 0.3.0 to 0.4.0.

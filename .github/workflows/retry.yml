@@ -4,7 +4,7 @@ name: Retry
 # This starts such a job again, up to 3 times. It does not retry a job that ran and failed.
 on:
   workflow_run:
-    workflows: [Build, Test, GhosttyKit]
+    workflows: [Build, GhosttyKit, Release]
     types: [completed]
 
 permissions:
