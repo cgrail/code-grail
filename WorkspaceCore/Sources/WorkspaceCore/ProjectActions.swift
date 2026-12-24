@@ -11,13 +11,17 @@ public struct ProjectActionGroup: Equatable, Identifiable, Sendable {
     public let others: [FolderCommand]
     /// The commands that do not work before the install or the build. `main` and `others` do not have them.
     public let waiting: [FolderCommand]
+    /// The install and its short forms, when the packages are there. The install is then the last one of `others`.
+    public let done: [FolderCommand]
 
-    init(tool: String, folder: String, main: [String], others: [String], waiting: [String] = [], labels: [String: String] = [:]) {
+    init(tool: String, folder: String, main: [String], others: [String], waiting: [String] = [], done: [String] = [],
+         labels: [String: String] = [:]) {
         self.tool = tool
         self.folder = folder
         self.main = main.map { FolderCommand(folder: folder, command: $0, label: labels[$0]) }
         self.others = others.map { FolderCommand(folder: folder, command: $0, label: labels[$0]) }
         self.waiting = waiting.map { FolderCommand(folder: folder, command: $0) }
+        self.done = done.map { FolderCommand(folder: folder, command: $0) }
     }
 
     public var id: String { title }
@@ -83,7 +87,9 @@ public enum ProjectActions {
         let sharesPackages = !folder.isEmpty && ProjectFile.object(ProjectFile.read(root + "/package.json"))?["workspaces"] != nil
             && hasPackages(Set((try? FileManager.default.contentsOfDirectory(atPath: root)) ?? []))
         let found = [node(names, read, missingTools, sharesPackages: sharesPackages), python(names, read), maven(names, read), gradle(names, read), make(names, read), macOS ? xcode(names, path) : nil]
-        return found.compactMap { $0 }.map { ProjectActionGroup(tool: $0.tool, folder: folder, main: $0.main, others: $0.others, waiting: $0.waiting, labels: $0.labels) }
+        return found.compactMap { $0 }.map {
+            ProjectActionGroup(tool: $0.tool, folder: folder, main: $0.main, others: $0.others, waiting: $0.waiting, done: $0.done, labels: $0.labels)
+        }
     }
 
     private struct Commands {
@@ -91,6 +97,7 @@ public enum ProjectActions {
         var main: [String]
         var others: [String]
         var waiting: [String] = []
+        var done: [String] = []
         var labels: [String: String] = [:]
     }
 
@@ -112,12 +119,16 @@ public enum ProjectActions {
         // Without packages, an install makes no folder, so the scripts would wait forever.
         let needsPackages = ["dependencies", "devDependencies", "optionalDependencies"].contains { (package[$0] as? [String: Any])?.isEmpty == false }
             || package["workspaces"] != nil
-        if needsPackages, !hasPackages(names), !sharesPackages {
+        let isInstalled = hasPackages(names) || sharesPackages
+        if needsPackages, !isInstalled {
             // The user can also type the short form, like `pnpm dev` or `npm test`.
             let short = (tool == "npm" ? scripts.filter { $0 == "test" } : scripts).map { command + " " + TerminalCommand.quoted($0) }
             return Commands(tool: tool, main: [install], others: [], waiting: (scripts.map(run) + short).filter { $0 != install })
         }
-        return Commands(tool: tool, main: [install] + main.map(run), others: scripts.filter { !main.contains($0) }.map(run))
+        let others = scripts.filter { !main.contains($0) }.map(run)
+        guard isInstalled else { return Commands(tool: tool, main: [install] + main.map(run), others: others) }
+        let short = [command + " i"] + (tool == "npm" ? [command + " ci"] : tool == "yarn" ? [command] : [])
+        return Commands(tool: tool, main: main.map(run), others: others + [install], done: [install] + short)
     }
 
     private static func python(_ names: Set<String>, _ read: (String) -> String?) -> Commands? {
@@ -142,6 +153,9 @@ public enum ProjectActions {
         // `uv run` installs the packages itself, and Poetry keeps them outside of the folder.
         if let install, python == ".venv/bin/python", !names.contains(".venv") {
             return Commands(tool: "Python", main: [install], others: [], waiting: main + others)
+        }
+        if let install, names.contains(".venv") {
+            return Commands(tool: "Python", main: main, others: others + [install], done: [install])
         }
         return Commands(tool: "Python", main: [install].compactMap { $0 } + main, others: others)
     }

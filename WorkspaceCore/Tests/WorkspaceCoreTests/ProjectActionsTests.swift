@@ -70,8 +70,9 @@ final class ProjectActionsTests: XCTestCase {
 
     func testPython() throws {
         try write(["requirements.txt": "", "main.py": "", "tests/test_a.py": "", ".venv/pyvenv.cfg": ""])
-        XCTAssertEqual(try onlyGroup().main, ["python3 -m venv .venv && .venv/bin/pip install -r requirements.txt",
-                                              ".venv/bin/python main.py", ".venv/bin/python -m pytest"])
+        XCTAssertEqual(try onlyGroup().main, [".venv/bin/python main.py", ".venv/bin/python -m pytest"])
+        XCTAssertEqual(try onlyGroup().others, ["python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"], "the install is done")
+        try FileManager.default.removeItem(at: root.appendingPathComponent(".venv"))
         try write(["poetry.lock": "", "manage.py": ""])
         XCTAssertEqual(try onlyGroup().main, ["poetry install", "poetry run python manage.py runserver", "poetry run python manage.py test"])
         XCTAssertTrue(try onlyGroup().others.contains("poetry run python manage.py migrate"))

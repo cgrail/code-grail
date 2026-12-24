@@ -30,8 +30,10 @@ final class ProjectActionsInstallTests: XCTestCase {
         for line in ["pnpm run dev", "pnpm run dev", "pnpm dev", "pnpm install", "docker ps"] { commands.record(line, path: "/a") }
         XCTAssertEqual(commands.top(path: "/a", groups: groups), ["docker ps", "pnpm install"], "also the commands that ran before")
         try write(["node_modules/a": ""])
-        XCTAssertEqual(shown, ["pnpm install", "pnpm run dev", "pnpm run install", "pnpm run lint"])
-        XCTAssertEqual(commands.top(path: "/a", groups: groups).first, "pnpm run dev")
+        XCTAssertEqual(shown, ["pnpm run dev", "pnpm run install", "pnpm run lint", "pnpm install"])
+        for _ in 1...3 { commands.record("pnpm install", path: "/a") }
+        commands.record("pnpm i", path: "/a")
+        XCTAssertEqual(commands.top(path: "/a", groups: groups), ["pnpm run dev", "docker ps", "pnpm dev"], "the install is done")
     }
 
     func testAWorkspaceHasItsPackagesInTheRoot() throws {
@@ -40,7 +42,7 @@ final class ProjectActionsInstallTests: XCTestCase {
         XCTAssertEqual(shown, ["npm install", "cd ui && npm install"])
         XCTAssertEqual(groups.last?.waiting.map(\.line), ["cd ui && npm run test", "cd ui && npm test"])
         try write(["node_modules/a": ""])
-        XCTAssertEqual(shown, ["npm install", "cd ui && npm install", "cd ui && npm run test"])
+        XCTAssertEqual(shown, ["npm install", "cd ui && npm run test", "cd ui && npm install"])
         try write(["package.json": "{}"])
         XCTAssertEqual(shown, ["npm install", "cd ui && npm install"], "without a workspace, ui needs its own packages")
     }

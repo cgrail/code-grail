@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- **Commands** no longer puts the install, like `npm install`, first when the packages are installed. Commands like `npm start` and `npm run dev` take its place, and the install is the last command of its project file. This is also true for `pnpm`, Yarn, Bun and Python with `.venv`.
+
 ## 0.3.0
 
 - The app is signed and notarized by Apple. macOS opens it without **Open Anyway** in **System Settings**.
