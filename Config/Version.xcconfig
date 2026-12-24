@@ -1,4 +1,4 @@
 // The one place for the version of the app.
 // Each commit adds 1 to the build number, so each upload has a higher one.
-MARKETING_VERSION = 0.2.0
-CURRENT_PROJECT_VERSION = 9
+MARKETING_VERSION = 0.3.0
+CURRENT_PROJECT_VERSION = 10
