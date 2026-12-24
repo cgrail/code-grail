@@ -11,6 +11,12 @@ sidebar_position: 8
 
 The app keeps the switch after a restart. Claude Code must be installed on the Mac. The page **Before You Start** can install it.
 
+## Ask Claude about an error
+
+If something does not work, click **Ask Claude…** on the failed start, or in an error message.
+**Claude** opens with the problem and the path of the log: in **Chat** in a new tab, in **Terminal** in a new tab.
+To ask without an error, select **Help > Ask Claude…**.
+
 ## Sign in to Claude Code with your Claude plan
 
 You sign in one time. All containers share the sign-in.

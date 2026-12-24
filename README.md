@@ -1,5 +1,7 @@
 # Code Grail
 
+**[Download Code Grail for Mac](https://github.com/cgrail/code-grail/releases/latest/download/CodeGrail.dmg)** (`.dmg`, for Apple silicon and macOS 26 or later)
+
 A Mac app for people who work on many git and GitHub projects at the same time.
 Each project and each worktree gets its own VS Code, and that VS Code runs in its own Linux container.
 
@@ -27,7 +29,7 @@ The sidebar on the left shows your projects and their worktrees. The right side 
 
 ## Documentation
 
-Read the [documentation](docs/content/start.md): how to start, all features, the settings and help.
+Read the [documentation](https://grails.de/code-grail/): how to start, all features and the settings.
 
 ## Development
 
@@ -63,7 +65,7 @@ After a push to `main`, GitHub runs only the workflows whose files changed:
 
 - `build.yml` runs the tests and builds the app without a signature when the app, `WorkspaceCore` or the terminal library changes.
 - `ghostty.yml` builds the terminal library when `scripts/build-ghostty.sh` changes, and publishes it as a GitHub release.
-- `docs.yml` publishes the documentation when `docs` or `README.md` changes.
+- `docs.yml` publishes the documentation when `docs` or `README.md` changes, and after each release.
 
 `release.yml` runs only when you start it. See [Release](#release).
 `retry.yml` starts a macOS job again if GitHub had no runner for it.
@@ -109,7 +111,8 @@ To publish from your Mac, run `make release`. It runs the same script.
 If the version in `Config/Version.xcconfig` is released already, the script first sets the next version, commits it and pushes it to `main`.
 The next version is the newest one in `CHANGELOG.md`. If that one is released too, the script raises the middle number, like 0.3.0 to 0.4.0.
 
-The download link in the documentation always gives the newest release. Keep the file name `CodeGrail.dmg`.
+The download link in this file and in the documentation always gives the newest release. Keep the file name `CodeGrail.dmg`.
+After the release, the script starts `docs.yml`, so the documentation shows the new version next to **Download**.
 
 ### Documentation
 

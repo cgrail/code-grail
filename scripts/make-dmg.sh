@@ -92,4 +92,6 @@ if [ "$mode" = upload ]; then
 "Open the dmg and drag CodeGrail to Applications. Start it from there.
 
 [Changelog](https://github.com/cgrail/code-grail/blob/v$version/CHANGELOG.md)"
+  # A release from GitHub Actions starts no other workflow by itself, so start it here.
+  gh workflow run docs.yml
 fi

@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: write
+  # To start docs.yml after the release.
+  actions: write
 
 jobs:
   release:
