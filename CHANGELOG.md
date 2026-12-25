@@ -2,6 +2,7 @@
 
 ## 0.4.0
 
+- **VS Code** shows the README of the folder when no file is open. If you open the folder again, VS Code still shows the files that you had open.
 - **Commands** no longer puts the install, like `npm install`, first when the packages are installed. Commands like `npm start` and `npm run dev` take its place, and the install is the last command of its project file. This is also true for `pnpm`, Yarn, Bun and Python with `.venv`.
 
 ## 0.3.0

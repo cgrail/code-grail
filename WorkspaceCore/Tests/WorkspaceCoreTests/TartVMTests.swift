@@ -81,7 +81,7 @@ final class TartVMTests: XCTestCase {
     func testSetupScriptWritesTheEditorSettingsWithoutTheRemovedOnes() throws {
         let script = TartVM.setupScript(for: target, editorSettings: EditorSettings.values(aiFeatures: true, appearance: .dark))
         try assertShellSyntax(script)
-        XCTAssertTrue(script.contains(#"{"window.autoDetectColorScheme":true}"#))
+        XCTAssertTrue(script.contains(#"{"window.autoDetectColorScheme":true,"workbench.startupEditor":"readme"}"#))
         XCTAssertTrue(script.contains("/server/data/Machine/settings.json"))
     }
 

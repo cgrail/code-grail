@@ -41,6 +41,9 @@ VS Code and the terminal run in the container of the selected project or worktre
 
 ## Editor settings and extensions
 
+When no file is open, VS Code starts with a preview of the README of the folder. If the folder has no README, VS Code shows its welcome page.
+If files were open the last time, VS Code opens these files again.
+
 All editors share the VS Code settings, keybindings, turned-off extensions and layout.
 The editor keeps them in the storage of the web view. They stay when you restart an editor or the app.
 Installed extensions are shared by all containers.

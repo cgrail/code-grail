@@ -15,7 +15,7 @@ final class EditorSettingsTests: XCTestCase {
         let light = EditorSettings.values(aiFeatures: true, appearance: .light)
         let second = try XCTUnwrap(EditorSettings.merged(old: first, values: light))
         XCTAssertEqual(try XCTUnwrap(JSONSerialization.jsonObject(with: second) as? [String: Any]).keys.sorted(),
-                       ["a", "window.autoDetectColorScheme"])
+                       ["a", "window.autoDetectColorScheme", "workbench.startupEditor"])
         XCTAssertNotNil(EditorSettings.merged(old: nil, values: light))
         XCTAssertNil(EditorSettings.merged(old: Data("// comment".utf8), values: light))
     }
@@ -25,7 +25,7 @@ final class EditorSettingsTests: XCTestCase {
         settings.editorAssistant = .copilot
         XCTAssertEqual(EditorSettings.json(settings.editorSettings),
                        #"{"chat.disableAIFeatures":null,"window.autoDetectColorScheme":true,"#
-                       + #""workbench.colorCustomizations":null,"workbench.colorTheme":null}"#)
+                       + #""workbench.colorCustomizations":null,"workbench.colorTheme":null,"workbench.startupEditor":"readme"}"#)
     }
 
     func testTheTerminalStaysDarkUnlessItMatchesTheApp() {

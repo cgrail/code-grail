@@ -11,6 +11,8 @@ public enum EditorSettings {
             "chat.disableAIFeatures": aiFeatures ? NSNull() : true,
             // VS Code follows the light or dark look of the web view, also when it changes.
             "window.autoDetectColorScheme": !retro,
+            // VS Code shows the README when no file is open, or its welcome page without a README.
+            "workbench.startupEditor": "readme",
             "workbench.colorTheme": retro ? "Default Dark Modern" : NSNull(),
             "workbench.colorCustomizations": retro ? retroColors : NSNull(),
         ]
