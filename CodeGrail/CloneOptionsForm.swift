@@ -10,9 +10,9 @@ struct CloneOptionsForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Picker("Sandbox", selection: $options.runtime) {
+                Text("Mac Sandbox").tag(FolderRuntime.macSandbox)
                 Text("Container").tag(FolderRuntime.container)
                 Text("macOS VM").tag(FolderRuntime.vm)
-                Text("Mac Sandbox").tag(FolderRuntime.macSandbox)
                 Text("Mac").tag(FolderRuntime.mac)
             }
             .pickerStyle(.segmented)

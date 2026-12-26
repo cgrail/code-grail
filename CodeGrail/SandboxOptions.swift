@@ -7,6 +7,8 @@ struct SandboxOptions: View {
     @Environment(\.theme) private var theme
     @Environment(AppModel.self) private var model
     @AppStorage("sandboxShowsMore") private var showsMore = false
+    /// All options are in one row. Below 960 points, a title with the mark **Default** does not fit in a quarter of the width.
+    @State private var isOneRow = false
     /// The project of the image and the firewall of the VM.
     let projectPath: String
     let selected: FolderRuntime
@@ -17,7 +19,7 @@ struct SandboxOptions: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-                ForEach([[FolderRuntime.container, .vm], [.macSandbox, .mac]], id: \.self) { row in
+                ForEach(isOneRow ? [[FolderRuntime.macSandbox, .container, .vm, .mac]] : [[.macSandbox, .container], [.vm, .mac]], id: \.self) { row in
                     GridRow {
                         ForEach(row, id: \.self) { option($0, isSelected: $0 == selected) }
                     }
@@ -32,6 +34,7 @@ struct SandboxOptions: View {
             .frame(maxWidth: .infinity)
             .help("Show or hide the disk, memory and start time of each option, and what it protects.")
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 960 } action: { isOneRow = $0 }
     }
 
     /// Good, so-so and bad values get the colors of success, warning and danger.
@@ -58,9 +61,9 @@ struct SandboxOptions: View {
                   factors: [("Disk", "About 0.5 GB", .good), ("Memory", "Only its programs", .good),
                             ("Overhead", "Small", .good), ("Start", "Seconds", .good)],
                   points: [(true, "Sees only its folder. Your other files and projects stay safe."),
-                           model.settings.containerSettings(projectPath: projectPath).firewallEnabled
-                               ? (true, "The firewall lets it reach only the hosts of its environment.")
-                               : (false, "No firewall: it can reach any host and your local network."),
+                           (true, model.settings.containerSettings(projectPath: projectPath).firewallEnabled
+                               ? "The firewall lets it reach only the hosts of its environment."
+                               : "Firewall available if needed: select Limited in Network Access. Now it is off, and all hosts are open."),
                            (true, "Keeps your Mac clean: Python packages, Node runtimes, Java compilers and other tools stay in the container."),
                            (true, "A mistake breaks only the container. Restart it to get a clean one."),
                            (false, "Linux only: no Xcode.")])
@@ -73,9 +76,9 @@ struct SandboxOptions: View {
                            (true, "Keeps your Mac clean: the tools that you install stay in the VM."),
                            image.edition == .xcode ? (true, "macOS with Xcode, for builds of apps for Apple devices.")
                                : (true, "macOS with Homebrew. Select the edition with Xcode for builds of apps for Apple devices."),
-                           model.settings.vmFirewall(projectPath: projectPath)
-                               ? (true, "The firewall on the Mac lets it reach only the hosts of its environment.")
-                               : (false, "No firewall: it can reach any host and your local network."),
+                           (true, model.settings.vmFirewall(projectPath: projectPath)
+                               ? "The firewall on the Mac lets it reach only the hosts of its environment."
+                               : "Firewall available if needed: select Limited in Network Access. Now it is off, and all hosts are open."),
                            (false, "The first start downloads \(image.downloadGB) GB. Each VM needs more memory than a container.")])
         case .macSandbox:
             Facts(icon: "lock.laptopcomputer", title: "Mac Sandbox", rating: "Limited", color: theme.warning,
@@ -111,6 +114,7 @@ struct SandboxOptions: View {
         let facts = facts(runtime)
         // A selected Mac shows the color of danger, so that it does not look safe.
         let border: AnyShapeStyle = !isSelected ? AnyShapeStyle(.separator) : runtime == .mac ? AnyShapeStyle(theme.danger) : AnyShapeStyle(.tint)
+        let ratingLayout = isOneRow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
         return Button { select(runtime) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
@@ -124,14 +128,14 @@ struct SandboxOptions: View {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(isSelected ? border : AnyShapeStyle(.tertiary))
                 }
-                HStack(spacing: 8) {
+                ratingLayout {
                     Label(facts.rating, systemImage: runtime == .mac ? "exclamationmark.triangle.fill" : "lock.fill")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(facts.color)
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(facts.color.opacity(0.12), in: Capsule())
                         .fixedSize()
-                    Text(facts.system).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(facts.system).font(.caption).foregroundStyle(.secondary).lineLimit(isOneRow ? 2 : 1)
                 }
                 if showsMore {
                     Divider()

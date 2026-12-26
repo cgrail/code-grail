@@ -59,7 +59,7 @@ Click the `…` button in the row of a project, or right-click the row. **New Wo
 
 The same buttons are on the page of a project with worktrees, and in the **Overview** of the only folder of a project.
 
-**Sandbox** in **New Worktree** selects where the new worktree runs: **Container**, **macOS VM**, **Mac Sandbox** or **Mac**. The tag **Default** marks the default of the project, which is selected first. Change it later in the **Sandbox** card in the **Overview** of the worktree. **Check Out** on the page of the project and **New Worktree** of a branch use the default.
+**Sandbox** in **New Worktree** selects where the new worktree runs: **Mac Sandbox**, **Container**, **macOS VM** or **Mac**. The tag **Default** marks the default of the project, which is selected first. Change it later in the **Sandbox** card in the **Overview** of the worktree. **Check Out** on the page of the project and **New Worktree** of a branch use the default.
 
 To remove a worktree, right-click it and select **Remove Worktree…**. Git removes the folder and the branch stays. Delete the branch in **Branches** on the page of the project, or in the **Overview** of its only folder. If the worktree has changed files, the dialog shows their number, and **Remove Worktree and Changes** deletes them too.
 
