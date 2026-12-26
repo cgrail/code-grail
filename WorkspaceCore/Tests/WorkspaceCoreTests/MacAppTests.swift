@@ -12,11 +12,11 @@ final class MacAppTests: XCTestCase {
     override func tearDown() { try? FileManager.default.removeItem(at: root) }
 
     func testOffersXcodeOnlyForAnXcodeProjectOrASwiftPackage() throws {
-        XCTAssertEqual(MacApp.available(for: root.path) { _ in true }.map(\.title), ["VS Code", "IntelliJ IDEA", "Ghostty"])
+        XCTAssertEqual(MacApp.available(for: root.path) { _ in true }.map(\.title), ["VS Code", "IntelliJ IDEA", "Kiri", "Ghostty"])
         XCTAssertEqual(MacApp.xcode.url(for: root.path).path, root.path)
 
         try Data().write(to: root.appendingPathComponent("Package.swift"))
-        XCTAssertEqual(MacApp.available(for: root.path) { _ in true }.map(\.title), ["Xcode", "VS Code", "IntelliJ IDEA", "Ghostty"])
+        XCTAssertEqual(MacApp.available(for: root.path) { _ in true }.map(\.title), ["Xcode", "VS Code", "IntelliJ IDEA", "Kiri", "Ghostty"])
         XCTAssertEqual(MacApp.xcode.url(for: root.path).lastPathComponent, "Package.swift")
 
         try FileManager.default.createDirectory(at: root.appendingPathComponent("App.xcodeproj"), withIntermediateDirectories: true)

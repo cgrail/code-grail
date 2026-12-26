@@ -2,13 +2,14 @@ import Foundation
 
 /// The apps on the Mac that **Open on the Mac** offers for a folder.
 public enum MacApp: CaseIterable, Sendable {
-    case xcode, vsCode, intelliJ, ghostty, terminal
+    case xcode, vsCode, intelliJ, kiri, ghostty, terminal
 
     public var title: String {
         switch self {
         case .xcode: "Xcode"
         case .vsCode: "VS Code"
         case .intelliJ: "IntelliJ IDEA"
+        case .kiri: "Kiri"
         case .ghostty: "Ghostty"
         case .terminal: "Terminal"
         }
@@ -20,6 +21,7 @@ public enum MacApp: CaseIterable, Sendable {
         case .xcode: ["com.apple.dt.Xcode"]
         case .vsCode: [LocalEditor.bundleID]
         case .intelliJ: ["com.jetbrains.intellij", "com.jetbrains.intellij.ce"]
+        case .kiri: ["se.hellsoft.kiri"]
         case .ghostty: ["com.mitchellh.ghostty"]
         case .terminal: ["com.apple.Terminal"]
         }
@@ -31,7 +33,7 @@ public enum MacApp: CaseIterable, Sendable {
         return installed.filter { app in
             switch app {
             case .xcode: ProjectActions.xcodeFile(in: path) != nil
-            case .vsCode, .intelliJ, .ghostty: true
+            case .vsCode, .intelliJ, .kiri, .ghostty: true
             case .terminal: !installed.contains(.ghostty)
             }
         }

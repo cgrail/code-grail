@@ -54,6 +54,7 @@ The git history, the changed files and the button of the main branch show the st
   - **Xcode** shows when the folder has an Xcode workspace, an Xcode project or a `Package.swift` at its root.
   - **VS Code** opens the folder in the VS Code app.
   - **IntelliJ IDEA** opens the folder as a project, also with the Community Edition.
+  - **Kiri** opens the folder in a new window of this text editor.
   - **Ghostty** opens the folder with the shell of your Ghostty settings. For fish, set `command` there.
   - **Terminal** shows when Ghostty is not installed. It starts fish, or your login shell if fish is not installed.
 
