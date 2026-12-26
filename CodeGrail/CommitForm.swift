@@ -103,7 +103,7 @@ struct CommitForm: View {
                         .toggleStyle(.checkbox)
                         .help("Push the branch after each commit")
                 }
-                Button(WorkingChanges.commitTitle(count: count, pushes: pushes)) { work { try await commit(message) } }
+                Button(WorkingChanges.commitTitle(count: count, pushes: pushes)) { work { try await commit(message, push: pushes) } }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(hasNoMessage)
@@ -116,16 +116,16 @@ struct CommitForm: View {
                     // The commit gets the text itself: the state is gone when the user shows another folder in the meantime.
                     let text = try await suggestion()
                     message = text
-                    try await commit(text)
+                    try await commit(text, push: true)
                 }
             } label: {
-                Label(WorkingChanges.claudeCommitTitle(pushes: pushes), systemImage: "sparkles").frame(maxWidth: .infinity)
+                Label(WorkingChanges.claudeCommitTitle(pushes: pushTarget != nil), systemImage: "sparkles").frame(maxWidth: .infinity)
             }
             .keyboardShortcut(.return, modifiers: [.command, .shift])
             // A typed message must not get lost.
             .disabled(isWorking || !hasNoMessage)
             .help("Claude Code on the Mac writes the message from the diff. Then the app commits all changes and new files"
-                  + (pushes ? " and pushes the branch" : "") + ", without a question. It works when the message field is empty.")
+                  + (pushTarget != nil ? " and pushes the branch" : "") + ", without a question. It works when the message field is empty.")
             if let error {
                 Text(error).foregroundStyle(theme.danger).textSelection(.enabled)
             }
@@ -137,6 +137,7 @@ struct CommitForm: View {
         model.snapshot?.target(withPath: path).flatMap { $0.branch == nil ? nil : $0 }
     }
 
+    /// If **Commit** also pushes. The button that asks Claude and commits always pushes.
     private var pushes: Bool { model.settings.pushesAfterCommit && pushTarget != nil }
 
     private func work(_ action: @escaping () async throws -> Void) {
@@ -154,10 +155,10 @@ struct CommitForm: View {
         try await WorkingChanges(runner: model.runner).suggestMessage(in: path)
     }
 
-    private func commit(_ text: String) async throws {
+    private func commit(_ text: String, push: Bool) async throws {
         try await WorkingChanges(runner: model.runner).commit(message: text, identity: await model.gitIdentity(), in: path)
         message = ""
         await onCommit()
-        if pushes, let pushTarget { await model.push(pushTarget) }
+        if push, let pushTarget { await model.push(pushTarget) }
     }
 }

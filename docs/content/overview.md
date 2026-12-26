@@ -138,7 +138,7 @@ Git runs on the Mac without the git hooks of the project.
 Click **Write with Claude** to get a message from Claude Code on the Mac.
 Claude gets the diff and the names of the new files, but no tools.
 It must be signed in on the Mac.
-**Write with Claude, Commit and Push** (⇧⌘↩) does all steps with one click: Claude writes the message, then the app commits all changes and pushes the branch, without a question. If **Push** is off, the button is **Write with Claude and Commit**. It works only when the message field is empty. If the commit fails, the message stays in the field.
+**Write with Claude, Commit and Push** (⇧⌘↩) does all steps with one click: Claude writes the message, then the app commits all changes and pushes the branch, without a question. It always pushes, also when **Push** is off. In a folder without a branch, the button is **Write with Claude and Commit** and does not push. It works only when the message field is empty. If the commit fails, the message stays in the field.
 
 ## See the GitHub page
 
