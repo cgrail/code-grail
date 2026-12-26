@@ -69,7 +69,7 @@ Select **Mac Sandbox** to run VS Code and the terminal on the Mac in the sandbox
 | --- | --- |
 | Files | The programs read and change the folder, and the `.git` folder of its project for a worktree. They cannot read your home folder, other projects, other disks, `/tmp` or the data of Homebrew services. They see only the names in the folders above the project. |
 | Tools | Read-only: Homebrew, the tools of macOS and Xcode, and tools in your home folder, like `~/.local/bin`, `~/.nvm`, `~/.cargo/bin` and `~/.pyenv`. |
-| Home folder | Each folder has its own home folder. Packages, caches and shell settings go there. Your own shell settings do not apply. |
+| Home folder | Each folder has its own home folder. Packages, caches and shell settings go there. Your own shell settings do not apply. In the terminal, `cd` alone goes to the folder of the project or worktree, and `cd ~` goes to this home folder. The prompt says `sandbox` and shows the path from the folder, like `sandbox my-app/src`. In zsh and bash, this applies only to the default prompt of macOS. |
 | Claude Code | The skills, the plugins and a copy of `settings.json` of `~/.claude`, like in a container. The sandbox cannot use the sign-in of your Mac, but it shares the sign-in with the containers. If you did not sign in there, run `claude` in the terminal and sign in one time for all. A bar above the terminal reminds you until you sign in or close it. |
 | Git push | Over HTTPS to `github.com`, with the token of the GitHub CLI sign-in. The sandbox has no SSH keys. |
 | Network | All hosts, and the servers on your Mac, like a local database. There is no firewall and no network log. |

@@ -106,7 +106,8 @@ public struct MacSandbox: Sendable {
 
     /// The login shell `shell` in the sandbox, as one line for `/bin/sh -c`. It gets no variables of the app.
     func shellLine(_ shell: String, start: [String]) -> String {
-        let variables = environment(shell: shell).merging(["TERM": "xterm-256color", "COLORTERM": "truecolor", "TERM_PROGRAM": "ghostty"]) { $1 }
+        let variables = environment(shell: shell).merging(["TERM": "xterm-256color", "COLORTERM": "truecolor", "TERM_PROGRAM": "ghostty",
+                                                                 TerminalCommand.sandboxMark: "1"]) { $1 }
         return TerminalCommand.line(["/usr/bin/env", "-i"] + variables.map { "\($0.key)=\($0.value)" }.sorted()
             + command(["/usr/bin/env"] + start))
     }

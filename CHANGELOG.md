@@ -2,6 +2,8 @@
 
 ## 0.4.0
 
+- In the terminal of a **Mac Sandbox**, `cd` alone goes to the folder of the project or worktree. `cd ~` goes to the home folder of the sandbox.
+- The prompt in the terminal of a **Mac Sandbox** says `sandbox` and shows the path from the folder, like `sandbox my-app/src`.
 - Claude Code in a **Mac Sandbox** uses the same sign-in, settings and history as in the containers. If you did not sign in there, a bar in **Terminal** tells you to sign in one time for all.
 - **Write with Claude, Commit and Push** in **Git** always pushes the branch, also when **Push** is off. **Push** applies only to the **Commit** button.
 - **Sandbox** shows its four options side by side in one row: **Mac Sandbox**, **Container**, **macOS VM** and **Mac**. If the window is narrow, they stay in two rows.

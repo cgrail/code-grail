@@ -37,8 +37,8 @@ extension TerminalCommand {
         + #"[ $(( ${#d} + ${#c} )) -le 200 ] && [[ $d$c != *[[:cntrl:]]* ]] || return $s; "#
         + #"if [ -z "$d" ]; then printf '\e]2;\#(mark)%s\a' "$c"; else printf '\e]2;\#(markIn)%s//%s\a' "$d" "$c"; fi; return $s"#
 
-    /// The init command of fish in the terminals of the app: the prompt marks and the command report.
-    static let fishInit = fishPromptMarksBefore4 + "; " + fishCommandReport
+    /// The init command of fish in the terminals of the app: the prompt marks, the command report and the changes for a sandbox.
+    static let fishInit = fishPromptMarksBefore4 + "; " + fishCommandReport + "; " + fishSandbox
 
     /// For the start files of zsh, like `/etc/zshrc` in the VM and `.zshenv` on the Mac.
     /// `precmd` gets the status of the command that `preexec` saw.
@@ -57,13 +57,13 @@ extension TerminalCommand {
     /// `ZDOTDIR` of zsh on the Mac. zsh reads `.zshenv` from it, which gives zsh back the folder of the user.
     /// Then zsh reads the other start files of the user.
     static let zshEnv = "if [[ -n ${GRAIL_ZDOTDIR+x} ]]; then ZDOTDIR=$GRAIL_ZDOTDIR; unset GRAIL_ZDOTDIR; else unset ZDOTDIR; fi\n"
-        + "[[ -r ${ZDOTDIR:-$HOME}/.zshenv ]] && source ${ZDOTDIR:-$HOME}/.zshenv\n" + zshCommandReport + "\n"
+        + "[[ -r ${ZDOTDIR:-$HOME}/.zshenv ]] && source ${ZDOTDIR:-$HOME}/.zshenv\n" + zshCommandReport + "\n" + shellSandbox + "\n"
 
     /// The `--rcfile` of bash on the Mac. Bash reads no `--rcfile` as a login shell, so the file reads the start files
     /// of a login shell itself.
     static let bashRC = "[ -r /etc/profile ] && . /etc/profile\n"
         + "for f in ~/.bash_profile ~/.bash_login ~/.profile; do [ -r \"$f\" ] && { . \"$f\"; break; }; done; unset f\n"
-        + bashCommandReport + "\n"
+        + bashCommandReport + "\n" + shellSandbox + "\n"
 
     /// The folder of the start files of zsh and bash on the Mac.
     public static var shellFolder: URL { AppFolders.applicationSupport.appendingPathComponent("shell") }

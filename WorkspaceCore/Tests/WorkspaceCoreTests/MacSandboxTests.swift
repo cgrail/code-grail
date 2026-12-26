@@ -142,6 +142,51 @@ final class MacSandboxTests: XCTestCase {
         XCTAssertEqual(Array(words.suffix(2)), ["/bin/zsh", "-l"])
     }
 
+    func testCdAloneGoesToTheFolderOnlyInASandbox() throws {
+        XCTAssertTrue(try shellWords(sandbox.shellLine("/bin/zsh", start: [])).contains("GRAIL_MAC_SANDBOX=1"))
+        let shell = URL(fileURLWithPath: base + "/shell"), home = base + "/home", script = "cd /usr; cd; pwd; cd ~; pwd; cd /usr/bin; cd ..; pwd"
+        try TerminalCommand.writeShellFiles(to: shell)
+        var shells = [["ZDOTDIR=\(shell.path)/zsh", "/bin/zsh", "-i", "-c", script],
+                      ["/bin/bash", "--rcfile", shell.path + "/bashrc", "-i", "-c", script]]
+        if let fish = ["/opt/homebrew/bin/fish", "/usr/local/bin/fish"].first(where: FileManager.default.isExecutableFile) {
+            shells.append([fish, "-l", "--init-command", TerminalCommand.fishInit, "-c", script])
+        }
+        for words in shells {
+            let start = ["/usr/bin/env", "HOME=" + home]
+            XCTAssertEqual(try run(start + ["GRAIL_MAC_SANDBOX=1"] + words).output, "\(project)\n\(home)\n/usr\n", words.description)
+            XCTAssertEqual(try run(start + words).output, "\(home)\n\(home)\n/usr\n", words.description)
+        }
+    }
+
+    func testThePromptSaysSandboxAndThePathFromTheFolder() throws {
+        let shell = URL(fileURLWithPath: base + "/shell"), home = base + "/home"
+        try TerminalCommand.writeShellFiles(to: shell)
+        try FileManager.default.createDirectory(atPath: project + "/a b", withIntermediateDirectories: true)
+        let folders = ["cd", "cd 'a b'", "cd ~", "cd /usr/bin"]
+        let prompts = { (words: [String], prompt: String, mark: [String]) in
+            try self.run(["/usr/bin/env", "HOME=" + home, "TERM=dumb"] + mark + words
+                         + [folders.map { $0 + "; " + prompt + "; echo" }.joined(separator: "; ")]).output
+        }
+        let mark = ["GRAIL_MAC_SANDBOX=1"], paths = ["app", "app/a b", "~", "/usr/bin"]
+
+        let zsh = ["ZDOTDIR=\(shell.path)/zsh", "/bin/zsh", "-i", "-c"], zshPrompt = "__grail_prompt; print -rn -- \"$PS1|$psvar[1]\""
+        XCTAssertEqual(try prompts(zsh, zshPrompt, mark), paths.map { "%F{yellow}sandbox%f %1v %# |\($0)\n" }.joined())
+        XCTAssertEqual(try prompts(zsh, "PS1=mine; " + zshPrompt, mark), String(repeating: "mine|\n", count: 4), "a prompt of the user stays")
+        XCTAssertFalse(try prompts(zsh, "print -rn -- $PS1", []).contains("sandbox"))
+
+        let bash = ["/bin/bash", "--rcfile", shell.path + "/bashrc", "-i", "-c"]
+        XCTAssertEqual(try prompts(bash, "__grail_path", mark), paths.map { $0 + "\n" }.joined())
+        XCTAssertTrue(try prompts(bash, "echo \"$PS1\"", mark).contains(#"sandbox\[\e[0m\] $(__grail_path) \$ "#))
+        XCTAssertFalse(try prompts(bash, "echo \"$PS1\"", []).contains("sandbox"))
+
+        guard let fish = ["/opt/homebrew/bin/fish", "/usr/local/bin/fish"].first(where: FileManager.default.isExecutableFile) else { return }
+        let start = [fish, "-l", "--init-command", TerminalCommand.fishInit, "-c"]
+        XCTAssertEqual(try prompts(start, "prompt_pwd | string collect -N", mark).split(separator: "\n").map(String.init),
+                       ["app", "app/a b", "~", "/u/bin"], "fish shortens a path outside the folder")
+        XCTAssertTrue(try prompts(start, "fish_prompt", mark).contains("sandbox"))
+        XCTAssertFalse(try prompts(start, "fish_prompt", []).contains("sandbox"))
+    }
+
     func testTheSettingsSelectASandboxForAFolderOrAProject() {
         let worktree = Sample.worktree("a", project: "app"), project = Sample.project("app", worktrees: [worktree])
         var settings = AppSettings.defaults
