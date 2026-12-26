@@ -40,6 +40,7 @@ struct HomeView: View {
                 content.disk = model.home.disk
                 model.home = content
                 isLoading = false
+                await loadLiveMap()
                 // Each project asks GitHub for its pull requests, so read less often than the history.
                 try? await Task.sleep(for: .seconds(120))
             }
@@ -49,6 +50,7 @@ struct HomeView: View {
     @ViewBuilder
     private func card(_ item: PageItem, projects: [Project], gitHubProjects: [GitHubRepository], now: Date) -> some View {
         switch item {
+        case .liveMap: LiveMapCard(repositories: model.home.liveRepositories ?? [], now: now)
         case .gitHubProjects:
             // The card shows before GitHub answers, so the page does not jump when the list comes.
             if model.workspaceRootPath != nil { gitHubCard(gitHubProjects, now: now) }
@@ -64,6 +66,13 @@ struct HomeView: View {
             if !projects.isEmpty { DiskSpaceCard(projects: projects, showsUnused: true) }
         default: EmptyView()
         }
+    }
+
+    /// GitHub needs some seconds for it, so the other lists do not wait. Without an answer, the last map stays.
+    private func loadLiveMap() async {
+        guard model.settings.pageLayout[.liveMap], let repositories = await LiveRepositories(runner: model.runner).load(),
+              !Task.isCancelled else { return }
+        model.home.liveRepositories = repositories
     }
 
     private var header: some View {

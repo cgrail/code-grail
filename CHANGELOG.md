@@ -2,6 +2,7 @@
 
 ## 0.4.0
 
+- **Live Map** on **Home** shows what happened in the last day in your GitHub repositories and in the ones with your star. It is a git graph of the commits and pull requests of one repository. Move the pointer over a row to see its details, and click it to open its page on GitHub. If nothing happened, the card does not show.
 - **Mac Sandbox** is a new option in **Sandbox**, between a container and the Mac. VS Code and the terminal run on your Mac with your installed tools, but they read and change only the folder. Your other files, your other projects and the Keychain stay closed. It needs no `container` tool and no download of an image. The network is open.
 - **Open on the Mac** in **Overview** also opens the folder in the text editor Kiri, if it is installed.
 - The app updates itself. It downloads a new version in the background, and then **Update and Restart** shows at the top right of the window. Nothing is installed until you click it.

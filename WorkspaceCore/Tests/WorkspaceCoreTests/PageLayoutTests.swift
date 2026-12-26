@@ -9,7 +9,7 @@ final class PageLayoutTests: XCTestCase {
         layout[.projects] = false
         layout[.projects] = false
         layout[.projects] = true
-        XCTAssertEqual(layout.shownItems(in: .homeCards), [.gitHubProjects, .projects, .recentChanges, .diskSpace])
+        XCTAssertEqual(layout.shownItems(in: .homeCards), [.liveMap, .gitHubProjects, .projects, .recentChanges, .diskSpace])
         // The settings still list a hidden item at its place.
         XCTAssertEqual(layout.items(in: .homeCards), PageSection.homeCards.items)
     }

@@ -4,7 +4,7 @@ import Foundation
 /// The raw values are part of the stored settings: do not rename them.
 public enum PageItem: String, CaseIterable, Sendable {
     // Home
-    case refresh, gitHubProjects, cloneAddress, projects, recentChanges, diskSpace
+    case refresh, liveMap, gitHubProjects, cloneAddress, projects, recentChanges, diskSpace
     // The cards of Overview
     case history, changedFiles, commands, sandbox, container, network, branches, pullRequests
     // The header of Overview
@@ -14,6 +14,7 @@ public enum PageItem: String, CaseIterable, Sendable {
     public var title: String {
         switch self {
         case .refresh: return "Refresh"
+        case .liveMap: return "Live Map"
         case .gitHubProjects: return "Projects on GitHub"
         case .cloneAddress: return "Clone a Repository"
         case .projects: return "Projects"
@@ -53,7 +54,7 @@ public enum PageSection: CaseIterable, Sendable {
     /// The items in the standard order.
     public var items: [PageItem] {
         switch self {
-        case .homeCards: return [.gitHubProjects, .cloneAddress, .projects, .recentChanges, .diskSpace]
+        case .homeCards: return [.liveMap, .gitHubProjects, .cloneAddress, .projects, .recentChanges, .diskSpace]
         case .overviewCards: return [.history, .changedFiles, .commands, .sandbox, .container, .network, .branches, .pullRequests]
         case .overviewButtons: return [.fetch, .push, .mainBranch, .folderSizes, .openOnMac]
         case .worktreeButtons: return [.newBranch, .checkOutBranch, .checkOutPullRequest]

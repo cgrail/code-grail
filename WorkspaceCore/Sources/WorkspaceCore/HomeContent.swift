@@ -12,6 +12,8 @@ public struct HomeContent: Codable, Equatable, Sendable {
     public var disk: WorkspaceDiskUsage?
     /// The logins of the GitHub account and its organizations. `nil` until the first answer of GitHub.
     public var gitHubOwners: [String]?
+    /// The repositories of the **Live Map**. The page reads them after the other lists, because GitHub needs some seconds.
+    public var liveRepositories: [LiveRepository]?
 
     public init() {}
 
