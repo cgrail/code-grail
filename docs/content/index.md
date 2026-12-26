@@ -27,6 +27,14 @@ To check again, select **Code Grail > Check Requirements…**.
 2. Open the file and drag **CodeGrail** to **Applications**.
 3. Start the app from **Applications**. macOS can refuse to run it from another folder.
 
+## Update
+
+The app looks for a new version on GitHub when it starts and every 6 hours, and downloads it in the background.
+When the new version is ready, **Update and Restart** shows at the top right of the window.
+Click it to install the version and start the app again. This ends the open terminals and stops the containers, like when you quit the app.
+
+If your macOS user cannot change the folder of the app, the button does not show. Then install the new version by hand, like above.
+
 ## Where to go next
 
 - [Workspace and overview](overview.md): the workspace folder, the first start, and **Overview**, **Git** and **GitHub**.

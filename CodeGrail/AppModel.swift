@@ -35,6 +35,9 @@ final class AppModel {
     var heldOverviewPath: String?
     var readyNotice: ReadyNotice?
     var errorMessage: String?
+    /// The new version of the app that is ready to install. See `AppModel+Update.swift`.
+    var readyUpdate: String?
+    var installsUpdate = false
     /// The project whose **Network Access** shows as a sub view, or `nil`.
     var networkAccessPath: String?
     /// The page of **Settings** that shows as a sub view, or `nil` for the list of the pages.
@@ -131,6 +134,7 @@ final class AppModel {
         watchUsage()
         watchPorts()
         watchChangedFiles()
+        watchUpdates()
         Task { [weak self] in
             while true {
                 try? await Task.sleep(for: .seconds(60))

@@ -81,6 +81,11 @@ The next version is the newest one in `CHANGELOG.md`. If that one is released to
 The download link in `README.md` and in the documentation always gives the newest release. Keep the file name `CodeGrail.dmg`.
 After the release, the script starts `docs.yml`, so the documentation shows the new version next to **Download**.
 
+### Updates in the app
+
+The app installs new releases itself (`AppUpdate`). Only an app with the Developer ID signature looks for updates, so a build of `make run` or Xcode never does.
+To try an update, set `MARKETING_VERSION` to a version before the newest release, run `scripts/make-dmg.sh build`, and install the app of the dmg. Then set the version back.
+
 ## Documentation
 
 The documentation is a Docusaurus site in `docs`. The pages are in `docs/content`. The first page also shows the start of `README.md`.

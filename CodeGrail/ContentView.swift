@@ -60,6 +60,7 @@ struct ContentView: View {
                 }
             }
             ToolbarItemGroup {
+                UpdateButton()
                 if let ports = model.selectedTarget.flatMap({ model.sessions[$0.path]?.openPorts }), !ports.isEmpty {
                     Menu {
                         ForEach(ports) { port in
