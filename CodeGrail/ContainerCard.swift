@@ -20,7 +20,7 @@ struct ContainerCard: View {
                 Image(systemName: TerminalProfile.sandbox(runtime, macShells: []).symbol).foregroundStyle(.secondary)
                 Text(runtime == .mac ? "On the Mac" : runtime.title).font(.title3.weight(.semibold))
                 status(session?.state, vm: runtime == .vm)
-                if let session, runtime != .mac {
+                if let session, !runtime.isOnMac {
                     Text(session.containerName).font(.callout.monospaced()).foregroundStyle(.secondary)
                         .lineLimit(1).textSelection(.enabled)
                 }
@@ -29,14 +29,20 @@ struct ContainerCard: View {
             }
             if let session { problem(session) }
             // The graphs show as soon as the container has a session; the first stats come some seconds later.
-            if let name = session?.containerName, runtime != .mac {
+            if let name = session?.containerName, !runtime.isOnMac {
                 Divider()
                 usage(name, sandbox: runtime == .vm ? "VM" : "container")
             }
             // Without graphs, the memory setting still shows, so that the user can change it before a start.
-            if session == nil, runtime != .mac {
+            if session == nil, !runtime.isOnMac {
                 Divider()
                 memory
+            }
+            if runtime == .macSandbox {
+                Divider()
+                Text("VS Code, the terminal and all programs in them run on the Mac. They see only this folder and the installed tools, and have their own home folder. They can reach any host, also the servers on your Mac.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if runtime == .mac {
                 Divider()
@@ -48,7 +54,7 @@ struct ContainerCard: View {
         }
         .card()
         .task(id: session.map { "\($0.containerName) \($0.state)" }) {
-            guard let name = session?.containerName, runtime != .mac else { return (disk, containerBytes) = (nil, nil) }
+            guard let name = session?.containerName, !runtime.isOnMac else { return (disk, containerBytes) = (nil, nil) }
             // The disk grows while the programs run.
             while !Task.isCancelled {
                 if TartVM.isVM(name) {
@@ -66,7 +72,7 @@ struct ContainerCard: View {
         let name = switch runtime {
         case .mac: "VS Code"
         case .container: "the container"
-        case .vm: "the VM"
+        case .vm, .macSandbox: "the " + runtime.noun
         }
         Group {
             if let session, !model.isFailed(session.state) {
@@ -83,12 +89,13 @@ struct ContainerCard: View {
         }
         .controlSize(.large)
         .confirmationDialog("Delete \(name) of \(target.name)?", isPresented: $confirmsDelete) {
-            Button(runtime == .vm ? "Delete VM" : "Delete Container", role: .destructive) {
+            Button("Delete \(runtime.title)", role: .destructive) {
                 Task { await model.deleteSandbox(of: target) }
             }
         } message: {
-            Text((runtime == .vm ? "The disk of the VM goes, with all tools and files that are only in the VM. " : "")
-                 + "The programs in it stop. VS Code loses the open files, the layout and the terminal history. Your folder stays. The next start makes a new \(runtime == .vm ? "VM" : "container").")
+            Text((runtime == .vm ? "The disk of the VM goes, with all tools and files that are only in the VM. "
+                  : runtime == .macSandbox ? "Its home folder goes, with all tools and files that are only there. " : "")
+                 + "The programs in it stop. VS Code loses the open files, the layout and the terminal history. Your folder stays. The next start makes a new \(runtime.noun).")
         }
     }
 

@@ -31,6 +31,8 @@ extension AppModel {
                     webViews.open(file: file, path: path)
                 } else if session.containerName == LocalEditor.routeName {
                     try await EditorOpen.onMac(file, editorURL: url, storagePath: LocalEditorServer.workspaceStoragePath, runner: runner)
+                } else if MacSandbox.isSandbox(session.containerName), let target = snapshot?.target(withPath: path) {
+                    try await EditorOpen.onMac(file, editorURL: url, storagePath: MacSandbox(target: target).workspaceStoragePath, runner: runner)
                 } else {
                     try await EditorOpen.inContainer(file, editorURL: url, container: session.containerName, runner: runner)
                 }

@@ -2,21 +2,36 @@ import Foundation
 
 /// Where VS Code and the terminal of a folder run.
 public enum FolderRuntime: String, CaseIterable, Sendable {
-    case mac, container, vm
+    case mac, container, vm, macSandbox
 
     public var title: String {
         switch self {
         case .mac: "Mac"
         case .container: "Container"
         case .vm: "VM"
+        case .macSandbox: "Mac Sandbox"
         }
     }
+
+    /// The name in a sentence, like "Start the container".
+    public var noun: String {
+        switch self {
+        case .mac: "Mac"
+        case .container: "container"
+        case .vm: "VM"
+        case .macSandbox: "Mac sandbox"
+        }
+    }
+
+    /// `true` when the programs run on macOS of the Mac itself: they use its tools, its memory and its network.
+    public var isOnMac: Bool { self == .mac || self == .macSandbox }
 }
 
 extension AppSettings {
     /// The default runtime of the project, for the folders without their own.
     public func runtime(projectPath: String) -> FolderRuntime {
         if projectsWithoutContainer.contains(projectPath) { return .mac }
+        if projectsInMacSandbox.contains(projectPath) { return .macSandbox }
         return projectsInVM.contains(projectPath) ? .vm : .container
     }
 
@@ -28,6 +43,7 @@ extension AppSettings {
     public func folderRuntime(path: String) -> FolderRuntime? {
         if pathsWithoutContainer.contains(path) { return .mac }
         if pathsInVM.contains(path) { return .vm }
+        if pathsInMacSandbox.contains(path) { return .macSandbox }
         return pathsInContainer.contains(path) ? .container : nil
     }
 
@@ -36,6 +52,7 @@ extension AppSettings {
         let own = runtime == self.runtime(projectPath: target.projectPath) ? nil : runtime
         Self.set(own == .mac, path: target.path, in: &pathsWithoutContainer)
         Self.set(own == .vm, path: target.path, in: &pathsInVM)
+        Self.set(own == .macSandbox, path: target.path, in: &pathsInMacSandbox)
         Self.set(own == .container, path: target.path, in: &pathsInContainer)
     }
 
@@ -79,5 +96,6 @@ extension AppSettings {
     public mutating func setRuntime(_ runtime: FolderRuntime, projectPath: String) {
         Self.set(runtime == .mac, path: projectPath, in: &projectsWithoutContainer)
         Self.set(runtime == .vm, path: projectPath, in: &projectsInVM)
+        Self.set(runtime == .macSandbox, path: projectPath, in: &projectsInMacSandbox)
     }
 }

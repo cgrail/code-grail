@@ -18,13 +18,13 @@ struct SandboxCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader("Sandbox", systemImage: "lock.shield") {
-                if selected != .mac { autoStart }
+                if !selected.isOnMac { autoStart }
             }
             Text(intro)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             SandboxOptions(projectPath: projectPath, selected: selected, projectRuntime: projectRuntime, select: select)
-            if selected != .mac {
+            if !selected.isOnMac {
                 Divider()
                 SandboxSettings(projectPath: projectPath, runtime: selected, folderPath: folderPath)
             }

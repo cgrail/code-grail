@@ -61,6 +61,7 @@ final class EditorWebView: WKWebView, WKUIDelegate, WKNavigationDelegate {
         self.editorURL = editorURL
         self.openLink = openLink
         let configuration = WKWebViewConfiguration()
+        if let id = MacSandbox.storageID(for: editorURL) { configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: id) }
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
         super.init(frame: .zero, configuration: configuration)
         uiDelegate = self

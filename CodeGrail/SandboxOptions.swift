@@ -1,7 +1,7 @@
 import SwiftUI
 import WorkspaceCore
 
-/// The choice of a container, a VM or the Mac. Each option shows how secure it is and its system.
+/// The choice of a container, a VM, a sandbox on the Mac or the Mac. Each option shows how secure it is and its system.
 /// **Show More** shows what it costs and what it protects. The **Sandbox** card, the page of a project and **New Worktree** show it.
 struct SandboxOptions: View {
     @Environment(\.theme) private var theme
@@ -16,12 +16,14 @@ struct SandboxOptions: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                ForEach([FolderRuntime.container, .vm, .mac], id: \.self) { runtime in
-                    option(runtime, isSelected: runtime == selected)
+            Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                ForEach([[FolderRuntime.container, .vm], [.macSandbox, .mac]], id: \.self) { row in
+                    GridRow {
+                        ForEach(row, id: \.self) { option($0, isSelected: $0 == selected) }
+                    }
                 }
             }
-            // All options get the height of the longest one.
+            // The options of a row get the height of the longest one.
             .fixedSize(horizontal: false, vertical: true)
             Button(showsMore ? "Show Less" : "Show More", systemImage: showsMore ? "chevron.up" : "chevron.down") {
                 withAnimation(.snappy) { showsMore.toggle() }
@@ -75,6 +77,16 @@ struct SandboxOptions: View {
                                ? (true, "The firewall on the Mac lets it reach only the hosts of its environment.")
                                : (false, "No firewall: it can reach any host and your local network."),
                            (false, "The first start downloads \(image.downloadGB) GB. Each VM needs more memory than a container.")])
+        case .macSandbox:
+            Facts(icon: "lock.laptopcomputer", title: "Mac Sandbox", rating: "Limited", color: theme.warning,
+                  system: "Your macOS, in a sandbox",
+                  factors: [("Disk", "Only VS Code", .good), ("Memory", "Only its programs", .good),
+                            ("Overhead", "None", .good), ("Start", "Seconds", .good)],
+                  points: [(true, "Reads and changes only its folder. Your other files, projects and the Keychain stay safe."),
+                           (true, "Uses the tools on your Mac, like Homebrew and Node.js, but cannot change them."),
+                           (true, "Its own home folder keeps the packages and settings that it installs."),
+                           (false, "No firewall: it can reach any host, and the servers on your Mac."),
+                           (false, "Shares the system with your Mac, so it is less secure than a container. Some tools, like Xcode builds, do not work.")])
         case .mac:
             Facts(icon: "laptopcomputer", title: "Mac", rating: "Not secure", color: theme.danger,
                   system: "Your macOS, without a sandbox",

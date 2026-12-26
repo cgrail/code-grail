@@ -7,8 +7,8 @@ extension AppModel {
     /// Reads the marker of each running container and VM. A folder whose VS Code the user looks at gets no bell.
     func checkEditorAttention() async {
         for (path, session) in sessions {
-            guard case .running = session.state, session.containerName != LocalEditor.routeName else { continue }
-            let name = session.containerName
+            guard case .running = session.state, case let name = session.containerName,
+                  ContainerSpec.isContainer(name) || TartVM.isVM(name) else { continue }
             let asks = TartVM.isVM(name) ? await EditorAttention.check(vm: name, runner: runner)
                                          : await EditorAttention.check(container: name, runner: runner)
             if asks && !looksAtEditor(path) { editorAttention.insert(path) }

@@ -13,7 +13,7 @@ The app clones GitHub repositories with the GitHub CLI on the Mac. It uses the s
 3. Click **Add** at the top of the sidebar, then **Clone from GitHub…**.
 4. Select the owner and the repository. The list does not show the repositories that are already projects in the workspace folder.
 5. Set the options of the project, then click **Clone**:
-   - **Sandbox**: **Container**, **macOS VM** or **Mac**, for the main checkout and as the default for new worktrees.
+   - **Sandbox**: **Container**, **macOS VM**, **Mac Sandbox** or **Mac**, for the main checkout and as the default for new worktrees.
    - **Start the container when you select a folder**, on by default. For a VM it is off by default.
    - **Memory** of each container or VM of the project. The default is **Memory** in **Containers** of **Settings**.
    - **Network Access**: **Full** is the default and allows all hosts. **Limited** turns on the firewall. Select it only if you know which hosts the project needs: installs, builds and tools can fail until you allow their hosts. The option does not show for the **Mac**, which has no firewall.

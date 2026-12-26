@@ -108,7 +108,7 @@ final class AppSettingsTests: XCTestCase {
                                    "idleStopMinutes", "defaultView", "autoUpdateBranches",
                                    "warmStartCount", "recentTargetPaths", "forwardedPorts", "mainSyncDefault",
                                    "editorAssistant", "theme", "defaultTerminal", "pathsWithoutContainer", "autoUpdatePaths", "pathsWithoutAutoUpdate", "projectsWithoutContainer",
-                                   "projectsInVM", "pathsInVM", "pathsInContainer", "projectsWithOpenVMNetwork", "vmImages", "linuxSystems", "toolVersions", "environments", "environmentIDs",
+                                   "projectsInVM", "pathsInVM", "pathsInContainer", "pathsInMacSandbox", "projectsInMacSandbox", "projectsWithOpenVMNetwork", "vmImages", "linuxSystems", "toolVersions", "environments", "environmentIDs",
                                    "hiddenViews", "viewOrder", "terminalTabsOnLeft", "appearance", "terminalMatchesApp", "projectMemoryGB",
                                    "projectsWithoutAutoStart", "projectsWithVMAutoStart", "portMappings", "pushesAfterCommit", "groups", "claudeMode", "projectOrder", "pageLayout", "projectsOpeningServerPages"])
     }
@@ -173,7 +173,7 @@ final class AppSettingsTests: XCTestCase {
         settings.setRuntime(.vm, for: project.mainCheckout)
         XCTAssertEqual(settings.runtime(project.mainCheckout), .vm)
         XCTAssertEqual(settings.runtime(worktree), .container, "the own selection of a folder stays")
-        XCTAssertEqual(FolderRuntime.allCases.map(\.title), ["Mac", "Container", "VM"])
+        XCTAssertEqual(FolderRuntime.allCases.map(\.title), ["Mac", "Container", "VM", "Mac Sandbox"])
         XCTAssertFalse(settings.vmFirewall(projectPath: project.path), "off by default")
         settings.setVMFirewall(true, projectPath: project.path)
         XCTAssertTrue(settings.vmFirewall(projectPath: project.path))

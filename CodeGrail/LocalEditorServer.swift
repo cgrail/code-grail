@@ -21,13 +21,7 @@ final class LocalEditorServer {
     /// Starts the server unless it runs, and returns its port.
     func start(token: String, editorSettings: [String: Any]) throws -> Int {
         if let port, isRunning { return port }
-        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: LocalEditor.bundleID) else {
-            throw CocoaError(.fileNoSuchFile, userInfo: [NSLocalizedDescriptionKey:
-                "VS Code is not installed. Install VS Code on the Mac to open a folder without a container."])
-        }
-        guard let port = EditorSupport.freePort() else {
-            throw CocoaError(.featureUnsupported, userInfo: [NSLocalizedDescriptionKey: "No free port found."])
-        }
+        let (app, port) = try Self.appAndPort()
         let server = Self.folder.appendingPathComponent("server")
         let tokenFile = Self.folder.appendingPathComponent("token")
         let machine = server.appendingPathComponent("data/Machine")
@@ -41,19 +35,40 @@ final class LocalEditorServer {
             try settings.write(to: settingsFile)
         }
 
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: LocalEditor.cliPath(appPath: app.path))
-        process.arguments = LocalEditor.serveArguments(port: port, tokenFile: tokenFile.path, dataPath: server.path)
         var environment = ProcessInfo.processInfo.environment
         environment["PATH"] = HostSearchPath.value
         environment["VSCODE_CLI_DATA_DIR"] = Self.folder.appendingPathComponent("cli").path
+        process = try Self.launch(LocalEditor.cliPath(appPath: app.path),
+                                  LocalEditor.serveArguments(port: port, tokenFile: tokenFile.path, dataPath: server.path),
+                                  environment: environment, folder: FileManager.default.homeDirectoryForCurrentUser, onOutput: onOutput)
+        self.port = port
+        return port
+    }
+
+    /// The VS Code app and a free port for its server.
+    static func appAndPort() throws -> (app: URL, port: Int) {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: LocalEditor.bundleID) else {
+            throw CocoaError(.fileNoSuchFile, userInfo: [NSLocalizedDescriptionKey:
+                "VS Code is not installed. Install VS Code on the Mac to open a folder without a container."])
+        }
+        guard let port = EditorSupport.freePort() else {
+            throw CocoaError(.featureUnsupported, userInfo: [NSLocalizedDescriptionKey: "No free port found."])
+        }
+        return (app, port)
+    }
+
+    /// Starts `tool` and gives its output to `onOutput`.
+    static func launch(_ tool: String, _ arguments: [String], environment: [String: String], folder: URL,
+                       onOutput: @escaping @Sendable (String) -> Void) throws -> Process {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: tool)
+        process.arguments = arguments
         process.environment = environment
-        process.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
+        process.currentDirectoryURL = folder
         process.standardInput = FileHandle.nullDevice
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe
-        let onOutput = onOutput
         pipe.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
             if data.isEmpty {
@@ -63,9 +78,7 @@ final class LocalEditorServer {
             }
         }
         try process.run()
-        self.process = process
-        self.port = port
-        return port
+        return process
     }
 
     /// Ends the CLI and the VS Code server that it started, also when a crash of the app left them.

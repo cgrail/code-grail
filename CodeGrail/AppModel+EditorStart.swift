@@ -110,6 +110,58 @@ extension AppModel {
         }
     }
 
+    /// Starts the own VS Code server of the folder in its **Mac Sandbox**.
+    func startMacSandbox(_ target: EditorTarget) async {
+        let report = reporter(for: target.path)
+        let sandbox = MacSandbox(target: target)
+        do {
+            try proxy.start()
+            // `~/.claude` of the Mac: the start script of the sandbox copies its settings.
+            _ = try EditorSupport.hostClaude()
+            let (identity, gitToken) = (await gitIdentity(), await gitToken())
+            try Task.checkCancellation()
+            // Its own token: with the token of the other editors, a program in the sandbox could use them.
+            let token = EditorSupport.newToken()
+            try sandbox.prepare()
+            let port = try macSandboxes.start(sandbox, shell: terminals.macShells.first ?? "/bin/zsh", token: token, gitToken: gitToken,
+                                              identity: identity, editorSettings: settings.editorSettings) { report(.output($0)) }
+            proxy.setRoute(sandbox.name, port: port)
+            let url = ContainerSpec.editorURL(port: Int(EditorProxy.standardPort), basePath: "/" + sandbox.name, token: token, folder: target.path)
+            report(.step(.editor))
+            await waitForEditor(url, of: target, name: "VS Code in the Mac sandbox") { [macSandboxes] in macSandboxes.isRunning(sandbox.name) }
+        } catch {
+            setState(.failed(error.localizedDescription), for: target)
+        }
+    }
+
+    /// The name of the session of `target`: its container, its VM or its route in the editor proxy.
+    func sessionName(of target: EditorTarget, runtime: FolderRuntime) -> String {
+        switch runtime {
+        case .mac: LocalEditor.routeName
+        case .container: ContainerSpec.containerName(for: target)
+        case .vm: TartVM.name(for: target)
+        case .macSandbox: MacSandbox(target: target).name
+        }
+    }
+
+    func start(_ target: EditorTarget, runtime: FolderRuntime) async {
+        switch runtime {
+        case .mac: await startLocal(target)
+        case .container: await start(target)
+        case .vm: await startVM(target)
+        case .macSandbox: await startMacSandbox(target)
+        }
+    }
+
+    /// Stops the container, the VM or the VS Code server of the session `name`.
+    func stopSandbox(name: String) async {
+        if name == LocalEditor.routeName { return await stopLocalEditorIfUnused() }
+        proxy.setRoute(name, port: nil)
+        if MacSandbox.isSandbox(name) { return await macSandboxes.stop(name) }
+        vmProxies.removeValue(forKey: name)?.stop()
+        if TartVM.isVM(name) { await vms.stop(name: name) } else { await containers.stop(containerName: name) }
+    }
+
     /// Waits for the editor page of `target`, then shows it. The first start downloads the VS Code server, so the wait is 5 minutes.
     func waitForEditor(_ url: URL, of target: EditorTarget, name: String, isRunning: () async -> Bool) async {
         let deadline = Date().addingTimeInterval(300)
@@ -147,6 +199,7 @@ extension AppModel {
                 case .mac: break
                 case .container: try await containers.deleteData(of: target)
                 case .vm: await vms.delete(names: [TartVM.name(for: target)])
+                case .macSandbox: try await macSandboxes.delete(MacSandbox(target: target))
                 }
             } catch {
                 errorMessage = error.localizedDescription

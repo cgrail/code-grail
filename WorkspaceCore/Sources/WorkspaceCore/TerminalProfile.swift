@@ -1,10 +1,13 @@
 import Foundation
 
-/// The shell that a terminal pane runs: fish in the container, zsh in the VM, or a shell on the Mac.
+/// The shell that a terminal pane runs: fish in the container, zsh in the VM, or a shell on the Mac, also in its sandbox.
 public enum TerminalProfile: Hashable, Sendable {
     case container
     case vm
     case mac(shell: String)
+    case macSandbox(shell: String)
+
+    private static let macSandboxID = "mac-sandbox:"
 
     /// The value in `AppSettings.defaultTerminal`: `container` or the path of the shell on the Mac.
     public var id: String {
@@ -12,11 +15,13 @@ public enum TerminalProfile: Hashable, Sendable {
         case .container: "container"
         case .vm: "vm"
         case .mac(let shell): shell
+        case .macSandbox(let shell): Self.macSandboxID + shell
         }
     }
 
     public init(id: String) {
-        self = id == "container" ? .container : id == "vm" ? .vm : .mac(shell: id)
+        self = id == "container" ? .container : id == "vm" ? .vm
+            : id.hasPrefix(Self.macSandboxID) ? .macSandbox(shell: String(id.dropFirst(Self.macSandboxID.count))) : .mac(shell: id)
     }
 
     /// For example `fish · Container` or `zsh · Mac`.
@@ -25,27 +30,31 @@ public enum TerminalProfile: Hashable, Sendable {
         case .container: "fish · Container"
         case .vm: "zsh · VM"
         case .mac(let shell): (shell as NSString).lastPathComponent + " · Mac"
+        case .macSandbox(let shell): (shell as NSString).lastPathComponent + " · Mac Sandbox"
         }
     }
 
     public var isContainer: Bool { self == .container }
 
-    /// `true` for the container and the VM: the shells that end when the editor of the folder stops.
-    public var isSandbox: Bool { self == .container || self == .vm }
+    /// `true` for the container, the VM and the Mac sandbox: the shells that end when the editor of the folder stops.
+    public var isSandbox: Bool {
+        if case .mac = self { false } else { true }
+    }
 
-    /// `true` when the button of `command` runs it with Return: always in the container and the VM. In a shell on the Mac,
+    /// `true` when the button of `command` runs it with Return: always in a sandbox. In a shell on the Mac,
     /// only a command of the project files in `groups`, because each program in a terminal can make up a command
     /// (`TerminalCommand.mark`), and only if the folder runs on the Mac: else a container can write the project files.
     public func runs(_ command: FolderCommand, runtime: FolderRuntime, groups: [ProjectActionGroup]) -> Bool {
         isSandbox || (runtime == .mac && groups.contains { ($0.main + $0.others).contains { $0.line == command.line } })
     }
 
-    /// The sandbox shell of a folder of `runtime`: the container, the VM, or the first shell on the Mac.
+    /// The sandbox shell of a folder of `runtime`: the container, the VM, or the first shell on the Mac, for a Mac sandbox in it.
     public static func sandbox(_ runtime: FolderRuntime, macShells: [String]) -> TerminalProfile {
         switch runtime {
         case .container: .container
         case .vm: .vm
-        case .mac: macShells.first.map { .mac(shell: $0) } ?? .mac(shell: "/bin/zsh")
+        case .mac: .mac(shell: macShells.first ?? "/bin/zsh")
+        case .macSandbox: .macSandbox(shell: macShells.first ?? "/bin/zsh")
         }
     }
 

@@ -20,7 +20,7 @@ struct EmptyTerminalView: View {
             HStack(spacing: 12) {
                 if runtime != .mac {
                     card(.sandbox(runtime, macShells: model.terminals.macShells),
-                         title: runtime == .vm ? "New VM Terminal" : "New Container Terminal", shortcut: hasShortcuts ? "⌘T" : nil)
+                         title: "New \(runtime.title) Terminal", shortcut: hasShortcuts ? "⌘T" : nil)
                 }
                 if let mac = model.macTerminal {
                     card(mac, title: "New Mac Terminal", shortcut: hasShortcuts ? "⇧⌘T" : nil)

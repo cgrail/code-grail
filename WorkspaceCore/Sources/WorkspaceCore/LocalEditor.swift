@@ -14,10 +14,10 @@ public enum LocalEditor {
 
     /// The arguments of `code-tunnel`. The token is in a file, so that other programs cannot read it in the process list.
     /// The server keeps the folder trust of VS Code: without a container, a folder must not run code before you trust it.
-    public static func serveArguments(port: Int, tokenFile: String, dataPath: String) -> [String] {
+    public static func serveArguments(port: Int, tokenFile: String, dataPath: String, route: String = routeName) -> [String] {
         ["serve-web", "--host", "127.0.0.1", "--port", String(port),
          "--connection-token-file", tokenFile, "--accept-server-license-terms",
-         "--server-base-path", "/" + routeName, "--server-data-dir", dataPath]
+         "--server-base-path", "/" + route, "--server-data-dir", dataPath]
     }
 
     /// Ends all processes whose command line has `folder`: the CLI and the VS Code server that it starts.

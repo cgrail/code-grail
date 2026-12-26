@@ -89,6 +89,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var pathsInVM: [String] = []
     /// The targets that run in a container in place of the runtime of their project, by path.
     public var pathsInContainer: [String] = []
+    /// The targets that run in a **Mac Sandbox** in place of the runtime of their project, by path.
+    public var pathsInMacSandbox: [String] = []
+    /// The projects whose folders run in a **Mac Sandbox**, by project path.
+    public var projectsInMacSandbox: [String] = []
     /// The environments that the projects can pick, in the order of the settings.
     public var environments: [ContainerEnvironment] = []
     /// The `ContainerEnvironment.id` of each project, by project path. A project without one uses **Default**.
@@ -191,6 +195,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case linuxSystems
         case toolVersions
         case pathsInContainer
+        case pathsInMacSandbox
+        case projectsInMacSandbox
         case environments
         case environmentIDs
         case hiddenViews
@@ -245,6 +251,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         linuxSystems = try container.decodeIfPresent([String: String].self, forKey: .linuxSystems) ?? [:]
         toolVersions = try container.decodeIfPresent([String: [String: String]].self, forKey: .toolVersions) ?? [:]
         pathsInContainer = try container.decodeIfPresent([String].self, forKey: .pathsInContainer) ?? []
+        pathsInMacSandbox = try container.decodeIfPresent([String].self, forKey: .pathsInMacSandbox) ?? []
+        projectsInMacSandbox = try container.decodeIfPresent([String].self, forKey: .projectsInMacSandbox) ?? []
         environments = try container.decodeIfPresent([ContainerEnvironment].self, forKey: .environments) ?? []
         environmentIDs = try container.decodeIfPresent([String: UUID].self, forKey: .environmentIDs) ?? [:]
         // An unknown view from a newer version shows all views again.
@@ -263,36 +271,5 @@ public struct AppSettings: Codable, Equatable, Sendable {
         claudeMode = (try? container.decodeIfPresent(ClaudeMode.self, forKey: .claudeMode)) ?? .chat
         pageLayout = (try? container.decodeIfPresent(PageLayout.self, forKey: .pageLayout)) ?? PageLayout()
         projectsOpeningServerPages = try container.decodeIfPresent([String].self, forKey: .projectsOpeningServerPages) ?? []
-    }
-}
-
-/// Loads and saves `AppSettings` as a JSON file.
-public struct SettingsStore: Sendable {
-    public let fileURL: URL
-
-    public init(fileURL: URL) {
-        self.fileURL = fileURL
-    }
-
-    /// The default location: `~/Library/Application Support/CodeGrail/settings.json`.
-    public static func standard() -> SettingsStore {
-        SettingsStore(fileURL: AppFolders.applicationSupport.appendingPathComponent("settings.json"))
-    }
-
-    /// Returns the defaults when the file is missing or cannot be read.
-    public func load() -> AppSettings {
-        guard let data = try? Data(contentsOf: fileURL),
-              let settings = try? JSONDecoder().decode(AppSettings.self, from: data) else {
-            return .defaults
-        }
-        return settings
-    }
-
-    public func save(_ settings: AppSettings) throws {
-        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
-                                                withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(settings).write(to: fileURL, options: .atomic)
     }
 }

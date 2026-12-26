@@ -18,6 +18,7 @@ extension AppModel {
         case .mac: "VS Code"
         case .container: "The container"
         case .vm: "The VM"
+        case .macSandbox: "The Mac sandbox"
         }
         readyNotice = ReadyNotice(path: target.path, text: "\(name) is ready.")
     }

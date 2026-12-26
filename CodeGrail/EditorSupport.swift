@@ -55,7 +55,10 @@ enum EditorSupport {
     static func isReachable(_ url: URL) async -> Bool {
         var request = URLRequest(url: url)
         request.timeoutInterval = 3
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
+        // Without shared cookies: the cookie of one editor opens it, so no other editor must get it.
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        guard let (data, response) = try? await session.data(for: request),
               let http = response as? HTTPURLResponse else { return false }
         return EditorWait.isEditorPage(status: http.statusCode, body: String(decoding: data, as: UTF8.self))
     }

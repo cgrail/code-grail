@@ -12,7 +12,7 @@ extension AppModel {
 
     /// Reads the hosts that the firewall of the folder blocked since its container or VM started.
     func updateBlockedHosts(path: String) async {
-        guard let name = sessions[path]?.containerName, name != LocalEditor.routeName else { return }
+        guard let name = sessions[path]?.containerName, ContainerSpec.isContainer(name) || TartVM.isVM(name) else { return }
         let blocked = TartVM.isVM(name) ? vmProxies[name]?.blockedHosts ?? []
             : await connections(path: path)?.filter { !$0.isAllowed }.compactMap(\.host) ?? []
         // Read the settings after the wait: the user can allow a host in the meantime.
@@ -39,7 +39,7 @@ extension AppModel {
         for path in sessions.keys { sessions[path]?.blockedHosts.removeAll(where: hosts.contains) }
         Task {
             var failed: Set<String> = []
-            for name in names where name != LocalEditor.routeName {
+            for name in names where ContainerSpec.isContainer(name) || TartVM.isVM(name) {
                 for host in hosts {
                     if TartVM.isVM(name) { vmProxies[name]?.allow(host) }
                     else if await !containers.allow(host: host, containerName: name) { failed.insert(host) }

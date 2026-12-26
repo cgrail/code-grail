@@ -38,6 +38,7 @@ public enum TerminalCommand {
         case .container: containerShell(for: target)
         case .vm: vmShell(for: target)
         case .mac(let shell): macShell(shell)
+        case .macSandbox(let shell): MacSandbox(target: target).shellLine(shell, start: startWords(shell, zdotdir: nil))
         }
     }
 
@@ -46,18 +47,23 @@ public enum TerminalCommand {
     /// fish, zsh and bash report the commands that succeed. zsh and bash get the files of `writeShellFiles` in `folder`.
     public static func macShell(_ shell: String, folder: URL = shellFolder,
                                 zdotdir: String? = ProcessInfo.processInfo.environment["ZDOTDIR"]) -> String {
+        // The Mac has no terminfo for Ghostty.
+        line(["/usr/bin/env"] + HostGit.environment + ["TERM=xterm-256color", "COLORTERM=truecolor"]
+            + startWords(shell, folder: folder, zdotdir: zdotdir))
+    }
+
+    /// `shell` as a login shell that reports its commands, for `/usr/bin/env`.
+    private static func startWords(_ shell: String, folder: URL = shellFolder, zdotdir: String?) -> [String] {
         let zshEnv = folder.appendingPathComponent("zsh/.zshenv"), bashRC = folder.appendingPathComponent("bashrc")
         // Without its start file, zsh would read no start files of the user.
         let has = { (file: URL) in FileManager.default.fileExists(atPath: file.path) }
-        let start: [String] = switch (shell as NSString).lastPathComponent {
+        return switch (shell as NSString).lastPathComponent {
         case "fish": [shell, "-l", "--init-command", fishInit]
         case "zsh" where has(zshEnv):
             ["ZDOTDIR=" + zshEnv.deletingLastPathComponent().path] + (zdotdir.map { ["GRAIL_ZDOTDIR=" + $0] } ?? []) + [shell, "-l"]
         case "bash" where has(bashRC): [shell, "--rcfile", bashRC.path]
         default: [shell, "-l"]
         }
-        // The Mac has no terminfo for Ghostty.
-        return line(["/usr/bin/env"] + HostGit.environment + ["TERM=xterm-256color", "COLORTERM=truecolor"] + start)
     }
 
     /// Shows a log file from its start and follows the new lines.

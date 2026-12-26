@@ -33,7 +33,7 @@ extension AppSettings {
         if options.memoryGB != memoryGB { setMemoryGB(options.memoryGB, projectPath: projectPath) }
         setUpdatesAutomatically(options.updatesAutomatically, path: projectPath)
         // The Mac has no firewall, so the form does not show the network for it.
-        if options.network == .allowedHosts, options.runtime != .mac {
+        if options.network == .allowedHosts, !options.runtime.isOnMac {
             setVMFirewall(true, projectPath: projectPath)
         } else {
             setNetwork(.full, projectPath: projectPath)

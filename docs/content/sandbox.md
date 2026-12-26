@@ -28,7 +28,7 @@ For these commands, the app turns off git hooks, because a container can change 
 
 ## Run a folder without a container
 
-The **Sandbox** card in the **Overview** of a folder selects where VS Code and the terminal of the folder run: **Container**, **macOS VM** or **Mac**. **New Worktree** has the same options for the new worktree. Each option shows how secure it is and its system. **Show More** below the options shows the disk, memory, overhead and start time of each option, and what it protects. A container is the most secure: it sees only its folder, its firewall can limit the hosts, and the tools that a project installs, like Python packages, Node runtimes or Java compilers, stay in it. On the **Mac**, agents can read, change and delete all your files.
+The **Sandbox** card in the **Overview** of a folder selects where VS Code and the terminal of the folder run: **Container**, **macOS VM**, **Mac Sandbox** or **Mac**. **New Worktree** has the same options for the new worktree. Each option shows how secure it is and its system. **Show More** below the options shows the disk, memory, overhead and start time of each option, and what it protects. A container is the most secure: it sees only its folder, its firewall can limit the hosts, and the tools that a project installs, like Python packages, Node runtimes or Java compilers, stay in it. On the **Mac**, agents can read, change and delete all your files.
 **Start the container when you select a folder** at the top right of the card sets if the containers of the project start when you select a folder or when the app starts. It is on by default. For a VM, the switch is **Start the VM when you select a folder** and off by default, because a VM needs more memory and time. If it is off, a folder whose container or VM does not run shows **Overview**, which has **Start**. If you select **VS Code** or **Terminal**, they also show **Start**. **Terminal** with an open shell on the Mac shows the shell. While the container, the VM or VS Code on the Mac starts, and after a failed start, a folder also shows **Overview**. When the start ends, the app does not change the view that you look at. A message at the bottom says that the container is ready, and **Open VS Code** (or **Open Terminal**) there opens the view of the setting **Open projects in**. The message goes away after 8 seconds. A folder that already runs when you select it shows the view of the setting at once.
 **Memory** in the **Container** or **VM** card, under the graph of the memory, sets the memory of each container and VM of the project. A project without its own value gets **Memory** in **Containers** of **Settings**. A container or VM gets the new value when it starts again.
 Below the options, **Container Settings** or **VM Settings** shows the values, like the Linux system, the tools, the network and the ports. Click **Edit** to change them, and **Done** to show only the values again.
@@ -60,6 +60,26 @@ An editor that runs or is selected starts again the other way.
 - Without a container or a VM, the firewall, the network log, the forwarded ports and the usage graphs do not apply.
 
 > **Warning:** Without a container, VS Code, its extensions, Claude Code and the scripts of the project run as your user on the Mac. They can read and change all your files and reach any host.
+
+## Run a folder in a Mac sandbox
+
+Select **Mac Sandbox** to run VS Code and the terminal on the Mac in the sandbox of macOS (`sandbox-exec`). It starts in seconds and uses the tools on your Mac. It is less secure than a container, because the programs share the system with your Mac.
+
+| Item | In the sandbox |
+| --- | --- |
+| Files | The programs read and change the folder, and the `.git` folder of its project for a worktree. They cannot read your home folder, other projects, other disks, `/tmp` or the data of Homebrew services. They see only the names in the folders above the project. |
+| Tools | Read-only: Homebrew, the tools of macOS and Xcode, and tools in your home folder, like `~/.local/bin`, `~/.nvm`, `~/.cargo/bin` and `~/.pyenv`. |
+| Home folder | Each folder has its own home folder. Packages, caches and shell settings go there. Your own shell settings do not apply. |
+| Claude Code | The skills, the plugins and a copy of `settings.json` of `~/.claude`, like in a container. Sign in one time for all Mac sandboxes. |
+| Git push | Over HTTPS to `github.com`, with the token of the GitHub CLI sign-in. The sandbox has no SSH keys. |
+| Network | All hosts, and the servers on your Mac, like a local database. There is no firewall and no network log. |
+| Mac | The programs cannot open apps, control other apps, read the clipboard or the Keychain, start background jobs or use the `container` tool. |
+
+- Each folder has its own VS Code server, and its own VS Code settings and layout. All Mac sandboxes share the VS Code download, the extensions and the Claude Code sign-in. The data is in `~/Library/Application Support/CodeGrail/mac-sandbox`.
+- VS Code asks if you trust the folder.
+- A program that uses a sandbox itself does not work, like a build with Xcode or `swift build`. For `swift build`, add `--disable-sandbox`. Use **macOS VM** for builds with Xcode.
+- The tools of Xcode, like `git` and `cc`, can print `couldn't create cache file`. They work, because they only miss their cache.
+- When the folder stops, its shells close. **Delete…** in the **Mac Sandbox** card deletes its home folder and the state of VS Code. Your folder stays.
 
 ## Run a folder in a macOS VM
 

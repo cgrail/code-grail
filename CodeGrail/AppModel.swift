@@ -71,6 +71,7 @@ final class AppModel {
 
     let webViews = WebViewStore()
     let localEditor = LocalEditorServer()
+    let macSandboxes = MacSandboxServers()
     let terminals = TerminalStore()
     /// One address for all editors, so that they share the VS Code settings and layout.
     let proxy = EditorProxy()
@@ -127,6 +128,7 @@ final class AppModel {
         terminals.hiddenViews = { [weak self] in self?.settings.hiddenViews ?? [] }
         Task {
             await localEditor.stop()
+            await macSandboxes.stopAll()
             await refresh()
             warmStart()
         }
@@ -208,11 +210,7 @@ final class AppModel {
         guard deletions[target.projectPath] == nil else { return }
         if let session = sessions[target.path], !isFailed(session.state) { return }
         let runtime = settings.runtime(target)
-        let name = switch runtime {
-        case .mac: LocalEditor.routeName
-        case .container: ContainerSpec.containerName(for: target)
-        case .vm: TartVM.name(for: target)
-        }
+        let name = sessionName(of: target, runtime: runtime)
         sessions[target.path] = EditorSession(containerName: name, state: .starting(.services),
                                                     logPath: LogFile.create(name: name))
         starts[target.path] = Task {
@@ -222,11 +220,7 @@ final class AppModel {
             if target.kind == .group {
                 do { try FolderGroup.writeLinks(of: target) } catch { return setState(.failed(error.localizedDescription), for: target) }
             }
-            switch runtime {
-            case .mac: await startLocal(target)
-            case .container: await start(target)
-            case .vm: await startVM(target)
-            }
+            await start(target, runtime: runtime)
         }
     }
 
@@ -251,6 +245,7 @@ final class AppModel {
         starts.removeAll()
         idle = IdleTracker()
         await localEditor.stop()
+        await macSandboxes.stopAll()
         await containers.stopAll()
         await vms.stopAll()
         vmProxies.values.forEach { $0.stop() }
@@ -285,12 +280,7 @@ final class AppModel {
         webViews.remove(path: path)
         terminals.closeContainerTerminals(path: path)
         let name = session.containerName
-        let stop = Task {
-            if name == LocalEditor.routeName { return await stopLocalEditorIfUnused() }
-            proxy.setRoute(name, port: nil)
-            vmProxies.removeValue(forKey: name)?.stop()
-            if TartVM.isVM(name) { await vms.stop(name: name) } else { await containers.stop(containerName: name) }
-        }
+        let stop = Task { await stopSandbox(name: name) }
         stops[path] = stop
         await stop.value
     }

@@ -12,6 +12,7 @@ struct CloneOptionsForm: View {
             Picker("Sandbox", selection: $options.runtime) {
                 Text("Container").tag(FolderRuntime.container)
                 Text("macOS VM").tag(FolderRuntime.vm)
+                Text("Mac Sandbox").tag(FolderRuntime.macSandbox)
                 Text("Mac").tag(FolderRuntime.mac)
             }
             .pickerStyle(.segmented)
@@ -20,6 +21,11 @@ struct CloneOptionsForm: View {
                 Label("VS Code, the terminal and all programs in them run on the Mac without a container. They can read and change all your files.",
                       systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(theme.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if options.runtime == .macSandbox {
+                Text("The programs run on the Mac and see only the project and the installed tools. They can reach any host.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 let sandbox = options.runtime == .vm ? "VM" : "container"

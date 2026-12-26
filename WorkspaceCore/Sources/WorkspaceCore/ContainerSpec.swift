@@ -52,6 +52,9 @@ public struct ContainerSpec: Equatable, Sendable {
         return namePrefix + safe + "-" + shortHash(target.path)
     }
 
+    /// `true` for the session of a container, `false` for one of a VM or on the Mac.
+    public static func isContainer(_ name: String) -> Bool { name.hasPrefix(namePrefix) }
+
     /// Volume with the editor data of one target: open files, layout, terminal history.
     public static func dataVolumeName(for target: EditorTarget) -> String {
         containerName(for: target) + "-data"

@@ -19,7 +19,7 @@ extension AppModel {
         var running: Set<String> = []
         for (path, session) in sessions {
             let name = session.containerName
-            guard case .running = session.state, !TartVM.isVM(name), name != LocalEditor.routeName else { continue }
+            guard case .running = session.state, ContainerSpec.isContainer(name) else { continue }
             running.insert(path)
             guard let address = await containerAddress(path: path, name: name),
                   let report = await containers.portReport(name: name),
@@ -73,7 +73,9 @@ extension AppModel {
     /// In a container, a link to one of its servers opens with the port on the Mac.
     func openEditorLink(_ url: URL, editor: URL, path: String) {
         let name = sessions[path]?.containerName
-        let inContainer = name.map { !TartVM.isVM($0) && $0 != LocalEditor.routeName } ?? false
+        // The page of a sandbox can ask for any link. A file or an app would open outside the sandbox.
+        if let name, MacSandbox.isSandbox(name) { return openTerminalLink(url.absoluteString, path: path, inContainer: false) }
+        let inContainer = name.map(ContainerSpec.isContainer) ?? false
         open(ContainerPortReport.editorLink(url, editor: editor, forwards: inContainer ? sessions[path]?.ports ?? [] : nil),
              link: url.absoluteString, path: path)
     }

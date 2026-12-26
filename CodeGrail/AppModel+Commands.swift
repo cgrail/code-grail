@@ -55,7 +55,7 @@ extension AppModel {
         let runtime = runtime(target)
         let groups = await Task.detached {
             ProjectActions.groups(in: target.path, macOS: runtime != .container, followsLinks: target.kind == .group,
-                                  missingTools: runtime == .mac ? ProjectActions.toolsMissingOnMac() : [])
+                                  missingTools: runtime.isOnMac ? ProjectActions.toolsMissingOnMac() : [])
         }.value
         if projectActions[target.path] != groups { projectActions[target.path] = groups }
     }

@@ -61,7 +61,7 @@ struct TerminalTabBar: View {
             Button { terminals.open(sandbox, for: target) } label: {
                 NewTerminalIcon(profile: sandbox)
             }
-            .help("Open a new terminal in the \(runtime == .vm ? "VM" : "container") (⌘T).")
+            .help("Open a new terminal in the \(runtime.noun) (⌘T).")
         }
         if let mac {
             Button { terminals.open(mac, for: target) } label: {
@@ -188,6 +188,7 @@ extension TerminalProfile {
         case .container: "shippingbox"
         case .vm: "macwindow"
         case .mac: "laptopcomputer"
+        case .macSandbox: "lock.laptopcomputer"
         }
     }
 }
