@@ -19,7 +19,7 @@ To ask without an error, select **Help > Ask Claude…**.
 
 ## Sign in to Claude Code with your Claude plan
 
-You sign in one time. All containers share the sign-in.
+You sign in one time. All containers and Mac sandboxes share the sign-in.
 
 1. Open an editor.
 2. Open a terminal in the editor and run `claude`.

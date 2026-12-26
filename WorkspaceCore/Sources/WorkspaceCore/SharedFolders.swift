@@ -16,10 +16,13 @@ public struct SharedFolders: Equatable, Sendable {
     /// The VS Code command-line tool and the VS Code servers that it downloads.
     public static let vscodeCLI = Folder(name: "vscode-cli", target: "/data/cli", oldVolume: "ww-vscode-cli")
 
+    /// The Claude Code settings, sign-in and history. The Mac sandboxes use this folder too.
+    public static let claude = Folder(name: "claude", target: "/data/claude", oldVolume: "ww-claude")
+
     public static let all = [
         vscodeCLI,
         Folder(name: "vscode-extensions", target: "/data/extensions", oldVolume: "ww-vscode-extensions"),
-        Folder(name: "claude", target: "/data/claude", oldVolume: "ww-claude")
+        claude
     ]
 
     /// `~/Library/Application Support/CodeGrail/shared`.

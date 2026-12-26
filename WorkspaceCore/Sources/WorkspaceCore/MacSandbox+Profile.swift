@@ -45,17 +45,18 @@ extension MacSandbox {
     }
 
     /// Runs in the sandbox, so a link that a program put into the data cannot reach a file of the user.
-    /// `$1` is the data folder, `$2` the shared folder, `$3` the Claude folder of the user and `$4` the copy of its settings.
+    /// `$1` is the data folder, `$2` the shared folder, `$3` the Claude folder of the user, `$4` the copy of its settings
+    /// and `$5` the Claude folder of the containers and the sandboxes.
     /// Like in a container, the settings, skills and plugins of Claude Code on the Mac replace the ones of the sandbox.
     static let startScript = #"""
         umask 077
-        data=$1 shared=$2 claude=$3 settings=$4; shift 4
-        mkdir -p "$data/home" "$data/server/data/Machine" "$shared/cli" "$shared/extensions" "$shared/claude" || exit 1
+        data=$1 shared=$2 claude=$3 settings=$4 config=$5; shift 5
+        mkdir -p "$data/home" "$data/server/data/Machine" "$shared/cli" "$shared/extensions" || exit 1
         [ -e "$data/server/extensions" ] || ln -s "$shared/extensions" "$data/server/extensions"
-        if [ -f "$settings" ]; then cp "$settings" "$shared/claude/settings.json"; fi
+        if [ -f "$settings" ]; then cp "$settings" "$config/settings.json"; fi
         for name in skills plugins; do
-          if [ -d "$claude/$name" ] && { [ -L "$shared/claude/$name" ] || [ ! -e "$shared/claude/$name" ]; }; then
-            ln -sfn "$claude/$name" "$shared/claude/$name"
+          if [ -d "$claude/$name" ] && { [ -L "$config/$name" ] || [ ! -e "$config/$name" ]; }; then
+            ln -sfn "$claude/$name" "$config/$name"
           fi
         done
         if [ -n "$GRAIL_SETTINGS" ]; then printf %s "$GRAIL_SETTINGS" > "$data/server/data/Machine/settings.json"; fi

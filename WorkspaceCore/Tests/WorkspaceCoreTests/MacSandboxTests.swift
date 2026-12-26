@@ -72,8 +72,8 @@ final class MacSandboxTests: XCTestCase {
                        + "--accept-server-license-terms --server-base-path /\(sandbox.name) --server-data-dir \(sandbox.dataPath)/server\n")
         let text = { (path: String) in try String(contentsOfFile: path, encoding: .utf8) }
         XCTAssertEqual(try text(sandbox.dataPath + "/token"), "secret-1")
-        XCTAssertEqual(try text(sandbox.sharedPath + "/claude/settings.json"), #"{"model":"m"}"#)
-        XCTAssertEqual(try text(sandbox.sharedPath + "/claude/skills/s.md"), "skill")
+        XCTAssertEqual(try text(base + "/support/shared/claude/settings.json"), #"{"model":"m"}"#)
+        XCTAssertEqual(try text(base + "/support/shared/claude/skills/s.md"), "skill")
         XCTAssertFalse(words.contains { $0.contains("secret-1") || $0.contains("secret-2") }, "each program can read the arguments")
 
         // git takes the author and the token of the sandbox.
@@ -95,6 +95,22 @@ final class MacSandboxTests: XCTestCase {
         try FileManager.default.moveItem(atPath: folder, toPath: base + "/home/Machine")
         try FileManager.default.createSymbolicLink(atPath: folder, withDestinationPath: base + "/home/Machine")
         XCTAssertFalse(try merged().contains("mine"))
+    }
+
+    func testUsesTheClaudeSignInOfTheContainers() throws {
+        let folder = SharedFolders(root: base + "/support/shared").path(of: SharedFolders.claude)
+        XCTAssertEqual(sandbox.environment(shell: "")["CLAUDE_CONFIG_DIR"], folder)
+        XCTAssertEqual(try inSandbox("echo a > '\(folder)/b' && cat '\(folder)/b'").output, "a\n")
+        XCTAssertNotEqual(try inSandbox("echo a > '\(base)/support/shared/b'").status, 0, "only the Claude folder is open")
+        let write = { (name: String, text: String) in try Data(text.utf8).write(to: URL(fileURLWithPath: folder + "/" + name)) }
+        XCTAssertFalse(sandbox.isClaudeSignedIn)
+        try write(".claude.json", #"{"userID":"a"}"#)
+        XCTAssertFalse(sandbox.isClaudeSignedIn, "Claude started, but nobody signed in")
+        try write(".claude.json", #"{"oauthAccount":{}}"#)
+        XCTAssertTrue(sandbox.isClaudeSignedIn)
+        try write(".claude.json", "{}")
+        try write(".credentials.json", "{}")
+        XCTAssertTrue(sandbox.isClaudeSignedIn)
     }
 
     func testDeletesItsData() throws {

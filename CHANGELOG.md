@@ -2,6 +2,7 @@
 
 ## 0.4.0
 
+- Claude Code in a **Mac Sandbox** uses the same sign-in, settings and history as in the containers. If you did not sign in there, a bar in **Terminal** tells you to sign in one time for all.
 - **Write with Claude, Commit and Push** in **Git** always pushes the branch, also when **Push** is off. **Push** applies only to the **Commit** button.
 - **Sandbox** shows its four options side by side in one row: **Mac Sandbox**, **Container**, **macOS VM** and **Mac**. If the window is narrow, they stay in two rows.
 - **Live Map** on **Home** shows what happened in the last day in your GitHub repositories and in the ones with your star. It is a git graph of the commits and pull requests of one repository. Move the pointer over a row to see its details, and click it to open its page on GitHub. If nothing happened, the card does not show.

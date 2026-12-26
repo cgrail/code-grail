@@ -21,7 +21,7 @@ sidebar_position: 7
 
 Shared between all containers: the VS Code server download, the extensions and the Claude Code settings, sign-in and history.
 They are in `~/Library/Application Support/CodeGrail/shared` on the Mac, so that several containers can use them at the same time.
-A container can change the Claude Code settings of the other containers.
+A container can change the Claude Code settings of the other containers and of the Mac sandboxes.
 
 The app runs git on the Mac only to list, add and remove worktrees, to fetch, update, rebase, merge and reset branches, and to commit or discard changes.
 For these commands, the app turns off git hooks, because a container can change the hooks in the `.git` folder.
@@ -70,12 +70,13 @@ Select **Mac Sandbox** to run VS Code and the terminal on the Mac in the sandbox
 | Files | The programs read and change the folder, and the `.git` folder of its project for a worktree. They cannot read your home folder, other projects, other disks, `/tmp` or the data of Homebrew services. They see only the names in the folders above the project. |
 | Tools | Read-only: Homebrew, the tools of macOS and Xcode, and tools in your home folder, like `~/.local/bin`, `~/.nvm`, `~/.cargo/bin` and `~/.pyenv`. |
 | Home folder | Each folder has its own home folder. Packages, caches and shell settings go there. Your own shell settings do not apply. |
-| Claude Code | The skills, the plugins and a copy of `settings.json` of `~/.claude`, like in a container. Sign in one time for all Mac sandboxes. |
+| Claude Code | The skills, the plugins and a copy of `settings.json` of `~/.claude`, like in a container. The sandbox cannot use the sign-in of your Mac, but it shares the sign-in with the containers. If you did not sign in there, run `claude` in the terminal and sign in one time for all. A bar above the terminal reminds you until you sign in or close it. |
 | Git push | Over HTTPS to `github.com`, with the token of the GitHub CLI sign-in. The sandbox has no SSH keys. |
 | Network | All hosts, and the servers on your Mac, like a local database. There is no firewall and no network log. |
 | Mac | The programs cannot open apps, control other apps, read the clipboard or the Keychain, start background jobs or use the `container` tool. |
 
-- Each folder has its own VS Code server, and its own VS Code settings and layout. All Mac sandboxes share the VS Code download, the extensions and the Claude Code sign-in. The data is in `~/Library/Application Support/CodeGrail/mac-sandbox`.
+- Each folder has its own VS Code server, and its own VS Code settings and layout. All Mac sandboxes share the VS Code download and the extensions. The data is in `~/Library/Application Support/CodeGrail/mac-sandbox`.
+- The Mac sandboxes and the containers share the Claude Code settings, sign-in and history. A program in one of them can read the sign-in and change the Claude Code settings of the others.
 - VS Code asks if you trust the folder.
 - A program that uses a sandbox itself does not work, like a build with Xcode or `swift build`. For `swift build`, add `--disable-sandbox`. Use **macOS VM** for builds with Xcode.
 - The tools of Xcode, like `git` and `cc`, can print `couldn't create cache file`. They work, because they only miss their cache.

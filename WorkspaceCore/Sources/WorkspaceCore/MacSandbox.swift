@@ -34,8 +34,12 @@ public struct MacSandbox: Sendable {
 
     /// The home folder, the server data and the tokens of this folder.
     public var dataPath: String { root + "/" + name }
-    /// VS Code, its extensions and the Claude Code sign-in, for all sandboxes. No project has this name: names start with `mac-`.
+    /// VS Code and its extensions, for all sandboxes. No project has this name: names start with `mac-`.
     var sharedPath: String { root + "/shared" }
+    /// The Claude Code folder of the containers, so one sign-in is enough for the containers and the sandboxes.
+    var claudePath: String {
+        SharedFolders(root: (root as NSString).deletingLastPathComponent + "/shared").path(of: SharedFolders.claude)
+    }
     /// A short path, because the path of a socket has at most 103 bytes.
     var temporaryPath: String { temporaryRoot + "/code-grail-" + name.suffix(6) }
     public var workspaceStoragePath: String { dataPath + "/server/data/User/workspaceStorage" }
@@ -48,6 +52,8 @@ public struct MacSandbox: Sendable {
             // This fails if another user of the Mac made the folder.
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: path)
         }
+        // shortcut: a new folder stops the copy of the sign-in from the volume of version 0.2. Copy it here if people miss it.
+        try FileManager.default.createDirectory(atPath: claudePath, withIntermediateDirectories: true)
     }
 
     /// Deletes the data of the sandbox. The folder of the project and the shared data stay.
@@ -61,7 +67,7 @@ public struct MacSandbox: Sendable {
 
     /// `words` in the sandbox. The paths are parameters, so a path cannot change the rules.
     func command(_ words: [String]) -> [String] {
-        let writable = Self.folders(target.mounts + [dataPath, sharedPath, temporaryPath])
+        let writable = Self.folders(target.mounts + [dataPath, sharedPath, claudePath, temporaryPath])
         let readable = Self.folders(Self.toolFolders.map { home + "/" + $0 } + ["skills", "plugins"].map { home + "/.claude/" + $0 }
             + ["shell", "claude-settings"].map { (root as NSString).deletingLastPathComponent + "/" + $0 })
         // The projects can be outside the home folder.
@@ -93,7 +99,7 @@ public struct MacSandbox: Sendable {
         let bin = [".local/bin", ".volta/bin", ".bun/bin", ".cargo/bin", ".pyenv/shims", "go/bin", "Library/pnpm"].map { home + "/" + $0 }
         return ["HOME": dataPath + "/home", "USER": NSUserName(), "LOGNAME": NSUserName(), "SHELL": shell, "LANG": "en_US.UTF-8",
                 "TMPDIR": temporaryPath, "PATH": ([dataPath + "/home/.local/bin"] + bin + [HostSearchPath.value]).joined(separator: ":"),
-                "CLAUDE_CONFIG_DIR": sharedPath + "/claude", "CLAUDE_CODE_TMPDIR": temporaryPath, "DISABLE_AUTOUPDATER": "1",
+                "CLAUDE_CONFIG_DIR": claudePath, "CLAUDE_CODE_TMPDIR": temporaryPath, "DISABLE_AUTOUPDATER": "1",
                 "VSCODE_CLI_DATA_DIR": sharedPath + "/cli", "RUSTUP_HOME": home + "/.rustup", "NVM_DIR": home + "/.nvm",
                 "GIT_CONFIG_SYSTEM": dataPath + "/gitconfig"]
     }
@@ -108,23 +114,30 @@ public struct MacSandbox: Sendable {
     /// The arguments for `/usr/bin/env` that start the VS Code server. `cli` is `LocalEditor.cliPath`.
     public func serverArguments(cli: String, port: Int) -> [String] {
         command(["/bin/sh", "-c", Self.startScript, "sh", dataPath, sharedPath, home + "/.claude",
-                 (root as NSString).deletingLastPathComponent + "/claude-settings/settings.json", cli]
+                 (root as NSString).deletingLastPathComponent + "/claude-settings/settings.json", claudePath, cli]
             + LocalEditor.serveArguments(port: port, tokenFile: dataPath + "/token", dataPath: dataPath + "/server", route: name))
     }
 
     /// The variables of the server. The start script moves the secrets into files in the sandbox.
     public func serverEnvironment(shell: String, token: String, gitToken: String?, identity: GitIdentity?,
                                   editorSettings: [String: Any]) -> [String: String] {
-        let settings = EditorSettings.merged(old: readSettings(), values: editorSettings)
+        let settings = EditorSettings.merged(old: Self.read(settingsPath), values: editorSettings)
         return environment(shell: shell).merging([
             "GRAIL_TOKEN": token, "GRAIL_GIT_TOKEN": gitToken ?? "", "GRAIL_GIT_CONFIG": gitConfig(identity: identity, pushes: gitToken != nil),
             // Empty when the file is not plain JSON. The file then stays as it is.
             "GRAIL_SETTINGS": settings.map { String(decoding: $0, as: UTF8.self) } ?? ""]) { $1 }
     }
 
-    /// The machine settings of VS Code. A program in the sandbox can change the folders, so no part of the path may be a link.
-    private func readSettings() -> Data? {
-        let file = Darwin.open(settingsPath, O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK)
+    /// `true` when Claude Code has an account in the sandboxes and containers. They cannot read the sign-in of the Mac, which is in the Keychain.
+    public var isClaudeSignedIn: Bool {
+        if FileManager.default.fileExists(atPath: claudePath + "/.credentials.json") { return true }
+        let state = Self.read(claudePath + "/.claude.json").map { String(decoding: $0, as: UTF8.self) }
+        return ProjectFile.object(state)?["oauthAccount"] is [String: Any]
+    }
+
+    /// A file that a program in the sandbox can write. The program can change the folders too, so no part of the path may be a link.
+    private static func read(_ path: String) -> Data? {
+        let file = Darwin.open(path, O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK)
         guard file >= 0 else { return nil }
         let handle = FileHandle(fileDescriptor: file, closeOnDealloc: true)
         var info = stat()
