@@ -1,3 +1,5 @@
 # Code Grail has been renamed
 
-This repository has been renamed to **[clotainer](https://github.com/cgrail/clotainer)**.
+Code Grail is now **clotainer**. Go to the new page: **<https://grails.de/clotainer/>**
+
+The source code is in the [clotainer repository](https://github.com/cgrail/clotainer).
